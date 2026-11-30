@@ -1,0 +1,39 @@
+# 通知メールの設定（Secrets の GMAIL_ADDRESS・GMAIL_APP_PASSWORD）を確かめるためのテスト。
+# 手で動かしたときだけ、自分あてにテストのメールを1通送る。Gemini は使わないので、毎朝の更新の枠を食わない。
+# Gmail のアプリパスワードを作り直したときなどに、Actions の画面から「Run workflow」で動かす。
+name: Mail test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send a test email
+        env:
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          NOTIFY_TO_EMAIL: ${{ secrets.NOTIFY_TO_EMAIL }}
+        run: |
+          python3 - <<'EOF'
+          import os
+          import smtplib
+          from email.mime.text import MIMEText
+
+          sender = os.environ["GMAIL_ADDRESS"]
+          recipient = os.environ.get("NOTIFY_TO_EMAIL") or sender
+          body = (
+              "投資ダッシュボードの通知メールの設定を確かめるテストです。\n"
+              "このメールが届いていれば、売買の決まりや売却の合図のメールも届きます。\n\n"
+              "https://z1170099-code.github.io/invest-dashboard/"
+          )
+          msg = MIMEText(body, "plain", "utf-8")
+          msg["Subject"] = "【投資ダッシュボード】メール設定のテスト"
+          msg["From"] = sender
+          msg["To"] = recipient
+          with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+              server.login(sender, os.environ["GMAIL_APP_PASSWORD"])
+              server.sendmail(sender, [recipient], msg.as_string())
+          print("テストのメールを送りました")
+          EOF
