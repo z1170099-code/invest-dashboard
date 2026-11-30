@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AI投資分析ダッシュボード</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -11,318 +11,548 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="AI投資分析">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#f9f9f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f3f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0c10" media="(prefers-color-scheme: dark)">
 <style>
+  /* 市販の投資アプリふうの見た目。上に資産の合計、銘柄は「名前・小さなチャート・値段・色つきの騰落率」の1行で並べる。
+     上がった＝緑・下がった＝赤。色だけに頼らず、数字の＋−と▲▼でも分かるようにしている。 */
   :root {
     color-scheme: light;
-    --page:           #f9f9f7;
-    --surface-1:      #fcfcfb;
-    --text-primary:   #0b0b0b;
-    --text-secondary: #52514e;
-    --text-muted:     #898781;
-    --gridline:       #e1e0d9;
-    --baseline:       #c3c2b7;
-    --border:         rgba(11,11,11,0.10);
-    --status-good:     #0ca30c;
-    --status-warning:  #fab219;
-    --status-critical: #d03b3b;
-    --series-1:        #2a78d6;
+    --page:           #f2f3f6;
+    --surface-1:      #ffffff;
+    --surface-2:      #f6f7f9;
+    --surface-3:      #eceef2;
+    --text-primary:   #12141a;
+    --text-secondary: #4a505c;
+    --text-muted:     #656c7a;
+    --gridline:       #e6e8ed;
+    --baseline:       #c5cad3;
+    --border:         rgba(18,20,26,0.08);
+    --accent:         #2457d6;
+    --accent-soft:    rgba(36,87,214,0.10);
+    --up:             #0a7f43;
+    --down:           #cc2b2b;
+    --up-text:        #08703b;
+    --down-text:      #c02626;
+    --on-up:          #ffffff;
+    --on-down:        #ffffff;
+    --up-soft:        rgba(10,127,67,0.12);
+    --down-soft:      rgba(204,43,43,0.10);
+    --warn-text:      #8a5300;
+    --warn-soft:      rgba(245,158,11,0.18);
+    --status-good:     var(--up);
+    --status-warning:  #f59e0b;
+    --status-critical: var(--down);
+    --series-1:        var(--accent);
+    --shadow: 0 1px 2px rgba(16,24,40,0.04), 0 2px 8px rgba(16,24,40,0.05);
+    --radius: 16px;
+    --maxw: 920px;
+    --header-h: 104px;
   }
   @media (prefers-color-scheme: dark) {
     :root:where(:not([data-theme="light"])) {
       color-scheme: dark;
-      --page:           #0d0d0d;
-      --surface-1:      #1a1a19;
-      --text-primary:   #ffffff;
-      --text-secondary: #c3c2b7;
-      --text-muted:     #898781;
-      --gridline:       #2c2c2a;
-      --baseline:       #383835;
-      --border:         rgba(255,255,255,0.10);
-      --series-1:       #3987e5;
+      --page:           #0a0c10;
+      --surface-1:      #14171e;
+      --surface-2:      #1b1f28;
+      --surface-3:      #232834;
+      --text-primary:   #f2f4f7;
+      --text-secondary: #b3b9c5;
+      --text-muted:     #8b92a1;
+      --gridline:       #242934;
+      --baseline:       #3a4150;
+      --border:         rgba(255,255,255,0.07);
+      --accent:         #6b98f2;
+      --accent-soft:    rgba(107,152,242,0.16);
+      --up:             #34c77f;
+      --down:           #f47171;
+      --up-text:        #34c77f;
+      --down-text:      #f47171;
+      --on-up:          #03140b;
+      --on-down:        #2a0606;
+      --up-soft:        rgba(52,199,127,0.16);
+      --down-soft:      rgba(244,113,113,0.16);
+      --warn-text:      #f2b544;
+      --warn-soft:      rgba(245,158,11,0.18);
+      --shadow: none;
     }
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --page:           #0d0d0d;
-    --surface-1:      #1a1a19;
-    --text-primary:   #ffffff;
-    --text-secondary: #c3c2b7;
-    --text-muted:     #898781;
-    --gridline:       #2c2c2a;
-    --baseline:       #383835;
-    --border:         rgba(255,255,255,0.10);
-    --series-1:       #3987e5;
+    --page:           #0a0c10;
+    --surface-1:      #14171e;
+    --surface-2:      #1b1f28;
+    --surface-3:      #232834;
+    --text-primary:   #f2f4f7;
+    --text-secondary: #b3b9c5;
+    --text-muted:     #8b92a1;
+    --gridline:       #242934;
+    --baseline:       #3a4150;
+    --border:         rgba(255,255,255,0.07);
+    --accent:         #6b98f2;
+    --accent-soft:    rgba(107,152,242,0.16);
+    --up:             #34c77f;
+    --down:           #f47171;
+    --up-text:        #34c77f;
+    --down-text:      #f47171;
+    --on-up:          #03140b;
+    --on-down:        #2a0606;
+    --up-soft:        rgba(52,199,127,0.16);
+    --down-soft:      rgba(244,113,113,0.16);
+    --warn-text:      #f2b544;
+    --warn-soft:      rgba(245,158,11,0.18);
+    --shadow: none;
   }
 
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
     background: var(--page);
     color: var(--text-primary);
     line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
   }
-  .wrap {
-    max-width: 880px;
+  a { color: var(--accent); }
+  code { font-size: 0.85em; background: var(--surface-3); border-radius: 4px; padding: 0 4px; }
+  .num, .cs-price, .hero-value, .summary-score, .chg-pill { font-variant-numeric: tabular-nums; }
+
+  /* ── 上部のバー（アプリ名・明暗の切替・セクションのタブ） ── */
+  .appbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--page);
+    background: color-mix(in srgb, var(--page) 88%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(16px);
+    backdrop-filter: saturate(180%) blur(16px);
+    border-bottom: 1px solid var(--gridline);
+  }
+  .appbar-inner {
+    max-width: var(--maxw);
     margin: 0 auto;
-    padding: 24px 16px 64px;
-  }
-  header.top {
+    padding: 10px 16px 2px;
     display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-bottom: 8px;
+    align-items: center;
+    gap: 10px;
   }
-  h1 { font-size: 1.4rem; margin: 0; }
-  .updated { color: var(--text-muted); font-size: 0.85rem; }
+  .app-icon { width: 32px; height: 32px; border-radius: 9px; flex: none; display: block; }
+  .app-title { min-width: 0; }
+  h1 { font-size: 1.05rem; font-weight: 800; margin: 0; line-height: 1.25; letter-spacing: -0.01em; }
+  .updated { color: var(--text-muted); font-size: 0.72rem; line-height: 1.3; }
   .theme-toggle {
+    margin-left: auto;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
     border: 1px solid var(--border);
     background: var(--surface-1);
     color: var(--text-secondary);
-    border-radius: 999px;
-    padding: 4px 12px;
-    font-size: 0.8rem;
+    border-radius: 50%;
+    padding: 0;
     cursor: pointer;
   }
+  .theme-toggle svg { width: 18px; height: 18px; }
+  .theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   @media (prefers-reduced-motion: no-preference) {
     html { scroll-behavior: smooth; }
   }
-  /* 上部に固定される目次バー。スマホでは横にスクロールして全セクションを選べる */
+  /* セクションのタブ。スマホでは横にスクロールして全セクションを選べる */
   .section-nav {
-    position: sticky;
-    top: 0;
-    z-index: 50;
+    max-width: var(--maxw);
+    margin: 0 auto;
     display: flex;
-    gap: 6px;
+    gap: 2px;
     overflow-x: auto;
     scrollbar-width: none;
-    margin: 12px -16px 0;
-    padding: 8px 16px;
-    background: var(--page);
-    border-bottom: 1px solid var(--gridline);
+    padding: 0 8px;
   }
   .section-nav::-webkit-scrollbar { display: none; }
   .section-nav a {
     flex: none;
-    border: 1px solid var(--border);
-    background: var(--surface-1);
-    color: var(--text-secondary);
-    border-radius: 999px;
-    padding: 5px 12px;
-    font-size: 0.82rem;
+    position: relative;
+    color: var(--text-muted);
+    padding: 9px 10px 10px;
+    font-size: 0.85rem;
+    font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
   }
-  .section-nav a:hover { color: var(--text-primary); }
-  .section-nav a.active { background: var(--text-primary); color: var(--page); border-color: var(--text-primary); }
-  .section-nav a:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
-  .nav-badge {
-    font-size: 0.7rem;
-    color: var(--status-critical);
-    font-weight: 600;
+  .section-nav a::after {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 0;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: transparent;
   }
-  .section-nav a.active .nav-badge { color: inherit; }
-  section[id], .card[id] { scroll-margin-top: 64px; }
+  .section-nav a:hover { color: var(--text-primary); }
+  .section-nav a.active { color: var(--text-primary); }
+  .section-nav a.active::after { background: var(--accent); }
+  .section-nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
+  .nav-badge {
+    display: inline-block;
+    min-width: 1.5em;
+    margin-left: 2px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--down);
+    color: var(--on-down);
+    font-size: 0.66rem;
+    line-height: 1.6;
+    text-align: center;
+    vertical-align: 1px;
+  }
+  section[id], .card[id], .summary-horizon[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 
-  .disclaimer {
+  .wrap {
+    max-width: var(--maxw);
+    margin: 0 auto;
+    padding: 16px 16px 72px;
+  }
+
+  /* ── いちばん上の資産カード ── */
+  .hero {
     background: var(--surface-1);
     border: 1px solid var(--border);
-    border-left: 4px solid var(--status-warning);
-    border-radius: 8px;
-    padding: 10px 14px;
-    margin: 12px 0 0;
-    font-size: 0.82rem;
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+    padding: 18px 18px 16px;
+    margin: 0 0 12px;
+  }
+  .hero-label { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; }
+  .hero-value {
+    font-size: clamp(2rem, 9vw, 2.6rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin: 2px 0 6px;
+  }
+  .hero-value .unit { font-size: 0.45em; font-weight: 700; margin-left: 4px; letter-spacing: 0; }
+  .hero-gain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 0.95rem; font-weight: 700; }
+  .hero-gain .chg-pill { font-size: 0.85rem; padding: 3px 10px; }
+  .hero-gain-label { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); }
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .hero-stat {
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 8px 10px;
+    min-width: 0;
+    text-decoration: none;
+    color: var(--text-primary);
+  }
+  a.hero-stat:hover { background: var(--surface-3); }
+  .hero-stat .label { display: block; font-size: 0.7rem; color: var(--text-muted); font-weight: 600; }
+  .hero-stat strong { display: block; font-size: 1rem; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hero-stat.alert strong { color: var(--down-text); }
+  .hero-note { font-size: 0.7rem; color: var(--text-muted); margin: 10px 0 0; line-height: 1.5; }
+
+  .disclaimer {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    background: var(--warn-soft);
+    border-radius: 12px;
+    padding: 9px 12px;
+    margin: 0 0 4px;
+    font-size: 0.78rem;
     color: var(--text-secondary);
   }
   .disclaimer strong { color: var(--text-primary); }
+  .disclaimer .note-detail { margin-top: 2px; }
 
-  .cards-hint { font-size: 0.78rem; color: var(--text-muted); margin: 14px 0 0; }
-  .empty-note { color: var(--text-muted); font-size: 0.9rem; }
+  .cards-hint { font-size: 0.75rem; color: var(--text-muted); margin: 10px 2px 0; }
+  .empty-note { color: var(--text-muted); font-size: 0.88rem; background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin: 0; }
 
-  section { margin: 28px 0 36px; }
+  section { margin: 30px 0 0; }
   h2 {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     flex-wrap: wrap;
-    gap: 4px 10px;
-    font-size: 1.12rem;
+    gap: 4px 8px;
+    font-size: 1.2rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
     color: var(--text-primary);
-    border-bottom: 2px solid var(--gridline);
-    padding-bottom: 8px;
-    margin: 0 0 14px;
+    margin: 0 0 12px;
+    line-height: 1.35;
   }
-  .h2-count { font-size: 0.8rem; font-weight: 400; color: var(--text-muted); }
-  .sub-heading { font-size: 1rem; margin: 26px 0 10px; }
+  .h2-count {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    background: var(--surface-3);
+    border-radius: 999px;
+    padding: 1px 8px;
+    letter-spacing: 0;
+  }
+  .sub-heading { font-size: 0.95rem; font-weight: 800; margin: 22px 2px 8px; }
 
   /* セクションの注意書き。1行の要点だけを見せ、詳細は押すと開く */
   .section-note {
     background: var(--surface-1);
     border: 1px solid var(--border);
-    border-left: 4px solid var(--baseline);
-    border-radius: 8px;
-    padding: 9px 14px;
-    margin-bottom: 14px;
-    font-size: 0.85rem;
+    border-radius: 14px;
+    padding: 11px 14px;
+    margin-bottom: 12px;
+    font-size: 0.84rem;
     color: var(--text-secondary);
   }
+  .section-note.info { background: var(--accent-soft); border-color: transparent; }
+  .section-note.warn { background: var(--down-soft); border-color: transparent; }
+  .section-note > summary { cursor: pointer; color: var(--text-primary); font-weight: 700; }
+  .section-note[open] > summary { margin-bottom: 6px; }
+  .section-note ul { margin: 6px 0 0; padding-left: 1.2em; }
   .sell-once-list { list-style: none; margin: 6px 0 0; padding: 0; }
   .sell-once-list li { margin: 8px 0 0; }
   .sell-once-list a { color: var(--text-primary); }
-  .sell-once-msg { font-size: 0.82rem; color: var(--text-secondary); margin: 6px 0 0; }
-  .section-note.info { border-left-color: var(--series-1); }
-  .section-note.warn { border-left-color: var(--status-critical); }
-  .section-note > summary { cursor: pointer; color: var(--text-primary); font-weight: 600; }
-  .section-note[open] > summary { margin-bottom: 6px; }
-  .section-note ul { margin: 6px 0 0; padding-left: 1.2em; }
-  .note-detail { margin-top: 8px; font-size: 0.82rem; color: var(--text-secondary); }
-  .note-detail > summary { cursor: pointer; color: var(--text-muted); }
+  .sell-once-msg { font-size: 0.8rem; color: var(--text-secondary); margin: 6px 0 0; }
+  details > summary.sell-once-msg { cursor: pointer; font-weight: 700; color: var(--text-primary); margin-top: 10px; }
+  .note-detail { margin-top: 8px; font-size: 0.8rem; color: var(--text-secondary); }
+  .note-detail > summary { cursor: pointer; color: var(--text-muted); font-weight: 600; }
   .note-detail[open] > summary { margin-bottom: 4px; }
   .note-detail ul { padding-left: 1.2em; }
 
-  .macro-list { list-style: none; padding: 0; margin: 0; }
-  .macro-list li {
-    padding: 8px 0;
-    border-bottom: 1px solid var(--gridline);
-    font-size: 0.9rem;
-  }
-  .macro-list li:last-child { border-bottom: none; }
-  .macro-list a { color: var(--text-primary); text-decoration: none; }
-  .macro-list a:hover { text-decoration: underline; }
-  .macro-source { color: var(--text-muted); font-size: 0.8rem; }
-
-  .card-list { display: flex; flex-direction: column; gap: 10px; }
-  .card {
+  .macro-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
     background: var(--surface-1);
     border: 1px solid var(--border);
-    border-left: 4px solid var(--status-color, var(--baseline));
-    border-radius: 10px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
   }
+  .macro-list li { padding: 12px 16px; font-size: 0.9rem; }
+  .macro-list li + li { border-top: 1px solid var(--gridline); }
+  .macro-list a { color: var(--text-primary); text-decoration: none; font-weight: 600; }
+  .macro-list a:hover { text-decoration: underline; }
+  .macro-source { color: var(--text-muted); font-size: 0.75rem; margin-top: 2px; }
+
+  /* ── 銘柄の一覧（アプリのウォッチリストのように、1枚のパネルに区切り線で並べる） ── */
+  .card-list {
+    display: flex;
+    flex-direction: column;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card { background: transparent; }
+  .card + .card { border-top: 1px solid var(--gridline); }
+  .card[open] { background: var(--surface-1); }
   /* 折りたたみカードの見出し部分（閉じていても要点が分かるようにする） */
   .card-summary {
     display: block;
     position: relative;
-    padding: 12px 40px 12px 14px;
+    padding: 12px 34px 12px 14px;
     cursor: pointer;
     list-style: none;
   }
   .card-summary::-webkit-details-marker { display: none; }
-  .card-summary:hover { background: var(--page); border-radius: 10px; }
-  .card-summary:focus-visible { outline: 2px solid var(--series-1); outline-offset: -2px; border-radius: 10px; }
-  .cs-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 4px 10px;
-    flex-wrap: wrap;
+  .card-summary:hover { background: var(--surface-2); }
+  .card-summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .cs-row { display: flex; align-items: center; gap: 10px; }
+  .avatar {
+    flex: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--surface-3);
+    color: var(--text-secondary);
+    font-weight: 800;
+    font-size: 0.95rem;
+    text-transform: uppercase;
   }
-  .cs-title { min-width: 0; }
-  .cs-title .rank { margin-right: 6px; }
-  .cs-status { display: flex; align-items: center; gap: 10px; flex: none; }
-  .cs-score {
-    font-variant-numeric: tabular-nums;
+  .avatar.rank-badge { font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+  .avatar.top { background: var(--accent-soft); color: var(--accent); }
+  .cs-title { flex: 1; min-width: 0; }
+  .cs-name { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+  .name {
     font-weight: 700;
-    font-size: 1.05rem;
-    min-width: 2.6em;
-    text-align: right;
-    color: var(--status-color, var(--text-secondary));
+    font-size: 0.98rem;
+    line-height: 1.35;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
   }
-  .card.status-warning .cs-score, .card.status-muted .cs-score { color: var(--text-secondary); }
+  /* 業種カードの中の銘柄は幅が狭いので、業種名と小さなチャートを省く */
+  .member-block .cs-sub > span:not(.symbol) { display: none; }
+  @media (max-width: 560px) {
+    .member-block .spark { display: none; }
+    .member-block .card-summary { padding-left: 10px; }
+    .member-block .cs-meta, .member-block .cs-figures, .member-block .cs-reason { margin-left: 0; }
+  }
+  .cs-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; margin-top: 1px; }
+  .symbol { color: var(--text-muted); font-size: 0.75rem; font-weight: 600; }
+  .spark { flex: none; width: 64px; height: 30px; overflow: visible; }
+  .spark path { fill: none; stroke: var(--baseline); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+  .spark.up path { stroke: var(--up); }
+  .spark.down path { stroke: var(--down); }
+  .cs-quote { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; min-width: 78px; }
+  .cs-price { font-weight: 700; font-size: 0.95rem; line-height: 1.2; }
+  .cs-quote-label { font-size: 0.66rem; color: var(--text-muted); font-weight: 600; line-height: 1.2; }
+  .chg-pill {
+    display: inline-block;
+    min-width: 4.6em;
+    text-align: center;
+    padding: 2px 8px;
+    border-radius: 7px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1.45;
+    background: var(--surface-3);
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  .chg-pill.up { background: var(--up); color: var(--on-up); }
+  .chg-pill.down { background: var(--down); color: var(--on-down); }
+  .chg-pill.big { font-size: 0.9rem; padding: 3px 10px; }
   .cs-meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 2px 14px;
-    margin-top: 4px;
-    font-size: 0.8rem;
+    gap: 5px 8px;
+    margin: 8px 0 0 48px;
+    font-size: 0.78rem;
     color: var(--text-secondary);
     font-variant-numeric: tabular-nums;
   }
-  .cs-meta .label { color: var(--text-muted); margin-right: 4px; }
+  .cs-figures { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 6px 0 0 48px; font-size: 0.78rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .cs-meta .label, .cs-figures .label { color: var(--text-muted); margin-right: 4px; }
   .cs-meta .horizon-tag { margin-left: 0; }
-  .cs-gain { font-size: 0.95rem; }
   .cs-reason {
-    margin: 6px 0 0;
-    font-size: 0.85rem;
+    margin: 6px 0 0 48px;
+    font-size: 0.82rem;
     color: var(--text-secondary);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
+  .card-summary > .sell-once-msg { margin-left: 48px; }
   /* 「>」で自分自身の見出しだけに限定する（業種カードの中に入れ子にした銘柄カードに影響させない） */
   .card[open] > .card-summary .cs-reason { display: none; }
   .cs-toggle {
     position: absolute;
-    top: 14px;
-    right: 14px;
-    width: 18px;
-    height: 18px;
+    top: 50%;
+    right: 12px;
+    width: 16px;
+    height: 16px;
+    margin-top: -8px;
     color: var(--text-muted);
-    font-size: 0.9rem;
-    line-height: 18px;
-    text-align: center;
   }
-  .cs-toggle::before { content: "▾"; }
-  .card[open] > .card-summary .cs-toggle::before { content: "▴"; }
-  .card-body { padding: 0 14px 14px; border-top: 1px solid var(--gridline); }
-  .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .cs-toggle::before {
+    content: "";
+    display: block;
+    width: 7px;
+    height: 7px;
+    margin: 3px auto 0;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform 0.15s;
+  }
+  .card[open] > .card-summary .cs-toggle::before { transform: rotate(45deg); }
+  .card-body { padding: 4px 14px 16px; }
+  .card-body > :first-child { margin-top: 4px; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; }
+  .tag-row:empty { display: none; }
   .tag-row .market-tag, .tag-row .theme-tag, .tag-row .nisa-tag { margin-left: 0; }
+
+  /* 期間ごとの騰落率。小さなタイルを並べる */
   .price-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
-    gap: 4px 12px;
-    margin: 8px 0 12px;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 6px;
+    margin: 12px 0 12px;
     font-size: 0.85rem;
-    color: var(--text-secondary);
     font-variant-numeric: tabular-nums;
   }
-  .price-grid .label { color: var(--text-muted); margin-right: 4px; font-size: 0.78rem; }
-  .card.status-good     { --status-color: var(--status-good); }
-  .card.status-warning  { --status-color: var(--status-warning); }
-  .card.status-critical { --status-color: var(--status-critical); }
-  .card.status-muted    { --status-color: var(--text-muted); }
+  .price-grid > span {
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 6px 9px;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+  }
+  .price-grid .label { display: block; color: var(--text-muted); font-size: 0.68rem; font-weight: 600; margin: 0; }
+
+  .card.status-good     { --status-color: var(--status-good);     --chip-bg: var(--up-soft);   --chip-fg: var(--up-text); }
+  .card.status-warning  { --status-color: var(--status-warning);  --chip-bg: var(--surface-3); --chip-fg: var(--text-secondary); }
+  .card.status-critical { --status-color: var(--status-critical); --chip-bg: var(--down-soft); --chip-fg: var(--down-text); }
+  .card.status-muted    { --status-color: var(--text-muted);      --chip-bg: var(--surface-3); --chip-fg: var(--text-muted); }
+
+  .status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 700;
+    font-size: 0.76rem;
+    line-height: 1.5;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--chip-bg, var(--surface-3));
+    color: var(--chip-fg, var(--text-secondary));
+    white-space: nowrap;
+  }
+  .status-dot { display: none; }
+  .cs-score {
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    padding-left: 6px;
+    margin-left: 2px;
+    border-left: 1px solid currentColor;
+    border-left-color: color-mix(in srgb, currentColor 35%, transparent);
+  }
 
   .rank { color: var(--text-muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
-  .name { font-weight: 600; font-size: 1rem; }
-  .symbol { color: var(--text-muted); font-size: 0.85rem; font-weight: 400; }
-  .market-tag {
+  .market-tag, .theme-tag, .nisa-tag, .horizon-tag, .yutai-flag {
     display: inline-block;
-    font-size: 0.72rem;
-    color: var(--text-muted);
-    border: 1px solid var(--gridline);
-    border-radius: 4px;
-    padding: 1px 6px;
-    margin-left: 6px;
-  }
-  .theme-tag {
-    display: inline-block;
-    font-size: 0.72rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1.5;
     color: var(--text-secondary);
-    background: var(--page);
-    border: 1px solid var(--gridline);
-    border-radius: 4px;
-    padding: 1px 6px;
+    background: var(--surface-3);
+    border-radius: 6px;
+    padding: 1px 7px;
     margin-left: 6px;
+    white-space: nowrap;
   }
-  .nisa-tag {
+  .cs-sub .market-tag, .cs-meta .horizon-tag, .cs-meta .market-tag { margin-left: 0; }
+  .stale-tag {
     display: inline-block;
-    font-size: 0.72rem;
-    color: var(--text-secondary);
-    border: 1px solid var(--gridline);
-    border-radius: 4px;
-    padding: 1px 6px;
-    margin-left: 6px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--warn-text);
+    background: var(--warn-soft);
+    border-radius: 6px;
+    padding: 1px 7px;
+    white-space: nowrap;
   }
 
   .yutai-box {
-    border: 1px solid var(--gridline);
-    border-radius: 8px;
-    padding: 10px 12px;
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 12px;
     margin: 4px 0 12px;
     font-size: 0.85rem;
   }
@@ -331,237 +561,268 @@
   .yutai-stats {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 8px 16px;
-    color: var(--text-secondary);
+    gap: 10px 16px;
+    color: var(--text-primary);
     font-variant-numeric: tabular-nums;
   }
-  .yutai-stats .label { display: block; font-size: 0.72rem; color: var(--text-muted); }
-  .yutai-flag {
-    display: inline-block;
-    font-size: 0.72rem;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 0 8px;
-    margin-left: 4px;
-    white-space: nowrap;
-  }
+  .yutai-stats .label { display: block; font-size: 0.7rem; color: var(--text-muted); font-weight: 600; }
+  .yutai-flag { margin-left: 4px; }
   .range-meter {
     position: relative;
     height: 6px;
-    margin-top: 5px;
+    margin-top: 6px;
     border-radius: 3px;
-    background: var(--gridline);
+    background: var(--surface-3);
   }
   .range-meter-dot {
     position: absolute;
     top: 50%;
-    width: 10px;
-    height: 10px;
-    margin-left: -5px;
+    width: 12px;
+    height: 12px;
+    margin-left: -6px;
     border-radius: 50%;
-    background: var(--series-1);
-    border: 2px solid var(--surface-1);
+    background: var(--accent);
+    border: 2px solid var(--surface-2);
     transform: translateY(-50%);
   }
-  .range-meter-ends { display: flex; justify-content: space-between; font-size: 0.68rem; color: var(--text-muted); margin-top: 2px; }
+  .range-meter-ends { display: flex; justify-content: space-between; font-size: 0.66rem; color: var(--text-muted); margin-top: 2px; }
 
+  /* ── 売買サマリー（ランキングのリスト） ── */
+  .segmented {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    margin: 0 0 12px;
+    background: var(--surface-3);
+    border-radius: 12px;
+  }
+  .segmented button {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    padding: 7px 8px;
+    border-radius: 9px;
+    cursor: pointer;
+  }
+  .segmented button[aria-selected="true"] { background: var(--surface-1); color: var(--text-primary); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+  .segmented button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .segmented[hidden], .summary-horizon.is-hidden { display: none; }
+  /* 切り替えボタンが出ているときは、期間の見出しはボタンと同じなので省く */
+  .segmented:not([hidden]) ~ .summary-horizon .summary-horizon-title { display: none; }
   .summary-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 16px;
+    gap: 14px;
   }
-  @media (max-width: 560px) {
+  @media (max-width: 640px) {
     .summary-grid { grid-template-columns: 1fr; }
   }
-  .summary-horizon + .summary-horizon {
-    margin-top: 22px;
-    padding-top: 18px;
-    border-top: 1px solid var(--gridline);
-  }
-  .summary-horizon-title { font-size: 0.95rem; margin: 0 0 2px; }
-  .summary-horizon-note { font-size: 0.78rem; color: var(--text-muted); margin: 0 0 10px; }
-  .horizon-tag {
-    display: inline-block;
-    font-size: 0.72rem;
-    color: var(--text-secondary);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 0 8px;
-    margin-left: 6px;
-    white-space: nowrap;
-  }
+  .summary-horizon + .summary-horizon { margin-top: 24px; }
+  .summary-horizon.is-hidden + .summary-horizon { margin-top: 0; }
+  .summary-horizon-title { font-size: 1rem; font-weight: 800; margin: 0 2px 2px; }
+  .summary-horizon-note { font-size: 0.75rem; color: var(--text-muted); margin: 0 2px 10px; }
+  .horizon-tag { margin-left: 6px; }
   .summary-heading {
-    font-size: 0.85rem;
-    font-weight: 600;
-    margin: 0 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    margin: 0 2px 8px;
   }
-  .summary-heading.buy { color: var(--status-good); }
-  .summary-heading.sell { color: var(--status-critical); }
+  .summary-heading.buy { color: var(--up-text); }
+  .summary-heading.sell { color: var(--down-text); }
   .summary-list {
     list-style: none;
     margin: 0;
     padding: 0;
     background: var(--surface-1);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
     overflow: hidden;
   }
+  .summary-list li + li { border-top: 1px solid var(--gridline); }
   .summary-link {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
+    gap: 10px;
+    padding: 10px 12px;
     text-decoration: none;
     color: var(--text-primary);
-    border-bottom: 1px solid var(--gridline);
-    font-size: 0.85rem;
+    font-size: 0.86rem;
   }
-  .summary-list li:last-child .summary-link { border-bottom: none; }
-  .summary-link:hover { background: var(--page); }
-  .summary-score {
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-    width: 3em;
+  .summary-link:hover { background: var(--surface-2); }
+  .summary-link:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .summary-rank {
     flex: none;
-  }
-  .summary-score.buy { color: var(--status-good); }
-  .summary-score.sell { color: var(--status-critical); }
-  .summary-name { font-weight: 600; }
-  .summary-group {
-    margin-left: auto;
-    color: var(--text-muted);
-    font-size: 0.72rem;
-    flex: none;
-  }
-  .summary-count { font-size: 0.75rem; font-weight: 400; color: var(--text-muted); margin-left: 4px; }
-  .subscores {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 14px;
-    margin: -4px 0 12px;
-    font-size: 0.82rem;
-    font-variant-numeric: tabular-nums;
-  }
-  .subscores .label { color: var(--text-muted); margin-right: 4px; font-size: 0.78rem; }
-  .account-group + .account-group { margin-top: 26px; }
-  .account-heading { font-size: 1rem; margin: 0 0 10px; padding-left: 8px; border-left: 3px solid var(--series-1); }
-  .cs-pick { color: var(--text-primary); }
-  .cs-pick strong { color: var(--status-good); }
-  .member-block {
-    margin: 12px 0 14px;
-    padding: 10px 12px 12px;
-    background: var(--page);
-    border: 1px solid var(--gridline);
-    border-radius: 8px;
-  }
-  .member-heading { margin: 0; font-size: 0.9rem; }
-  .member-note { margin: 2px 0 10px; font-size: 0.75rem; color: var(--text-muted); }
-  .member-block .card-list { gap: 8px; }
-  .buy-heading { color: var(--status-good); margin-top: 4px; }
-  .group-more { margin-top: 14px; }
-  .group-more > summary {
-    cursor: pointer;
-    font-size: 0.88rem;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--surface-3);
     color: var(--text-secondary);
-    padding: 10px 14px;
-    border: 1px dashed var(--border);
+    font-size: 0.72rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  li:nth-child(-n+3) > .summary-link .summary-rank { background: var(--accent-soft); color: var(--accent); }
+  .summary-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .summary-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .summary-group { color: var(--text-muted); font-size: 0.7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .summary-score {
+    flex: none;
+    min-width: 3.2em;
+    text-align: center;
+    font-weight: 800;
+    font-size: 0.85rem;
+    padding: 3px 8px;
     border-radius: 8px;
   }
-  .group-more[open] > summary { margin-bottom: 10px; }
-  .yutai-source { margin: 8px 0 0; font-size: 0.75rem; color: var(--text-muted); }
-  .yutai-source a { color: var(--series-1); margin-left: 6px; }
+  .summary-score.buy { background: var(--up-soft); color: var(--up-text); }
+  .summary-score.sell { background: var(--down-soft); color: var(--down-text); }
+  .summary-count { font-size: 0.72rem; font-weight: 600; color: var(--text-muted); margin-left: 2px; }
   .summary-empty {
-    font-size: 0.85rem;
+    font-size: 0.84rem;
     color: var(--text-muted);
     margin: 0;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
   }
-  .summary-note {
-    font-size: 0.78rem;
-    color: var(--text-muted);
-    margin: 10px 0 0;
-  }
+  .summary-note { font-size: 0.75rem; color: var(--text-muted); margin: 12px 2px 0; }
+
+  /* 相場全体の状態（日経平均・S&P500のタイル） */
   .market-state {
-    margin: 0 0 16px;
+    margin: 0 0 14px;
+    padding: 14px;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .market-state h3 { margin: 0 0 10px; font-size: 0.95rem; font-weight: 800; }
+  .market-state p { margin: 10px 0 0; font-size: 0.84rem; color: var(--text-secondary); }
+  .market-state .ms-note { font-size: 0.72rem; color: var(--text-muted); }
+  .ms-indexes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+  .ms-tile { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; font-weight: 700; }
+  .ms-detail { display: block; font-weight: 500; font-size: 0.75rem; color: var(--text-secondary); margin-top: 2px; }
+  .ms-label {
+    display: inline-block;
+    font-weight: 700;
+    font-size: 0.72rem;
+    padding: 1px 8px;
+    border-radius: 999px;
+    margin-left: 4px;
+    background: var(--surface-3);
+    color: var(--text-secondary);
+  }
+  .ms-label.up { background: var(--up-soft); color: var(--up-text); }
+  .ms-label.down { background: var(--down-soft); color: var(--down-text); }
+  .group-perf-wrap {
+    margin: 0 0 18px;
+    padding: 14px;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow-x: auto;
+  }
+  .group-perf-wrap h3 { margin: 0 0 4px; font-size: 0.95rem; font-weight: 800; }
+  .group-perf { width: 100%; border-collapse: collapse; font-size: 0.8rem; font-variant-numeric: tabular-nums; margin-top: 6px; }
+  .group-perf th, .group-perf td { padding: 7px 6px; border-bottom: 1px solid var(--gridline); text-align: right; white-space: nowrap; }
+  .group-perf tr:last-child td { border-bottom: none; }
+  .group-perf th:first-child, .group-perf td:first-child { text-align: left; white-space: normal; min-width: 7.5em; }
+  .group-perf th { font-weight: 700; color: var(--text-muted); font-size: 0.72rem; }
+  .group-perf td { font-weight: 600; }
+
+  .gain-up { color: var(--up-text); }
+  .gain-down { color: var(--down-text); }
+
+  /* ── 保有銘柄 ── */
+  .account-group + .account-group { margin-top: 22px; }
+  .account-heading { display: flex; align-items: center; gap: 6px; font-size: 0.95rem; font-weight: 800; margin: 18px 2px 8px; }
+  .account-heading::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .cs-pick { color: var(--text-primary); }
+  .cs-pick strong { color: var(--up-text); }
+  .member-block {
+    margin: 12px 0 14px;
+    padding: 12px;
+    background: var(--surface-2);
+    border-radius: 14px;
+  }
+  .member-heading { margin: 0; font-size: 0.9rem; font-weight: 800; }
+  .member-note { margin: 2px 0 10px; font-size: 0.72rem; color: var(--text-muted); }
+  .member-block .card-list { box-shadow: none; }
+  .buy-heading { color: var(--up-text); margin-top: 4px; }
+  .group-more { margin-top: 12px; }
+  .group-more > summary {
+    cursor: pointer;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--accent);
     padding: 12px 14px;
     background: var(--surface-1);
     border: 1px solid var(--border);
-    border-left: 4px solid var(--baseline);
-    border-radius: 8px;
+    border-radius: var(--radius);
+    text-align: center;
+    list-style: none;
   }
-  .market-state.up { border-left-color: var(--status-good); }
-  .market-state.down { border-left-color: var(--status-critical); }
-  .market-state.mixed { border-left-color: var(--status-warning); }
-  .market-state h3 { margin: 0 0 6px; font-size: 0.95rem; }
-  .market-state p { margin: 6px 0 0; font-size: 0.85rem; color: var(--text-secondary); }
-  .market-state .ms-note { font-size: 0.75rem; color: var(--text-muted); }
-  .ms-indexes { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
-  .ms-label { font-weight: 600; }
-  .ms-label.up { color: var(--status-good); }
-  .ms-label.down { color: var(--status-critical); }
-  .group-perf { width: 100%; border-collapse: collapse; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
-  .group-perf th, .group-perf td { padding: 4px 6px; border-bottom: 1px solid var(--gridline); text-align: right; }
-  .group-perf th:first-child, .group-perf td:first-child { text-align: left; }
-  .group-perf th { font-weight: 600; color: var(--text-secondary); }
-  .group-perf-wrap { margin: 0 0 16px; overflow-x: auto; }
-  .group-perf-wrap h3 { margin: 0 0 4px; font-size: 0.95rem; }
+  .group-more > summary::-webkit-details-marker { display: none; }
+  .group-more[open] > summary { margin-bottom: 10px; }
+  .yutai-source { margin: 8px 0 0; font-size: 0.72rem; color: var(--text-muted); }
+  .yutai-source a { color: var(--accent); margin-left: 6px; }
 
-  .gain-up { color: var(--status-good); }
-  .gain-down { color: var(--status-critical); }
-
-  .status-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 600;
-    font-size: 0.9rem;
-    white-space: nowrap;
-  }
-  .status-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--status-color, var(--text-muted));
-    flex: none;
-  }
-
+  /* 進み具合のバー（的中率・NISA枠・配分） */
   .score-row {
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin: 10px 0;
+    gap: 12px;
+    margin: 6px 0 10px;
   }
   .score-value {
     font-variant-numeric: tabular-nums;
-    font-weight: 600;
-    width: 3.5em;
-    text-align: right;
+    font-weight: 800;
+    font-size: 1.7rem;
+    letter-spacing: -0.02em;
+    min-width: 3.2em;
   }
   .score-track {
     flex: 1;
-    height: 6px;
-    border-radius: 3px;
-    background: var(--gridline);
+    height: 8px;
+    border-radius: 999px;
+    background: var(--surface-3);
     overflow: hidden;
   }
   .score-fill {
     height: 100%;
-    background: var(--status-color, var(--baseline));
+    border-radius: 999px;
+    background: var(--status-color, var(--accent));
   }
 
   .allocation-box {
+    background: var(--surface-1);
     border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 14px 16px;
-    margin: 0 0 18px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 16px;
+    margin: 0 0 14px;
   }
-  .allocation-box h3 { margin: 0 0 10px; font-size: 1rem; }
+  .allocation-box h3 { margin: 0 0 10px; font-size: 0.95rem; font-weight: 800; }
+  .allocation-box h3 + .allocation-row, .allocation-box h3 + .score-row { margin-top: 4px; }
+  .allocation-box * + h3 { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--gridline); }
   .allocation-row {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 6px 0;
-    font-size: 0.85rem;
+    margin: 8px 0;
+    font-size: 0.84rem;
   }
   .allocation-label {
     width: 9em;
@@ -573,13 +834,14 @@
     flex-shrink: 0;
     text-align: right;
     font-variant-numeric: tabular-nums;
-    color: var(--text-secondary);
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
   }
-  .allocation-note { color: var(--text-muted); font-size: 0.8rem; margin: 8px 0 0; }
-  .allocation-amount { white-space: nowrap; }
+  .allocation-note { color: var(--text-muted); font-size: 0.76rem; margin: 8px 0 0; }
   @media (max-width: 560px) {
     /* スマホでは項目名を1行目、バーと数値を2行目に置き、数値の折り返しを防ぐ */
-    .allocation-row { flex-wrap: wrap; row-gap: 2px; margin: 10px 0; }
+    .allocation-row { flex-wrap: wrap; row-gap: 4px; margin: 12px 0; }
     .allocation-label { width: 100%; }
     .allocation-amount { width: auto; min-width: 4em; }
   }
@@ -589,43 +851,51 @@
     align-items: baseline;
     flex-wrap: wrap;
     gap: 2px 12px;
-    padding: 7px 0;
+    padding: 9px 0;
     border-bottom: 1px solid var(--gridline);
-    font-size: 0.88rem;
+    font-size: 0.86rem;
   }
   .kv-row:last-of-type { border-bottom: none; }
   .kv-label { color: var(--text-secondary); }
   .kv-value { font-variant-numeric: tabular-nums; text-align: right; }
-  .kv-sub { display: block; font-size: 0.75rem; color: var(--text-muted); }
-  .kv-total .kv-label { color: var(--text-primary); }
+  .kv-sub { display: block; font-size: 0.72rem; color: var(--text-muted); }
+  .kv-total .kv-label { color: var(--text-primary); font-weight: 700; }
 
-
-  .price-chart { margin: 4px 0 14px; }
-  .price-chart-title { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px; }
+  /* ── 1年のチャート ── */
+  .price-chart { margin: 8px 0 14px; }
+  .price-chart-title { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; margin-bottom: 6px; }
   .price-chart-plot {
     position: relative;
-    height: 120px;
-    border-bottom: 1px solid var(--baseline);
+    height: 150px;
     cursor: crosshair;
     touch-action: pan-y;
     outline: none;
   }
-  .price-chart-plot:focus-visible { box-shadow: 0 0 0 2px var(--series-1); border-radius: 2px; }
+  .price-chart-plot:focus-visible { box-shadow: 0 0 0 2px var(--accent); border-radius: 4px; }
   .price-chart-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .price-area { fill: url(#area-accent); stroke: none; }
+  .price-chart.up .price-area { fill: url(#area-up); }
+  .price-chart.down .price-area { fill: url(#area-down); }
   .price-line {
     fill: none;
-    stroke: var(--series-1);
+    stroke: var(--accent);
     stroke-width: 2;
     stroke-linejoin: round;
     stroke-linecap: round;
   }
+  .price-chart.up .price-line { stroke: var(--up); }
+  .price-chart.down .price-line { stroke: var(--down); }
   .purchase-line { stroke: var(--text-secondary); stroke-width: 1; stroke-dasharray: 4 3; }
   .purchase-label {
     position: absolute;
     left: 0;
     transform: translateY(-115%);
-    font-size: 0.7rem;
+    font-size: 0.68rem;
+    font-weight: 600;
     color: var(--text-secondary);
+    background: var(--surface-1);
+    border-radius: 4px;
+    padding: 0 4px;
     pointer-events: none;
   }
   .purchase-label.below { transform: translateY(15%); }
@@ -640,7 +910,7 @@
     position: absolute;
     top: 0;
     padding-left: 3px;
-    font-size: 0.7rem;
+    font-size: 0.68rem;
     color: var(--text-muted);
     pointer-events: none;
   }
@@ -654,10 +924,10 @@
   }
   .chart-dot {
     position: absolute;
-    width: 8px;
-    height: 8px;
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
-    background: var(--series-1);
+    background: var(--text-primary);
     box-shadow: 0 0 0 2px var(--surface-1);
     transform: translate(-50%, -50%);
     display: none;
@@ -667,46 +937,54 @@
     position: absolute;
     top: -6px;
     transform: translate(-50%, -100%);
-    background: var(--surface-1);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 3px 8px;
-    font-size: 0.75rem;
+    background: var(--text-primary);
+    color: var(--page);
+    border-radius: 8px;
+    padding: 3px 9px;
+    font-size: 0.72rem;
     white-space: nowrap;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
     display: none;
     pointer-events: none;
     z-index: 5;
   }
-  .chart-tooltip strong { display: block; color: var(--text-primary); font-variant-numeric: tabular-nums; }
-  .chart-tooltip span { color: var(--text-secondary); }
+  .chart-tooltip strong { display: block; color: var(--page); font-variant-numeric: tabular-nums; font-size: 0.82rem; }
+  .chart-tooltip span { color: var(--page); opacity: 0.8; }
   .price-chart-axis {
     display: flex;
     justify-content: space-between;
     gap: 8px;
-    margin-top: 3px;
-    font-size: 0.7rem;
+    margin-top: 6px;
+    padding-top: 4px;
+    border-top: 1px solid var(--gridline);
+    font-size: 0.68rem;
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
   }
 
-  .stale-tag {
-    font-size: 0.72rem;
-    color: var(--text-secondary);
-    border: 1px dashed var(--border);
-    border-radius: 4px;
-    padding: 0 6px;
+  .stale-note { font-size: 0.76rem; color: var(--text-muted); margin: 8px 0 0; }
+  .reasoning {
+    font-size: 0.9rem;
+    margin: 10px 0 8px;
+    padding: 12px 14px;
+    background: var(--surface-2);
+    border-radius: 12px;
   }
-  .stale-note { font-size: 0.8rem; color: var(--text-muted); margin: 8px 0 0; }
-  .reasoning { font-size: 0.92rem; margin: 8px 0; }
-  .risks { font-size: 0.85rem; color: var(--text-secondary); }
-  .risks .label { color: var(--text-muted); }
+  .reasoning::before {
+    content: "AIの判定理由";
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 2px;
+  }
+  .reasoning:empty { display: none; }
+  .risks { font-size: 0.84rem; color: var(--text-secondary); }
+  .risks .label { color: var(--text-muted); font-weight: 600; }
   .reflection {
-    font-size: 0.85rem;
+    font-size: 0.84rem;
     color: var(--text-secondary);
-    font-style: italic;
-    border-left: 2px solid var(--border);
-    padding-left: 8px;
+    border-left: 3px solid var(--accent-soft);
+    padding-left: 10px;
     margin: 8px 0;
   }
 
@@ -719,28 +997,25 @@
     gap: 6px;
   }
   .factors li {
-    font-size: 0.78rem;
-    background: var(--page);
-    border: 1px solid var(--gridline);
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: var(--surface-3);
     border-radius: 999px;
     padding: 3px 10px;
     color: var(--text-secondary);
   }
 
   details.news-detail { margin-top: 10px; font-size: 0.82rem; }
-  details.news-detail summary {
-    cursor: pointer;
-    color: var(--text-muted);
-  }
+  details.news-detail summary { cursor: pointer; color: var(--accent); font-weight: 600; }
   details.news-detail ul { margin: 8px 0 0; padding-left: 18px; }
+  details.news-detail li { margin: 4px 0; }
   details.news-detail a { color: var(--text-primary); }
 
   footer {
     color: var(--text-muted);
-    font-size: 0.78rem;
+    font-size: 0.74rem;
     text-align: center;
-    margin-top: 40px;
-    border-top: 1px solid var(--gridline);
+    margin-top: 36px;
     padding-top: 16px;
   }
 
@@ -748,47 +1023,105 @@
     position: fixed;
     right: 20px;
     bottom: 20px;
-    width: 48px;
-    height: 48px;
+    width: 46px;
+    height: 46px;
     border-radius: 50%;
     border: 1px solid var(--border);
     background: var(--surface-1);
     color: var(--text-primary);
-    font-size: 1.3rem;
+    font-size: 1.1rem;
     line-height: 1;
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.16);
     opacity: 0;
     visibility: hidden;
     transition: opacity 0.2s, visibility 0.2s;
     z-index: 100;
   }
   .back-to-top.visible { opacity: 1; visibility: visible; }
-  .back-to-top:hover { background: var(--gridline); }
+  .back-to-top:hover { background: var(--surface-2); }
+
+  /* ── スマホの下のタブバー（アプリのように主な画面へ1回で移動） ── */
+  .tabbar { display: none; }
+  @media (max-width: 720px) {
+    .tabbar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 60;
+      background: var(--surface-1);
+      background: color-mix(in srgb, var(--surface-1) 92%, transparent);
+      -webkit-backdrop-filter: saturate(180%) blur(16px);
+      backdrop-filter: saturate(180%) blur(16px);
+      border-top: 1px solid var(--gridline);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    }
+    .tabbar a {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+      padding: 2px 0;
+      color: var(--text-muted);
+      font-size: 0.64rem;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .tabbar svg { width: 24px; height: 24px; }
+    .tabbar a.active { color: var(--accent); }
+    .tabbar a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
+    .tab-badge {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      margin-left: 6px;
+      min-width: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--down);
+      color: var(--on-down);
+      font-size: 0.6rem;
+      line-height: 16px;
+      text-align: center;
+    }
+    .back-to-top { display: none; }
+    .wrap { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  }
+  @media (max-width: 380px) {
+    .spark { display: none; }
+    .cs-meta, .cs-figures, .cs-reason, .card-summary > .sell-once-msg { margin-left: 0; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
+<!-- チャートの線の下を薄く塗るグラデーション（全チャートで共用） -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="area-accent" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color: var(--accent); stop-opacity: 0.22"/><stop offset="1" style="stop-color: var(--accent); stop-opacity: 0"/></linearGradient>
+    <linearGradient id="area-up" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color: var(--up); stop-opacity: 0.22"/><stop offset="1" style="stop-color: var(--up); stop-opacity: 0"/></linearGradient>
+    <linearGradient id="area-down" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color: var(--down); stop-opacity: 0.22"/><stop offset="1" style="stop-color: var(--down); stop-opacity: 0"/></linearGradient>
+  </defs>
+</svg>
+{% set holding_sell_count = holdings|selectattr("recommendation", "equalto", "売却検討")|list|length %}
+{# 売却検討か、1回だけの売却合図・売買の決まりの合図が出ている保有銘柄の数 #}
+{% set attn = namespace(n=0) %}
+{% for h in holdings %}{% if h.recommendation == "売却検討" or (h.sell_once and h.sell_once.signaled) or (h.trade_rules and h.trade_rules.signaled) %}{% set attn.n = attn.n + 1 %}{% endif %}{% endfor %}
 
-  <header class="top">
-    <h1>AI投資分析ダッシュボード</h1>
-    <button class="theme-toggle" id="theme-toggle" type="button">☀︎ / ☾ 切替</button>
-  </header>
-  <div class="updated">最終更新: {{ generated_at }}</div>
-
-  <div class="disclaimer">
-    <strong>⚠ AIによる自動分析で、投資助言・推奨ではありません。</strong>
-    投資の最終判断は、必ずご自身の責任で行ってください。
-    <details class="note-detail">
-      <summary>免責事項の全文</summary>
-      本サイトの内容はAIによる自動分析であり、投資助言・推奨ではありません。
-      表示されるスコア・推奨・理由は、公開されている株価データとニュース見出しをもとに
-      AIが機械的に整理した参考情報に過ぎず、正確性・完全性を保証するものではありません。
-      投資に関する最終判断は、必ずご自身の責任で行ってください。
-    </details>
+<header class="appbar">
+  <div class="appbar-inner">
+    <img class="app-icon" src="icon-192.png" alt="" width="32" height="32">
+    <div class="app-title">
+      <h1>AI投資分析</h1>
+      <div class="updated">最終更新: {{ generated_at }}</div>
+    </div>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="明るい表示と暗い表示を切り替える" title="明るさの切替">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/></svg>
+    </button>
   </div>
-
-  {% set holding_sell_count = holdings|selectattr("recommendation", "equalto", "売却検討")|list|length %}
   <nav class="section-nav" id="section-nav" aria-label="セクションへ移動">
     <a href="#summary">サマリー</a>
     <a href="#holdings">保有銘柄{% if holding_sell_count %} <span class="nav-badge">売却検討{{ holding_sell_count }}</span>{% endif %}</a>
@@ -801,10 +1134,54 @@
     <a href="#news">ニュース</a>
     <a href="#accuracy">的中率</a>
   </nav>
+</header>
 
-  {% macro price_chart(c, name) %}
+<div class="wrap">
+
+  <section class="hero" id="top" aria-label="保有資産の概要">
+    {% if portfolio_total %}
+    <div class="hero-label">保有資産の評価額（目安）</div>
+    <div class="hero-value">{{ portfolio_total.value_display }}<span class="unit">円</span></div>
+    <div class="hero-gain">
+      <span class="hero-gain-label">含み損益</span>
+      <span class="gain-{{ portfolio_total.sign }}">{{ portfolio_total.gain_display }}円</span>
+      <span class="chg-pill {{ portfolio_total.sign }}">{{ portfolio_total.gain_pct_display }}</span>
+    </div>
+    {% else %}
+    <div class="hero-label">保有銘柄</div>
+    <div class="hero-value">{{ holdings|length }}<span class="unit">銘柄</span></div>
+    {% endif %}
+    <div class="hero-stats">
+      {% if portfolio_total %}
+      <div class="hero-stat"><span class="label">取得額</span><strong>{{ portfolio_total.invested_display }}円</strong></div>
+      {% endif %}
+      <a class="hero-stat" href="#holdings"><span class="label">保有銘柄</span><strong>{{ holdings|length }}件</strong></a>
+      <a class="hero-stat{% if attn.n %} alert{% endif %}" href="#holdings"><span class="label">売却検討・合図</span><strong>{{ attn.n }}件</strong></a>
+    </div>
+    {% if portfolio_total %}
+    <p class="hero-note">登録した投資額と含み損益率から出した目安です（投資信託は口数×基準価額）。{% if portfolio_total.has_us %}米国株はドル建ての値動きだけで、為替の変化は入っていません。{% endif %}{% if portfolio_total.excluded %}投資額が未入力の{{ portfolio_total.excluded }}件は入っていません。{% endif %}</p>
+    {% endif %}
+  </section>
+
+  <div class="disclaimer">
+    <span aria-hidden="true">⚠</span>
+    <div>
+    <strong>AIによる自動分析で、投資助言・推奨ではありません。</strong>
+    投資の最終判断は、必ずご自身の責任で行ってください。
+    <details class="note-detail">
+      <summary>免責事項の全文</summary>
+      本サイトの内容はAIによる自動分析であり、投資助言・推奨ではありません。
+      表示されるスコア・推奨・理由は、公開されている株価データとニュース見出しをもとに
+      AIが機械的に整理した参考情報に過ぎず、正確性・完全性を保証するものではありません。
+      投資に関する最終判断は、必ずご自身の責任で行ってください。
+    </details>
+    </div>
+  </div>
+
+  {# gain は保有銘柄の含み損益率。保有銘柄は線の色を「買値より上か下か」で決める（ほかは1年の上げ下げ） #}
+  {% macro price_chart(c, name, gain=none) %}
     {% if c %}
-    <div class="price-chart" data-points="{{ c.points_json }}" data-height="{{ c.height }}">
+    <div class="price-chart" data-points="{{ c.points_json }}" data-height="{{ c.height }}"{% if gain is number %} data-trend="{{ 'up' if gain >= 0 else 'down' }}"{% endif %}>
       <div class="price-chart-title">1年の株価推移（週次）</div>
       <div class="price-chart-plot" tabindex="0"
            aria-label="{{ name }}の1年の株価推移。{{ c.start_date }}から{{ c.end_date }}、最高値{{ c.max_display }}、最安値{{ c.min_display }}、直近{{ c.latest_display }}{% if c.purchase_display %}、取得単価{{ c.purchase_display }}{% endif %}。左右キーで日付ごとの値を確認できます。">
@@ -812,6 +1189,7 @@
           {% if c.purchase_y is not none %}
           <line class="purchase-line" x1="0" x2="{{ c.width }}" y1="{{ c.purchase_y }}" y2="{{ c.purchase_y }}" vector-effect="non-scaling-stroke"></line>
           {% endif %}
+          <path class="price-area" d="{{ c.path }} L{{ c.width }},{{ c.height }} L0,{{ c.height }} Z"></path>
           <path class="price-line" d="{{ c.path }}" vector-effect="non-scaling-stroke"></path>
         </svg>
         {% if c.purchase_y_pct is not none %}
@@ -834,8 +1212,20 @@
     {% endif %}
   {% endmacro %}
 
+  {# 騰落率の文字（「▲ +1.23%」「▼ -0.50%」）から、色の名前と矢印を除いた数字を作る #}
+  {% macro chg_class(v) %}{{ 'gain-up' if v.startswith('▲') else ('gain-down' if v.startswith('▼') else '') }}{% endmacro %}
+  {% macro chg_pill(v, extra="") %}{% if v and v|length > 2 %}<span class="chg-pill {{ 'up' if v.startswith('▲') else ('down' if v.startswith('▼') else 'flat') }} {{ extra }}">{{ v[2:] }}</span>{% endif %}{% endmacro %}
+  {% macro spark(c) %}{% if c %}<svg class="spark" viewBox="0 0 {{ c.width }} {{ c.height }}" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke"></path></svg>{% endif %}{% endmacro %}
+  {% macro period_grid(t) %}
+          <span><span class="label">1週間</span><span class="{{ chg_class(t.change_1w) }}">{{ t.change_1w }}</span></span>
+          <span><span class="label">1ヶ月</span><span class="{{ chg_class(t.change_1m) }}">{{ t.change_1m }}</span></span>
+          <span><span class="label">3ヶ月</span><span class="{{ chg_class(t.change_3m) }}">{{ t.change_3m }}</span></span>
+          <span><span class="label">6ヶ月</span><span class="{{ chg_class(t.change_6m) }}">{{ t.change_6m }}</span></span>
+          <span><span class="label">1年</span><span class="{{ chg_class(t.change_1y) }}">{{ t.change_1y }}</span></span>
+  {% endmacro %}
+
   {% macro analysis_details(t) %}
-      {{ price_chart(t.chart, t.name) }}
+      {{ price_chart(t.chart, t.name, t.gain_loss_pct) }}
 
       {% if t.stale_note %}
       <p class="stale-note">※ 今回はAIの分析に失敗したため、前回（{{ t.stale_note }}）の内容を表示しています。株価・ニュースは最新です。</p>
@@ -883,18 +1273,20 @@
   {% macro ticker_card(t, rank, id_prefix="ticker-") %}
     <details class="card status-{{ t.status_key }}" id="{{ id_prefix }}{{ t.symbol }}">
       <summary class="card-summary">
-        <div class="cs-top">
+        <div class="cs-row">
+          <span class="avatar rank-badge{% if rank is number and rank <= 3 %} top{% endif %}" aria-label="{{ rank }}位">{{ rank }}</span>
           <div class="cs-title">
-            <span class="rank">{{ rank }}</span>
-            <span class="name">{{ t.name }}</span>
-            <span class="symbol">{{ t.symbol }}</span>
+            <div class="cs-name"><span class="name">{{ t.name }}</span></div>
+            <div class="cs-sub"><span class="symbol">{{ t.symbol }}</span>{% if t.theme %}<span>{{ t.theme }}</span>{% endif %}</div>
           </div>
-          <div class="cs-status">
-            <span class="status-chip"><span class="status-dot"></span>{{ t.status_icon }} {{ t.recommendation }}</span>
-            <span class="cs-score">{{ t.score_display }}</span>
+          {{ spark(t.chart) }}
+          <div class="cs-quote">
+            <span class="cs-price">{{ t.latest_close_display }}</span>
+            {% if t.price_available %}{{ chg_pill(t.change_1d) }}{% endif %}
           </div>
         </div>
         <div class="cs-meta">
+          <span class="status-chip"><span class="status-dot"></span>{{ t.status_icon }} {{ t.recommendation }}<span class="cs-score">{{ t.score_display }}</span></span>
           {% if t.stale_note %}<span class="stale-tag">{{ t.stale_note }}</span>{% endif %}
           {% if t.reliability_note %}<span class="stale-tag">的中率の低い分野</span>{% endif %}
           {% if t.guard_label %}<span class="stale-tag">{{ t.guard_label }}</span>{% endif %}
@@ -907,9 +1299,7 @@
           <span class="cs-pick"><span class="label">業種内の注目</span>{{ t.top_member.name }} <strong>{{ t.top_member.score_display }}</strong></span>
           {% endif %}
           {% if t.price_available %}
-          <span><span class="label">前日比</span>{{ t.change_1d }}</span>
-          <span><span class="label">1ヶ月</span>{{ t.change_1m }}</span>
-          <span><span class="label">1年</span>{{ t.change_1y }}</span>
+          <span><span class="label">1年</span><span class="{{ chg_class(t.change_1y) }}">{{ t.change_1y }}</span></span>
           {% endif %}
         </div>
         <p class="cs-reason">{{ t.reasoning }}</p>
@@ -917,21 +1307,13 @@
       </summary>
 
       <div class="card-body">
-        <div class="tag-row">
-          {% if t.market %}<span class="market-tag">{{ t.market }}</span>{% endif %}
-          {% if t.theme %}<span class="theme-tag">{{ t.theme }}</span>{% endif %}
-          {% if t.nisa_tag %}<span class="nisa-tag">{{ t.nisa_tag }}</span>{% endif %}
-        </div>
+        <div class="tag-row">{% if t.market %}<span class="market-tag">{{ t.market }}</span>{% endif %}{% if t.theme %}<span class="theme-tag">{{ t.theme }}</span>{% endif %}{% if t.nisa_tag %}<span class="nisa-tag">{{ t.nisa_tag }}</span>{% endif %}</div>
 
         {% if t.price_available %}
         <div class="price-grid">
           <span><span class="label">現在値</span>{{ t.latest_close_display }}</span>
-          <span><span class="label">前日比</span>{{ t.change_1d }}</span>
-          <span><span class="label">1週間</span>{{ t.change_1w }}</span>
-          <span><span class="label">1ヶ月</span>{{ t.change_1m }}</span>
-          <span><span class="label">3ヶ月</span>{{ t.change_3m }}</span>
-          <span><span class="label">6ヶ月</span>{{ t.change_6m }}</span>
-          <span><span class="label">1年</span>{{ t.change_1y }}</span>
+          <span><span class="label">前日比</span><span class="{{ chg_class(t.change_1d) }}">{{ t.change_1d }}</span></span>
+          {{ period_grid(t) }}
         </div>
         {% endif %}
 
@@ -1025,21 +1407,25 @@
   {% macro holding_card(h) %}
     <details class="card status-{{ h.status_key }}" id="holding-{{ h.symbol }}-{{ h.purchase_date }}">
       <summary class="card-summary">
-        <div class="cs-top">
+        <div class="cs-row">
+          <span class="avatar" aria-hidden="true">{{ h.name[:1] }}</span>
           <div class="cs-title">
-            <span class="name">{{ h.name }}</span>
-            <span class="symbol">{{ h.symbol }}</span>
-            {% if h.account_type != "NISA" %}<span class="market-tag">{{ h.account_type }}</span>{% endif %}
+            <div class="cs-name"><span class="name">{{ h.name }}</span></div>
+            <div class="cs-sub"><span class="symbol">{{ h.symbol }}</span>{% if h.account_type != "NISA" %}<span class="market-tag">{{ h.account_type }}</span>{% endif %}</div>
           </div>
-          <div class="cs-status">
-            <span class="status-chip"><span class="status-dot"></span>{{ h.status_icon }} {{ h.recommendation }}</span>
+          {{ spark(h.chart) }}
+          <div class="cs-quote">
+            <span class="cs-quote-label">含み損益</span>
+            {% if h.gain_loss_pct is not none %}{{ chg_pill(h.gain_loss_display, "big") }}{% else %}<span class="cs-price">—</span>{% endif %}
           </div>
         </div>
         <div class="cs-meta">
+          <span class="status-chip"><span class="status-dot"></span>{{ h.status_icon }} {{ h.recommendation }}</span>
           {% if h.stale_note %}<span class="stale-tag">{{ h.stale_note }}</span>{% endif %}
           {% if h.sell_once %}<span class="stale-tag">{{ h.sell_once.label }}</span>{% endif %}
           {% if h.trade_rules %}{% for s in h.trade_rules.signals %}<span class="stale-tag">{{ s.label }}</span>{% endfor %}{% endif %}
-          <span><span class="label">含み損益</span><strong class="cs-gain {{ h.gain_class }}">{{ h.gain_loss_display }}</strong></span>
+        </div>
+        <div class="cs-figures">
           <span><span class="label">{{ "基準価額" if h.is_fund else "現在値" }}</span>{{ h.latest_close_display }}</span>
           {% if h.market_value_display %}<span><span class="label">評価額</span>{{ h.market_value_display }}</span>{% endif %}
           <span><span class="label">取得単価</span>{{ h.purchase_price_display }}</span>
@@ -1055,12 +1441,8 @@
         <div class="price-grid">
           <span><span class="label">購入日</span>{{ h.purchase_date or "—" }}</span>
           {% if h.units_display %}<span><span class="label">保有口数</span>{{ h.units_display }}</span>{% endif %}
-          <span><span class="label">前日比</span>{{ h.change_1d }}</span>
-          <span><span class="label">1週間</span>{{ h.change_1w }}</span>
-          <span><span class="label">1ヶ月</span>{{ h.change_1m }}</span>
-          <span><span class="label">3ヶ月</span>{{ h.change_3m }}</span>
-          <span><span class="label">6ヶ月</span>{{ h.change_6m }}</span>
-          <span><span class="label">1年</span>{{ h.change_1y }}</span>
+          <span><span class="label">前日比</span><span class="{{ chg_class(h.change_1d) }}">{{ h.change_1d }}</span></span>
+          {{ period_grid(h) }}
         </div>
         {% if h.trade_rules %}<p class="sell-once-msg">{{ h.trade_rules.lines }}</p>{% endif %}
 
@@ -1085,9 +1467,9 @@
     {% for t in items %}
     <li>
       <a class="summary-link" href="#{{ t.anchor_id }}">
+        <span class="summary-rank">{{ loop.index }}</span>
+        <span class="summary-main"><span class="summary-name">{{ t.name }}</span><span class="summary-group">{{ t.group }}</span></span>
         <span class="summary-score {{ side }}">{{ t.score_display }}</span>
-        <span class="summary-name">{{ t.name }}</span>
-        <span class="summary-group">{{ t.group }}</span>
       </a>
     </li>
     {% endfor %}
@@ -1110,8 +1492,8 @@
       <h3>相場全体の状態</h3>
       <div class="ms-indexes">
         {% for m in market_state.indexes %}
-        <span>{{ m.name }} <span class="ms-label {{ m.key }}">{{ m.label }}</span>
-          {% if m.gap_200_pct is not none %}（200日移動平均より{{ "%+.1f"|format(m.gap_200_pct) }}%{% if m.change_1m_pct is not none %}・1か月{{ "%+.1f"|format(m.change_1m_pct) }}%{% endif %}）{% endif %}</span>
+        <span class="ms-tile">{{ m.name }} <span class="ms-label {{ m.key }}">{{ m.label }}</span>
+          {% if m.gap_200_pct is not none %}<span class="ms-detail">（200日移動平均より{{ "%+.1f"|format(m.gap_200_pct) }}%{% if m.change_1m_pct is not none %}・1か月{{ "%+.1f"|format(m.change_1m_pct) }}%{% endif %}）</span>{% endif %}</span>
         {% endfor %}
       </div>
       <p>{{ market_state.message }}</p>
@@ -1136,6 +1518,14 @@
         {% endfor %}
         </tbody>
       </table>
+    </div>
+    {% endif %}
+    {% if summary_sections|length > 1 %}
+    {# 期間の切り替え。JavaScript が動かないときは、両方の期間が縦に並ぶ #}
+    <div class="segmented" id="summary-switch" role="tablist" aria-label="判定の期間" hidden>
+      {% for s in summary_sections %}
+      <button type="button" role="tab" id="summary-tab-{{ s.key }}" aria-controls="summary-{{ s.key }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ s.label }}</button>
+      {% endfor %}
     </div>
     {% endif %}
     {% for s in summary_sections %}
@@ -1636,6 +2026,13 @@
   </footer>
 
 </div>
+<nav class="tabbar" id="tabbar" aria-label="主な画面">
+  <a href="#top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg>ホーム</a>
+  <a href="#summary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>サマリー</a>
+  <a href="#holdings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M16 13h2"/><path d="M7 6V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1"/></svg>保有{% if attn.n %}<span class="tab-badge">{{ attn.n }}</span>{% endif %}</a>
+  <a href="#sectors"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>業種別</a>
+  <a href="#accuracy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>的中率</a>
+</nav>
 <button type="button" class="back-to-top" id="back-to-top" aria-label="ページの一番上へ戻る" title="一番上へ">▲</button>
 <script>
   (function () {
@@ -1653,6 +2050,17 @@
       var tip = plot.querySelector(".chart-tooltip");
       var last = points.length - 1;
       var current = last;
+
+      // 1年で上がったら緑、下がったら赤で線を描き、カードの見出しの小さなチャートにも同じ線を写す。
+      // 保有銘柄は data-trend（買値より上か下か）を使う
+      var trend = chart.dataset.trend || (points[last][1] >= points[0][1] ? "up" : "down");
+      chart.classList.add(trend);
+      var card = chart.parentElement && chart.parentElement.parentElement;
+      var spark = card && card.tagName === "DETAILS" ? card.querySelector(":scope > .card-summary .spark") : null;
+      if (spark) {
+        spark.classList.add(trend);
+        spark.querySelector("path").setAttribute("d", plot.querySelector(".price-line").getAttribute("d"));
+      }
 
       function show(index) {
         current = Math.max(0, Math.min(last, index));
@@ -1711,11 +2119,32 @@
     openTarget(location.hash);
   })();
   (function () {
-    // 目次バーで、いま画面に表示しているセクションを強調する
+    // 売買サマリーの「中長期／短期」の切り替え。選んだ期間だけを表示する
+    var tabs = document.getElementById("summary-switch");
+    if (!tabs) return;
+    var buttons = tabs.querySelectorAll("button");
+    function select(button) {
+      buttons.forEach(function (b) {
+        var on = b === button;
+        b.setAttribute("aria-selected", on ? "true" : "false");
+        document.getElementById(b.getAttribute("aria-controls")).classList.toggle("is-hidden", !on);
+      });
+    }
+    buttons.forEach(function (b) { b.addEventListener("click", function () { select(b); }); });
+    tabs.hidden = false;
+    select(buttons[0]);
+    // 隠れている期間の銘柄名へ飛ぶリンク（#summary-short など）が押されたら、その期間を開く
+    window.addEventListener("hashchange", function () {
+      buttons.forEach(function (b) { if (location.hash === "#" + b.getAttribute("aria-controls")) select(b); });
+    });
+  })();
+  (function () {
+    // 上のタブと下のタブバーで、いま画面に表示しているセクションを強調する
     var nav = document.getElementById("section-nav");
     if (!nav || !("IntersectionObserver" in window)) return;
-    var links = {};
-    nav.querySelectorAll("a").forEach(function (a) { links[a.getAttribute("href").slice(1)] = a; });
+    var links = Array.prototype.slice.call(document.querySelectorAll("#section-nav a, #tabbar a"));
+    var header = document.querySelector(".appbar");
+    var top = header ? header.offsetHeight : 64;
     var visible = {};
     var observer = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) { visible[entry.target.id] = entry.isIntersecting; });
@@ -1723,17 +2152,17 @@
       document.querySelectorAll("section[id]").forEach(function (s) {
         if (!current && visible[s.id]) current = s.id;
       });
-      Object.keys(links).forEach(function (id) {
-        links[id].classList.toggle("active", id === current);
-        if (id === current) links[id].setAttribute("aria-current", "true");
-        else links[id].removeAttribute("aria-current");
+      links.forEach(function (a) {
+        var on = a.getAttribute("href").slice(1) === current;
+        a.classList.toggle("active", on);
+        if (on) a.setAttribute("aria-current", "true");
+        else a.removeAttribute("aria-current");
+        if (on && a.parentElement === nav) {
+          var left = a.offsetLeft - nav.clientWidth / 2 + a.offsetWidth / 2;
+          nav.scrollTo({ left: left, behavior: "smooth" });
+        }
       });
-      if (current && links[current]) {
-        var a = links[current];
-        var left = a.offsetLeft - nav.clientWidth / 2 + a.offsetWidth / 2;
-        nav.scrollTo({ left: left, behavior: "smooth" });
-      }
-    }, { rootMargin: "-64px 0px -55% 0px" });
+    }, { rootMargin: "-" + (top + 8) + "px 0px -55% 0px" });
     document.querySelectorAll("section[id]").forEach(function (s) { observer.observe(s); });
   })();
   (function () {

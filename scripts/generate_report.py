@@ -452,6 +452,42 @@ def _build_theme_allocation(portfolio_results: list[dict]) -> tuple[list[dict], 
     return allocation, excluded_count
 
 
+def _build_portfolio_total(portfolio_results: list[dict]) -> dict | None:
+    """ページの一番上に出す、保有銘柄全体の評価額の目安と含み損益。
+
+    投資額（amount_invested_jpy）と含み損益率の両方がある銘柄だけを足す。評価額は、投資信託は
+    口数×基準価額、個別株は投資額×(1+含み損益率)。米国株の含み損益率はドル建てなので、
+    為替の変化は入らない目安になる。足せる銘柄が1つも無ければNone。
+    """
+    invested = value = 0.0
+    count = excluded = 0
+    has_us = False
+    for r in portfolio_results:
+        amount = r.get("amount_invested_jpy")
+        gain_pct = r.get("gain_loss_pct")
+        if not isinstance(amount, (int, float)) or not isinstance(gain_pct, (int, float)):
+            excluded += 1
+            continue
+        market_value = r.get("market_value_jpy")
+        value += market_value if isinstance(market_value, (int, float)) else amount * (1 + gain_pct / 100)
+        invested += amount
+        count += 1
+        has_us = has_us or (r.get("market") == "US" and not isinstance(market_value, (int, float)))
+    if not count or invested <= 0:
+        return None
+    gain = value - invested
+    return {
+        "value_display": f"{value:,.0f}",
+        "invested_display": f"{invested:,.0f}",
+        "gain_display": f"{gain:+,.0f}",
+        "gain_pct_display": f"{gain / invested * 100:+.2f}%",
+        "sign": "up" if round(gain) > 0 else ("down" if round(gain) < 0 else "flat"),
+        "count": count,
+        "excluded": excluded,
+        "has_us": has_us,
+    }
+
+
 def _is_nisa_holding(result: dict) -> bool:
     """account_type が未入力または "NISA" の保有銘柄をNISA口座での購入とみなす。"""
     return (result.get("account_type") or "NISA") == "NISA"
@@ -669,6 +705,7 @@ def generate_report(
         crypto=crypto_view,
         holdings=holding_view,
         holding_groups=holding_groups,
+        portfolio_total=_build_portfolio_total(portfolio_results),
         sell_once_holdings=[h for h in holding_view if h["sell_once"]],
         sell_once_any_signal=any(h["sell_once"]["signaled"] for h in holding_view if h["sell_once"]),
         trade_rule_holdings=[h for h in holding_view if h["trade_rules"]],

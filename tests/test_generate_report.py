@@ -655,3 +655,25 @@ def test_apply_low_reliability_shows_watch_without_touching_original():
     assert original["recommendation"] == "買い候補"
     assert adjusted[1] is other
     assert "reliability_note" not in adjusted[2]
+
+
+def test_build_portfolio_total_sums_value_and_gain():
+    results = [
+        {"symbol": "7011.T", "market": "JP", "amount_invested_jpy": 10000, "gain_loss_pct": -20.0},
+        {"symbol": "NVDA", "market": "US", "amount_invested_jpy": 5000, "gain_loss_pct": 10.0},
+        # 投資信託は口数×基準価額の評価額を使う
+        {"symbol": "64315091", "market": "", "amount_invested_jpy": 50000, "gain_loss_pct": 5.0, "market_value_jpy": 52600},
+        {"symbol": "8306.T", "market": "JP", "gain_loss_pct": 3.0},  # 投資額が無いので足さない
+    ]
+    total = gr._build_portfolio_total(results)
+    assert total["value_display"] == "66,100"  # 8,000 + 5,500 + 52,600
+    assert total["invested_display"] == "65,000"
+    assert total["gain_display"] == "+1,100"
+    assert total["gain_pct_display"] == "+1.69%"
+    assert total["sign"] == "up"
+    assert total["count"] == 3 and total["excluded"] == 1 and total["has_us"] is True
+
+
+def test_build_portfolio_total_none_without_amounts():
+    assert gr._build_portfolio_total([{"symbol": "X", "gain_loss_pct": 1.0}]) is None
+    assert gr._build_portfolio_total([]) is None
