@@ -11,6 +11,7 @@ from jinja2 import Environment, FileSystemLoader
 from analyze import holding_account, profit_taking_applies
 from buy_guard import REASON_LABELS as GUARD_REASON_LABELS
 from sell_once import describe as describe_sell_once
+from trade_rules import describe as describe_trade_rules
 
 logger = logging.getLogger(__name__)
 
@@ -366,6 +367,7 @@ def _build_holding_view_model(result: dict) -> dict:
             if isinstance(result.get("market_value_jpy"), (int, float)) else None
         ),
         "sell_once": describe_sell_once(result.get("sell_once_state")),
+        "trade_rules": describe_trade_rules(result.get("trade_rule_state"), result["symbol"]),
         "gain_loss_pct": gain_loss_pct,
         "gain_loss_display": _fmt_pct(gain_loss_pct),
         "gain_class": (
@@ -405,9 +407,12 @@ def _group_holdings_by_account(
 
 
 def _sort_holdings(results: list[dict]) -> list[dict]:
-    # 「売却検討」と1回だけの売却合図が出た銘柄を優先的に上位表示し、同じ推奨内では含み損が大きい順に並べる
+    # 「売却検討」と、1回だけの売却合図・売買の決まりの合図が出た銘柄を優先的に上位表示し、
+    # 同じ推奨内では含み損が大きい順に並べる
     def key(r):
-        signaled = (r.get("sell_once_state") or {}).get("status") == "signaled"
+        signaled = (r.get("sell_once_state") or {}).get("status") == "signaled" or bool(
+            (r.get("trade_rule_state") or {}).get("signals")
+        )
         needs_action = not signaled and r["recommendation"] != "売却検討"
         gain = r["gain_loss_pct"] if r["gain_loss_pct"] is not None else 0
         return (needs_action, gain)
@@ -666,6 +671,8 @@ def generate_report(
         holding_groups=holding_groups,
         sell_once_holdings=[h for h in holding_view if h["sell_once"]],
         sell_once_any_signal=any(h["sell_once"]["signaled"] for h in holding_view if h["sell_once"]),
+        trade_rule_holdings=[h for h in holding_view if h["trade_rules"]],
+        trade_rule_signaled=[h for h in holding_view if h["trade_rules"] and h["trade_rules"]["signaled"]],
         macro_news=macro_news,
         summary_sections=summary_sections,
         market_state=market_state,

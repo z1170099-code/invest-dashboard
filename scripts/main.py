@@ -19,6 +19,10 @@ from market_signals import buy_call_performance, market_regime
 from history import apply_group_results, fill_failed_from_history, load_history, save_history
 from notify import find_newly_flagged_sell, find_newly_strong_buy, send_notification_email
 from sell_once import evaluate_sell_once, load_signals, save_signals
+from trade_rules import evaluate as evaluate_trade_rules
+from trade_rules import load_state as load_trade_rule_state
+from trade_rules import normalize_rules
+from trade_rules import save_state as save_trade_rule_state
 from track_record import (
     backfill_benchmark_prices,
     build_accuracy_summary,
@@ -45,6 +49,7 @@ _OUTPUT_PATH = _ROOT / "docs" / "index.html"
 _HISTORY_PATH = _ROOT / "data" / "analysis_history.json"
 _TRACK_RECORD_PATH = _ROOT / "data" / "track_record.json"
 _SELL_SIGNALS_PATH = _ROOT / "data" / "sell_signals.json"
+_TRADE_RULES_PATH = _ROOT / "data" / "trade_rules.json"
 
 
 def _load_yaml(path: Path) -> dict:
@@ -326,6 +331,15 @@ def main() -> None:
             r["sell_once_state"] = state
     sell_once_alerts = [r for r in portfolio_results if (r.get("sell_once_state") or {}).get("new")]
 
+    # 個別株の売買の決まり（損切り・利確、trade_rules.py）。AIの判定とは別に、株価だけで合図を出す。
+    trade_rules = normalize_rules((portfolio or {}).get("trade_rules"))
+    trade_rule_state = load_trade_rule_state(_TRADE_RULES_PATH)
+    for r in portfolio_results:
+        state = evaluate_trade_rules(r, trade_rules, trade_rule_state, today)
+        if state:
+            r["trade_rule_state"] = state
+    rule_alerts = [r for r in portfolio_results if (r.get("trade_rule_state") or {}).get("new")]
+
     logger.info("レポートを生成中...")
     generate_report(
         watchlist_results,
@@ -358,12 +372,17 @@ def main() -> None:
         + find_newly_strong_buy(sector_member_results, history, "sector_member")
         + find_newly_strong_buy(tsumitate_fund_results, history, "tsumitate_fund")
     )
-    send_notification_email(sell_alerts, buy_alerts, sell_once_alerts)
+    send_notification_email(sell_alerts, buy_alerts, sell_once_alerts, rule_alerts)
 
     try:
         save_signals(_SELL_SIGNALS_PATH, sell_signals)
     except Exception:
         logger.exception("売却合図の記録の保存に失敗しましたが、レポートは正常に生成されています。")
+    if trade_rules:
+        try:
+            save_trade_rule_state(_TRADE_RULES_PATH, trade_rule_state)
+        except Exception:
+            logger.exception("売買の決まりの記録の保存に失敗しましたが、レポートは正常に生成されています。")
 
     try:
         apply_group_results(history, "watchlist", watchlist_results)

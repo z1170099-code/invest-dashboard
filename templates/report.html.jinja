@@ -1038,6 +1038,7 @@
         <div class="cs-meta">
           {% if h.stale_note %}<span class="stale-tag">{{ h.stale_note }}</span>{% endif %}
           {% if h.sell_once %}<span class="stale-tag">{{ h.sell_once.label }}</span>{% endif %}
+          {% if h.trade_rules %}{% for s in h.trade_rules.signals %}<span class="stale-tag">{{ s.label }}</span>{% endfor %}{% endif %}
           <span><span class="label">含み損益</span><strong class="cs-gain {{ h.gain_class }}">{{ h.gain_loss_display }}</strong></span>
           <span><span class="label">{{ "基準価額" if h.is_fund else "現在値" }}</span>{{ h.latest_close_display }}</span>
           {% if h.market_value_display %}<span><span class="label">評価額</span>{{ h.market_value_display }}</span>{% endif %}
@@ -1045,6 +1046,7 @@
           <span><span class="label">保有</span>{{ h.holding_days if h.holding_days is not none else "—" }}日</span>
         </div>
         {% if h.sell_once %}<p class="sell-once-msg">{{ h.sell_once.message }}</p>{% endif %}
+        {% if h.trade_rules %}{% for s in h.trade_rules.signals %}<p class="sell-once-msg">{{ s.message }}</p>{% endfor %}{% endif %}
         <p class="cs-reason">{{ h.reasoning }}</p>
         <span class="cs-toggle" aria-hidden="true"></span>
       </summary>
@@ -1060,6 +1062,7 @@
           <span><span class="label">6ヶ月</span>{{ h.change_6m }}</span>
           <span><span class="label">1年</span>{{ h.change_1y }}</span>
         </div>
+        {% if h.trade_rules %}<p class="sell-once-msg">{{ h.trade_rules.lines }}</p>{% endif %}
 
         {{ analysis_details(h) }}
       </div>
@@ -1166,6 +1169,31 @@
         {% endfor %}
       </ul>
       <p class="sell-once-msg">含み益が設定した割合以上あり、AIが期限までにこれ以上の値上がりは見込めないと判定した日に、1回だけ合図を出します。まだ値上がりが見込めるあいだは、含み益があっても出しません。含み損のときは出しません（損切りしない設定）。投資信託は注文した日の夕方に値段が決まるため、実際に売れる値段は合図の日の値動きで変わります（設定は <code>config/portfolio.yaml</code> の <code>sell_once</code>）。</p>
+    </div>
+    {% endif %}
+
+    {% if trade_rule_holdings %}
+    {% set tr = trade_rule_holdings[0].trade_rules %}
+    <div class="section-note {{ 'warn' if trade_rule_signaled else 'info' }}" id="trade-rules">
+      <strong>{% if trade_rule_signaled %}🔔 売買の決まりに当たった銘柄があります{% else %}📏 売買の決まり（損切り−{{ "%g"|format(tr.stop_loss_pct) }}%・利確+{{ "%g"|format(tr.take_profit_pct) }}%で{{ tr.share }}）{% endif %}</strong>
+      {% if trade_rule_signaled %}
+      <ul class="sell-once-list">
+        {% for h in trade_rule_signaled %}
+        {% for s in h.trade_rules.signals %}
+        <li><a href="#holding-{{ h.symbol }}-{{ h.purchase_date }}"><strong>{{ h.name }}</strong></a>（{{ s.label }}）<br>{{ s.message }}</li>
+        {% endfor %}
+        {% endfor %}
+      </ul>
+      {% endif %}
+      <details>
+        <summary class="sell-once-msg">銘柄ごとの損切りの線と利確の線</summary>
+        <ul class="sell-once-list">
+          {% for h in trade_rule_holdings %}
+          <li><a href="#holding-{{ h.symbol }}-{{ h.purchase_date }}"><strong>{{ h.name }}</strong></a>（含み損益{{ h.gain_loss_display }}）<br><span class="sell-once-msg">{{ h.trade_rules.lines }}</span></li>
+          {% endfor %}
+        </ul>
+      </details>
+      <p class="sell-once-msg">個別株は、前の営業日の終値が取得単価から−{{ "%g"|format(tr.stop_loss_pct) }}%を下回ったら全部売る合図、+{{ "%g"|format(tr.take_profit_pct) }}%を超えたら持っている分の{{ tr.share }}を売る合図を、それぞれ1回だけ出します。AIの判定とは別に、株価だけで決めます。数字は、業種の代表銘柄318銘柄で2012〜2025年に試した結果から決めました（下がったら買い増す決まりは入れていません）。投資信託と、1回だけの売却合図を設定した銘柄は対象外です（設定は <code>config/portfolio.yaml</code> の <code>trade_rules</code>）。</p>
     </div>
     {% endif %}
 

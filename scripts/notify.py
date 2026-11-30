@@ -12,6 +12,7 @@ from email.mime.text import MIMEText
 
 from history import build_key
 from sell_once import describe as describe_sell_once
+from trade_rules import describe as describe_trade_rules
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +82,18 @@ def _build_sell_once_section(sell_once_alerts: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def _build_rule_section(rule_alerts: list[dict]) -> str:
+    lines = [f"■ 売買の決まり（損切り・利確）に当たった保有銘柄（{len(rule_alerts)}件）", ""]
+    for r in rule_alerts:
+        info = describe_trade_rules(r.get("trade_rule_state"), r["symbol"]) or {}
+        lines.append(f"・{r.get('name')}（{r.get('symbol')}）")
+        for s in info.get("signals", []):
+            if s["new"]:
+                lines.append(f"  {s['message']}")
+        lines.append("")
+    return "\n".join(lines)
+
+
 def _build_buy_section(buy_alerts: list[dict]) -> str:
     lines = [
         f"■ 新たにスコア{_STRONG_BUY_SCORE_THRESHOLD}以上の「買い候補」になった銘柄（{len(buy_alerts)}件）",
@@ -97,14 +110,17 @@ def _build_buy_section(buy_alerts: list[dict]) -> str:
 
 
 def send_notification_email(
-    sell_alerts: list[dict], buy_alerts: list[dict], sell_once_alerts: list[dict] | None = None
+    sell_alerts: list[dict], buy_alerts: list[dict], sell_once_alerts: list[dict] | None = None,
+    rule_alerts: list[dict] | None = None,
 ) -> None:
-    """新規の売却検討／強い買い候補／1回だけの売却合図がある場合のみ、1通にまとめてメール通知する。
+    """新規の売却検討／強い買い候補／1回だけの売却合図／売買の決まりの合図がある場合のみ、
+    1通にまとめてメール通知する。
 
     失敗しても例外を送出しない。
     """
     sell_once_alerts = sell_once_alerts or []
-    if not sell_alerts and not buy_alerts and not sell_once_alerts:
+    rule_alerts = rule_alerts or []
+    if not sell_alerts and not buy_alerts and not sell_once_alerts and not rule_alerts:
         return
 
     sender = os.environ.get("GMAIL_ADDRESS")
@@ -116,6 +132,8 @@ def send_notification_email(
         return
 
     subject_parts = []
+    if rule_alerts:
+        subject_parts.append(f"売買の決まり{len(rule_alerts)}件")
     if sell_once_alerts:
         subject_parts.append(f"売却の合図{len(sell_once_alerts)}件")
     if buy_alerts:
@@ -125,6 +143,8 @@ def send_notification_email(
     subject = f"【投資ダッシュボード】{' / '.join(subject_parts)}"
 
     sections = []
+    if rule_alerts:
+        sections.append(_build_rule_section(rule_alerts))
     if sell_once_alerts:
         sections.append(_build_sell_once_section(sell_once_alerts))
     if buy_alerts:
@@ -146,8 +166,8 @@ def send_notification_email(
             server.login(sender, app_password)
             server.sendmail(sender, [recipient], msg.as_string())
         logger.info(
-            "通知メールを送信しました（売却の合図%d件・買い候補%d件・売却検討%d件）",
-            len(sell_once_alerts), len(buy_alerts), len(sell_alerts),
+            "通知メールを送信しました（売買の決まり%d件・売却の合図%d件・買い候補%d件・売却検討%d件）",
+            len(rule_alerts), len(sell_once_alerts), len(buy_alerts), len(sell_alerts),
         )
     except Exception:
         logger.exception("通知メールの送信に失敗しましたが、レポートは正常に生成されています。")
