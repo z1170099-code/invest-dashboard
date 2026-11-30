@@ -168,3 +168,13 @@ holdings:
     amount_invested_jpy: 3456
     account: "楽天証券"
     account_type: "特定口座"
+
+  - symbol: "7167.T"
+    name: "めぶきフィナンシャルグループ"
+    market: "JP"
+    purchase_date: "2026-11-30"
+    purchase_price: 1440  # 楽天証券で1株購入。取得単価はユーザー申告
+    theme: "金融"
+    amount_invested_jpy: 1440
+    account: "楽天証券"
+    account_type: "特定口座"
