@@ -5,8 +5,11 @@ import notify
 import trade_rules
 
 START = dt.date(2026, 11, 30)
-RULES = trade_rules.normalize_rules({"start_date": "2026-11-30", "stop_loss_pct": 20, "take_profit_pct": 50,
-                                     "take_profit_fraction": 0.5})
+RULES = trade_rules.normalize_rules({"start_date": "2026-11-30", "stop_loss_pct": 20, "take_profit_pct": 30,
+                                     "take_profit_trail_pct": 8, "take_profit_fraction": 0.5})
+# 初めの決まり（取得単価から+50%で半分）。take_profit_trail_pct を 0 にすると、この形になる
+RULES_FIXED = trade_rules.normalize_rules({"start_date": "2026-11-30", "stop_loss_pct": 20, "take_profit_pct": 50,
+                                           "take_profit_trail_pct": 0, "take_profit_fraction": 0.5})
 
 
 def _holding(price, purchase=100.0, symbol="7011.T", purchase_date="2026-07-15", market="JP", **extra):
@@ -19,14 +22,15 @@ def _holding(price, purchase=100.0, symbol="7011.T", purchase_date="2026-07-15",
 
 
 def _state():
-    return {"baselines": {}, "signals": {}}
+    return {"baselines": {}, "signals": {}, "peaks": {}}
 
 
 def test_normalize_rules_defaults_and_disabled():
     assert trade_rules.normalize_rules(None) is None
     assert trade_rules.normalize_rules({"enabled": False, "stop_loss_pct": 20}) is None
     rules = trade_rules.normalize_rules({"start_date": "2026-11-30"})
-    assert rules["stop_loss_pct"] == 20.0 and rules["take_profit_pct"] == 50.0
+    assert rules["stop_loss_pct"] == 20.0 and rules["take_profit_pct"] == 30.0
+    assert rules["take_profit_trail_pct"] == 8.0
     assert rules["take_profit_fraction"] == 0.5 and rules["markets"] == ["JP", "US"]
 
 
@@ -48,7 +52,7 @@ def test_already_below_line_at_start_uses_that_days_price():
     r = trade_rules.evaluate(_holding(72), RULES, state, START)  # 取得単価から −28%
     assert r["new"] == [] and r["signals"] == {}
     assert state["baselines"]["7011.T|2026-07-15"]["reset"] is True
-    assert round(r["stop_line"], 2) == 57.6 and round(r["take_line"], 2) == 150.0
+    assert round(r["stop_line"], 2) == 57.6 and round(r["take_line"], 2) == 130.0 and r["take_armed"] is False
     text = trade_rules.describe(r, "7011.T")["lines"]
     assert "決まりを始めたときすでに取得単価から−20%を下回っていた" in text and "11/27の終値72.00円" in text
 
@@ -86,15 +90,52 @@ def test_bought_after_start_is_not_reset():
     assert r["new"] == ["stop_loss"] and state["baselines"]["7011.T|2026-12-01"]["reset"] is False
 
 
-def test_take_profit_at_plus_50_for_us_stock():
+def test_fixed_take_profit_at_plus_50_for_us_stock():
     state = _state()
     r = trade_rules.evaluate(_holding(310.5, purchase=206.92, symbol="NVDA", purchase_date="2026-07-16",
-                                      market="US"), RULES, state, START)
-    assert r["new"] == ["take_profit"]
+                                      market="US"), RULES_FIXED, state, START)
+    assert r["new"] == ["take_profit"] and state["peaks"] == {}
     info = trade_rules.describe(r, "NVDA")
     assert info["signals"][0]["label"] == "利確の合図 11/30"
     assert "取得単価から+50%を超えました" in info["signals"][0]["message"]
     assert "持っている分の半分を売ります" in info["signals"][0]["message"] and "310.50ドル" in info["signals"][0]["message"]
+    assert info["rule_text"] == "損切り−20%・利確+50%で半分"
+
+
+def test_trailing_take_profit_after_plus_30_then_minus_8_from_peak():
+    state = _state()
+    day = lambda n: START + dt.timedelta(days=n)  # noqa: E731
+    r = trade_rules.evaluate(_holding(125), RULES, state, day(0))  # +25%: まだ見張りの前
+    assert r["take_armed"] is False and r["new"] == []
+    info = trade_rules.describe(r, "7011.T")
+    assert "利確の見張りを始める線 130.00円" in info["lines"]
+    assert info["rule_text"] == "損切り−20%・利確は+30%を超えたあと最高値から−8%で半分"
+
+    r = trade_rules.evaluate(_holding(140), RULES, state, day(1))  # +40%: 見張りを始め、最高値140
+    assert r["take_armed"] is True and r["new"] == [] and round(r["take_line"], 2) == 128.8
+    assert "利確の線 128.80円" in trade_rules.describe(r, "7011.T")["lines"]
+    assert "最高値140.00円から−8%" in trade_rules.describe(r, "7011.T")["lines"]
+
+    assert trade_rules.evaluate(_holding(135), RULES, state, day(2))["new"] == []  # 最高値から−3.6%
+    hit = trade_rules.evaluate(_holding(128), RULES, state, day(3))  # 最高値から−8.6%
+    assert hit["new"] == ["take_profit"]
+    assert state["signals"]["7011.T|2026-07-15"]["take_profit"]["peak"] == 140
+    msg = trade_rules.describe(hit, "7011.T")["signals"][0]["message"]
+    assert "12/3に、取得単価から+30%を超えたあとの最高値140.00円から−8%を下回りました" in msg
+    assert "含み損益+28.0%" in msg and "持っている分の半分を売ります" in msg
+    # 合図は1回だけ。さらに下がっても新しい合図にはしない
+    assert trade_rules.evaluate(_holding(120), RULES, state, day(4))["new"] == []
+
+
+def test_first_peak_uses_chart_points_after_purchase_only():
+    state = _state()
+    h = _holding(131, purchase_date="2026-07-15")
+    # 買う前の150は数えない。買ったあとの最高値は138
+    h["price_stats"]["history_1y"] = [["2026-07-01", 150.0], ["2026-08-03", 138.0], ["2026-11-20", 132.0]]
+    r = trade_rules.evaluate(h, RULES, state, START)
+    assert state["peaks"]["7011.T|2026-07-15"] == {"price": 138.0, "date": "2026-08-03"}
+    assert r["take_armed"] is True and r["new"] == []  # 138×0.92=126.96 より上
+    assert trade_rules.evaluate(_holding(126, purchase_date="2026-07-15"), RULES, state, START)["new"] == ["take_profit"]
 
 
 def test_state_file_roundtrip(tmp_path):
@@ -138,4 +179,6 @@ def test_report_shows_rule_box_lines_and_signal(tmp_path):
     # 合図が出た銘柄は、AIが保有継続でも先頭に並ぶ
     assert section.index('id="holding-4385.T-2026-12-01"') < section.index('id="holding-8306.T-2026-10-30"')
     card = section.split('id="holding-4385.T-2026-12-01"')[1].split("</details>")[0]
-    assert "損切りの合図 12/2</span>" in card and "利確の線 150.00円" in card
+    assert "損切りの合図 12/2</span>" in card and "利確の見張りを始める線 130.00円" in card
+    assert "損切り−20%・利確は+30%を超えたあと最高値から−8%で半分" not in box  # 合図が出ているときは見出しが変わる
+    assert "最高値から−8%下がったら持っている分の半分を売る合図" in box

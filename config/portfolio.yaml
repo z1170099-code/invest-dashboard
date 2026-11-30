@@ -46,15 +46,20 @@
 
 # 個別株（market が JP / US）の売買の決まり（scripts/trade_rules.py）。投資信託と sell_once の銘柄は対象外。
 #   stop_loss_pct: 取得単価からこの割合下がったら、全部売る合図（損切り）
-#   take_profit_pct / take_profit_fraction: 取得単価からこの割合上がったら、持っている分のこの割合を売る合図（利確）
+#   take_profit_pct: 取得単価からこの割合を一度でも超えたら、利確の見張りを始める
+#   take_profit_trail_pct: 見張りを始めたあと、買ってからの最高値からこの割合下がったら利確の合図
+#     （0 にすると、取得単価から take_profit_pct 上がった時点で利確の合図）
+#   take_profit_fraction: 利確の合図で売る、持っている分の割合
 #   start_date: 決まりを始めた日。これより前に買い、始めたときすでに損切りの線より下だった銘柄は、
 #     始めた日の株価を出発点にして、そこから stop_loss_pct 下がったら合図を出す
 #   合図は種類ごとに1回だけ出し、data/trade_rules.json に記録して取り消さない
-#   数字は 2026-11-29 の試算（業種の代表銘柄318銘柄・2012〜2025年）から決めた（README「保有株の売買の決まり」）
+#   数字は 2026-11-29・11-30 の試算（業種の代表銘柄318銘柄・2012〜2025年）から決めた（README「保有株の売買の決まり」）
+#   利確は 11/30 に「+50%で半分」から「+30%を超えたあと最高値から−8%で半分」に変更（ユーザーの案）
 trade_rules:
   start_date: "2026-11-30"
   stop_loss_pct: 20
-  take_profit_pct: 50
+  take_profit_pct: 30
+  take_profit_trail_pct: 8
   take_profit_fraction: 0.5
 
 holdings:

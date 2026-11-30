@@ -1565,7 +1565,7 @@
     {% if trade_rule_holdings %}
     {% set tr = trade_rule_holdings[0].trade_rules %}
     <div class="section-note {{ 'warn' if trade_rule_signaled else 'info' }}" id="trade-rules">
-      <strong>{% if trade_rule_signaled %}🔔 売買の決まりに当たった銘柄があります{% else %}📏 売買の決まり（損切り−{{ "%g"|format(tr.stop_loss_pct) }}%・利確+{{ "%g"|format(tr.take_profit_pct) }}%で{{ tr.share }}）{% endif %}</strong>
+      <strong>{% if trade_rule_signaled %}🔔 売買の決まりに当たった銘柄があります{% else %}📏 売買の決まり（{{ tr.rule_text }}）{% endif %}</strong>
       {% if trade_rule_signaled %}
       <ul class="sell-once-list">
         {% for h in trade_rule_signaled %}
@@ -1583,7 +1583,7 @@
           {% endfor %}
         </ul>
       </details>
-      <p class="sell-once-msg">個別株は、前の営業日の終値が取得単価から−{{ "%g"|format(tr.stop_loss_pct) }}%を下回ったら全部売る合図、+{{ "%g"|format(tr.take_profit_pct) }}%を超えたら持っている分の{{ tr.share }}を売る合図を、それぞれ1回だけ出します。AIの判定とは別に、株価だけで決めます。数字は、業種の代表銘柄318銘柄で2012〜2025年に試した結果から決めました（下がったら買い増す決まりは入れていません）。投資信託と、1回だけの売却合図を設定した銘柄は対象外です（設定は <code>config/portfolio.yaml</code> の <code>trade_rules</code>）。</p>
+      <p class="sell-once-msg">個別株は、前の営業日の終値が取得単価から−{{ "%g"|format(tr.stop_loss_pct) }}%を下回ったら全部売る合図を出します。{% if tr.take_profit_trail_pct %}利確は、取得単価から+{{ "%g"|format(tr.take_profit_pct) }}%を一度でも超えたら見張りを始め、買ってからの最高値から−{{ "%g"|format(tr.take_profit_trail_pct) }}%下がったら持っている分の{{ tr.share }}を売る合図を出します。{% else %}+{{ "%g"|format(tr.take_profit_pct) }}%を超えたら、持っている分の{{ tr.share }}を売る合図を出します。{% endif %}合図はそれぞれ1回だけです。AIの判定とは別に、株価だけで決めます。数字は、業種の代表銘柄318銘柄で2012〜2025年に試した結果から決めました（下がったら買い増す決まりは入れていません）。投資信託と、1回だけの売却合図を設定した銘柄は対象外です（設定は <code>config/portfolio.yaml</code> の <code>trade_rules</code>）。</p>
     </div>
     {% endif %}
 
