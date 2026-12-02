@@ -66,7 +66,7 @@ def test_format_price_section_includes_relative_when_present():
         "benchmark_symbol": "^GSPC",
     }
     section = analyze._format_price_section(price_stats)
-    assert "1週間騰落率: -5.00%（^GSPC比 -4.00%）" in section
+    assert "1週間騰落率: -5.00%（S&P500比 -4.00%）" in section
 
 
 def test_format_price_section_omits_relative_when_absent():
@@ -170,12 +170,17 @@ def test_build_accuracy_section_includes_matching_theme_only():
     summary = {
         "breakdown": [],
         "confidence_breakdown": [],
+        # 分野の成績は直近60日の判定だけで伝える（全期間の theme_breakdown は使わない）
         "theme_breakdown": [
+            {"theme": "半導体", "correct": 2, "incorrect": 60, "neutral": 0, "accuracy_pct": 3.2, "sample_size": 62},
+        ],
+        "recent_theme_breakdown": [
             {"theme": "半導体", "correct": 2, "incorrect": 6, "neutral": 0, "accuracy_pct": 25.0, "sample_size": 8},
         ],
+        "recent_window_days": 60,
     }
     matching = analyze._build_accuracy_section(summary, {"買い候補", "売り候補"}, "半導体")
-    assert "半導体" in matching
+    assert "テーマ「半導体」: 直近60日に出した判定8件中2件" in matching and "62件" not in matching
 
     non_matching = analyze._build_accuracy_section(summary, {"買い候補", "売り候補"}, "資源・エネルギー")
     assert non_matching == ""

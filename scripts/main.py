@@ -26,6 +26,7 @@ from trade_rules import save_state as save_trade_rule_state
 from track_record import (
     backfill_benchmark_prices,
     build_accuracy_summary,
+    check_interim,
     load_track_record,
     record_predictions,
     resolve_predictions,
@@ -175,7 +176,7 @@ def main() -> None:
         news_config.get("max_articles_per_query", 3),
     )
 
-    logger.info("ベンチマーク指数（S&P500・日経225）を取得中...")
+    logger.info("ベンチマーク指数（S&P500・TOPIX・日経平均）を取得中...")
     benchmarks = fetch_benchmarks()
 
     watchlist_results = _analyze_group(
@@ -283,12 +284,16 @@ def main() -> None:
     markets = {r["symbol"]: r.get("market", "") for r in all_results}
     backfilled = backfill_benchmark_prices(track_record, benchmarks, markets)
     if backfilled:
-        logger.info("指数の値が無かった判定%d件に、判定日の指数の終値を書き足しました。", backfilled)
+        logger.info("判定%d件に、判定日の指数（日本株はTOPIX）の終値を書き足し・書き直しました。", backfilled)
     # 答え合わせ（pending から消える）より前に、リストごとの過去の買い候補の成績を出す。
     group_performance = buy_call_performance(
         track_record["pending"], current_prices, benchmarks, dt.datetime.now(tz=ZoneInfo("Asia/Tokyo")).date()
     )
     resolve_predictions(track_record, current_prices)
+    # 答え合わせ（30日後）を待たずに、判定から約10営業日たった時点の途中成績を記録する（2026-12-02〜）。
+    interim = check_interim(track_record, current_prices)
+    if interim:
+        logger.info("判定から約10営業日たった%d件に、途中成績を記録しました。", interim)
     for group, results in (
         ("watchlist", watchlist_results),
         ("candidate", candidate_results),

@@ -605,6 +605,24 @@ SUMMARY_MIN_ABS_SCORE = 20
 # 2026-11-16 に判定する銘柄を約3倍にしたため、買いの上限を10から20にした（高スコアの銘柄をサマリーで多く見たいため）。
 SUMMARY_MAX_BUY_ITEMS = 20
 SUMMARY_MAX_SELL_ITEMS = 5
+# 同じ業種（テーマ）から載せる上限（2026-12-02〜）。11/16 以降、買い候補が値動きの穏やかな業種に固まり、
+# 11月半ばの急落からの戻りでそろって指数に負けたため、サマリーが1つの業種に偏らないようにする。
+SUMMARY_MAX_PER_THEME = 3
+
+
+def _take_spread(items: list[dict], limit: int) -> list[dict]:
+    """スコア順の items から、同じテーマは SUMMARY_MAX_PER_THEME 件までにして limit 件を選ぶ。テーマの無い銘柄は数えない。"""
+    taken, per_theme = [], {}
+    for t in items:
+        theme = t.get("theme")
+        if theme and per_theme.get(theme, 0) >= SUMMARY_MAX_PER_THEME:
+            continue
+        if theme:
+            per_theme[theme] = per_theme.get(theme, 0) + 1
+        taken.append(t)
+        if len(taken) >= limit:
+            break
+    return taken
 
 
 def _build_summary(combined: list[dict]) -> tuple[list[dict], list[dict]]:
@@ -616,7 +634,7 @@ def _build_summary(combined: list[dict]) -> tuple[list[dict], list[dict]]:
         (t for t in combined if t["recommendation"] == "売り候補" and (t["score"] or 0) <= -SUMMARY_MIN_ABS_SCORE),
         key=lambda t: (t["score"] or 0),
     )
-    return buy_list[:SUMMARY_MAX_BUY_ITEMS], sell_list[:SUMMARY_MAX_SELL_ITEMS]
+    return _take_spread(buy_list, SUMMARY_MAX_BUY_ITEMS), _take_spread(sell_list, SUMMARY_MAX_SELL_ITEMS)
 
 
 def _build_summary_by_horizon(combined: list[dict]) -> list[dict]:
@@ -717,6 +735,7 @@ def generate_report(
         summary_min_abs_score=SUMMARY_MIN_ABS_SCORE,
         summary_max_buy_items=SUMMARY_MAX_BUY_ITEMS,
         summary_max_sell_items=SUMMARY_MAX_SELL_ITEMS,
+        summary_max_per_theme=SUMMARY_MAX_PER_THEME,
         theme_allocation=theme_allocation,
         theme_allocation_excluded_count=theme_allocation_excluded_count,
         nisa_usage=nisa_usage,

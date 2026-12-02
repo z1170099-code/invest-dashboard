@@ -97805,26 +97805,26 @@
   },
   "summary_relative": {
     "買い候補": {
-      "correct": 290,
-      "incorrect": 309,
-      "neutral": 70
+      "correct": 272,
+      "incorrect": 335,
+      "neutral": 62
     },
     "売り候補": {
-      "correct": 116,
-      "incorrect": 100,
-      "neutral": 10
+      "correct": 132,
+      "incorrect": 89,
+      "neutral": 5
     },
     "売却検討": {
-      "correct": 121,
-      "incorrect": 163,
-      "neutral": 25
+      "correct": 143,
+      "incorrect": 144,
+      "neutral": 22
     }
   },
   "summary_relative_by_theme": {
     "半導体": {
-      "correct": 48,
-      "incorrect": 86,
-      "neutral": 12
+      "correct": 65,
+      "incorrect": 75,
+      "neutral": 6
     },
     "AI・データ分析": {
       "correct": 3,
@@ -97832,24 +97832,24 @@
       "neutral": 3
     },
     "資源・エネルギー（貴金属）": {
-      "correct": 14,
-      "incorrect": 10,
-      "neutral": 3
+      "correct": 15,
+      "incorrect": 12,
+      "neutral": 0
     },
     "金融": {
-      "correct": 35,
-      "incorrect": 24,
-      "neutral": 6
+      "correct": 29,
+      "incorrect": 25,
+      "neutral": 11
     },
     "生活必需品": {
-      "correct": 18,
-      "incorrect": 20,
-      "neutral": 9
+      "correct": 19,
+      "incorrect": 24,
+      "neutral": 4
     },
     "国内グロース": {
-      "correct": 17,
-      "incorrect": 54,
-      "neutral": 13
+      "correct": 32,
+      "incorrect": 44,
+      "neutral": 8
     },
     "ヘルスケア・製薬": {
       "correct": 34,
@@ -97857,8 +97857,8 @@
       "neutral": 2
     },
     "防衛・地政学": {
-      "correct": 50,
-      "incorrect": 59,
+      "correct": 49,
+      "incorrect": 60,
       "neutral": 2
     },
     "半導体・AI": {
@@ -97867,9 +97867,9 @@
       "neutral": 1
     },
     "資源・エネルギー": {
-      "correct": 43,
-      "incorrect": 31,
-      "neutral": 7
+      "correct": 42,
+      "incorrect": 29,
+      "neutral": 10
     },
     "フィンテック": {
       "correct": 14,
@@ -97892,8 +97892,8 @@
       "neutral": 0
     },
     "AI（国内小型成長株）": {
-      "correct": 10,
-      "incorrect": 17,
+      "correct": 9,
+      "incorrect": 18,
       "neutral": 0
     },
     "テクノロジー（総合）": {
@@ -97908,8 +97908,8 @@
     },
     "食品": {
       "correct": 1,
-      "incorrect": 0,
-      "neutral": 1
+      "incorrect": 1,
+      "neutral": 0
     },
     "エネルギー資源": {
       "correct": 0,
@@ -97948,8 +97948,8 @@
     },
     "建設・資材": {
       "correct": 1,
-      "incorrect": 5,
-      "neutral": 0
+      "incorrect": 4,
+      "neutral": 1
     },
     "鉄鋼・非鉄": {
       "correct": 4,
@@ -97967,9 +97967,9 @@
       "neutral": 0
     },
     "機械": {
-      "correct": 1,
-      "incorrect": 4,
-      "neutral": 1
+      "correct": 3,
+      "incorrect": 3,
+      "neutral": 0
     },
     "銀行": {
       "correct": 0,
@@ -97977,9 +97977,9 @@
       "neutral": 0
     },
     "商社・卸売": {
-      "correct": 1,
+      "correct": 2,
       "incorrect": 0,
-      "neutral": 1
+      "neutral": 0
     },
     "金融（除く銀行）": {
       "correct": 1,
@@ -97987,9 +97987,9 @@
       "neutral": 0
     },
     "電機・精密": {
-      "correct": 2,
+      "correct": 4,
       "incorrect": 3,
-      "neutral": 2
+      "neutral": 0
     },
     "Eコマース・フィンテック": {
       "correct": 1,
@@ -98022,5 +98022,2196 @@
     "count": 1063,
     "skipped": 0,
     "note": "2026-11-02 より前の判定で、答え合わせ済みのものを指数比で採点し直した（scripts/backfill_relative_accuracy.py）"
+  },
+  "recent_by_theme": {
+    "2026-10-03": {
+      "半導体": {
+        "correct": 2,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 0,
+        "incorrect": 3,
+        "neutral": 0
+      },
+      "資源・エネルギー（貴金属）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "暗号資産（ビットコイン保有）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 3,
+        "incorrect": 3,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "AI（国内小型成長株）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "AI・データ分析": {
+        "correct": 0,
+        "incorrect": 0,
+        "neutral": 1
+      },
+      "AI（小型成長株）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "資源・エネルギー": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "ヘルスケア・製薬": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "金融": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 1
+      }
+    },
+    "2026-10-04": {
+      "半導体": {
+        "correct": 1,
+        "incorrect": 3,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI（小型成長株）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 2,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 1,
+        "incorrect": 3,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "AI（国内小型成長株）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "金融": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 1
+      },
+      "生活必需品": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI・データ分析": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "資源・エネルギー": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産（ビットコイン保有）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "ヘルスケア・製薬": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      }
+    },
+    "2026-10-05": {
+      "半導体": {
+        "correct": 0,
+        "incorrect": 3,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI・データ分析": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI（小型成長株）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 1,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 2,
+        "incorrect": 4,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "AI（国内小型成長株）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "ヘルスケア・製薬": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "金融": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "生活必需品": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "暗号資産（ビットコイン保有）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      }
+    },
+    "2026-10-06": {
+      "半導体": {
+        "correct": 1,
+        "incorrect": 4,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI・データ分析": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 0,
+        "incorrect": 3,
+        "neutral": 0
+      },
+      "資源・エネルギー": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 3,
+        "incorrect": 4,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "ヘルスケア・製薬": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "生活必需品": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI（小型成長株）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産（ビットコイン保有）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI（国内小型成長株）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "金融": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "資源・エネルギー（貴金属）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      }
+    },
+    "2026-10-07": {
+      "半導体": {
+        "correct": 3,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI・データ分析": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 1,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "資源・エネルギー": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "資源・エネルギー（貴金属）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産（ビットコイン保有）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 2,
+        "incorrect": 6,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "AI（国内小型成長株）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "ヘルスケア・製薬": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "金融": {
+        "correct": 0,
+        "incorrect": 0,
+        "neutral": 1
+      },
+      "生活必需品": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "AI（小型成長株）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      }
+    },
+    "2026-10-08": {
+      "半導体": {
+        "correct": 1,
+        "incorrect": 3,
+        "neutral": 0
+      },
+      "AI・データ分析": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI（小型成長株）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 2,
+        "incorrect": 3,
+        "neutral": 0
+      },
+      "資源・エネルギー（貴金属）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産（ビットコイン保有）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 2,
+        "incorrect": 4,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "AI（国内小型成長株）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "ヘルスケア・製薬": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "生活必需品": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "資源・エネルギー": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "金融": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      }
+    },
+    "2026-10-09": {
+      "半導体": {
+        "correct": 0,
+        "incorrect": 3,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI・データ分析": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI（小型成長株）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 3,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "資源・エネルギー": {
+        "correct": 2,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "資源・エネルギー（貴金属）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 2,
+        "incorrect": 4,
+        "neutral": 0
+      },
+      "AI（国内小型成長株）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "ヘルスケア・製薬": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "金融": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "暗号資産（ビットコイン保有）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "生活必需品": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      }
+    },
+    "2026-10-10": {
+      "半導体": {
+        "correct": 0,
+        "incorrect": 3,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI・データ分析": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI（小型成長株）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 2,
+        "incorrect": 3,
+        "neutral": 0
+      },
+      "資源・エネルギー": {
+        "correct": 2,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "資源・エネルギー（貴金属）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "暗号資産": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "暗号資産（ビットコイン保有）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 0,
+        "incorrect": 5,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "AI（国内小型成長株）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "生活必需品": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "ヘルスケア・製薬": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "金融": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      }
+    },
+    "2026-10-11": {
+      "半導体": {
+        "correct": 1,
+        "incorrect": 3,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI・データ分析": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI（小型成長株）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 3,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "資源・エネルギー": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 2
+      },
+      "資源・エネルギー（貴金属）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "暗号資産": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "暗号資産（ビットコイン保有）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 1,
+        "incorrect": 5,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "ヘルスケア・製薬": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "金融": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "生活必需品": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "AI（国内小型成長株）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      }
+    },
+    "2026-10-12": {
+      "半導体": {
+        "correct": 1,
+        "incorrect": 3,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI・データ分析": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 2,
+        "incorrect": 3,
+        "neutral": 0
+      },
+      "資源・エネルギー": {
+        "correct": 2,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "暗号資産": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "暗号資産（ビットコイン保有）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 0,
+        "incorrect": 6,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "ヘルスケア・製薬": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "金融": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "生活必需品": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "AI（小型成長株）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "AI（国内小型成長株）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      }
+    },
+    "2026-10-13": {
+      "半導体": {
+        "correct": 1,
+        "incorrect": 3,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI・データ分析": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 3,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "資源・エネルギー": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 3
+      },
+      "資源・エネルギー（貴金属）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 2,
+        "incorrect": 4,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "AI（国内小型成長株）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "ヘルスケア・製薬": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "金融": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "生活必需品": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "AI（小型成長株）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      }
+    },
+    "2026-10-14": {
+      "半導体": {
+        "correct": 1,
+        "incorrect": 3,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "AI・データ分析": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI（小型成長株）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 2,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "資源・エネルギー": {
+        "correct": 2,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "暗号資産": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "暗号資産（ビットコイン保有）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 1,
+        "incorrect": 6,
+        "neutral": 0
+      },
+      "ヘルスケア・製薬": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "生活必需品": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "資源・エネルギー（貴金属）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "AI（国内小型成長株）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "金融": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      }
+    },
+    "2026-10-15": {
+      "半導体": {
+        "correct": 2,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI・データ分析": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI（小型成長株）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 4,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "資源・エネルギー": {
+        "correct": 2,
+        "incorrect": 1,
+        "neutral": 1
+      },
+      "暗号資産（ビットコイン保有）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 2,
+        "incorrect": 5,
+        "neutral": 0
+      },
+      "AI（国内小型成長株）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "ヘルスケア・製薬": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "金融": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "生活必需品": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "資源・エネルギー（貴金属）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      }
+    },
+    "2026-10-16": {
+      "半導体": {
+        "correct": 2,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI・データ分析": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI（小型成長株）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 1,
+        "incorrect": 3,
+        "neutral": 0
+      },
+      "資源・エネルギー": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 3
+      },
+      "資源・エネルギー（貴金属）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 1,
+        "incorrect": 6,
+        "neutral": 0
+      },
+      "AI（国内小型成長株）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "ヘルスケア・製薬": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "金融": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "生活必需品": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "暗号資産": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "暗号資産（ビットコイン保有）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      }
+    },
+    "2026-10-17": {
+      "半導体": {
+        "correct": 2,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "AI・データ分析": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI（小型成長株）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 1,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "資源・エネルギー": {
+        "correct": 2,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "暗号資産": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 3,
+        "incorrect": 4,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "AI（国内小型成長株）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "ヘルスケア・製薬": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "金融": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "生活必需品": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "資源・エネルギー（貴金属）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "暗号資産（ビットコイン保有）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      }
+    },
+    "2026-10-18": {
+      "半導体": {
+        "correct": 2,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI（小型成長株）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 1,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "資源・エネルギー": {
+        "correct": 2,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "暗号資産（ビットコイン保有）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 2,
+        "incorrect": 3,
+        "neutral": 0
+      },
+      "AI（国内小型成長株）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "ヘルスケア・製薬": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "金融": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "生活必需品": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "AI・データ分析": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      }
+    },
+    "2026-10-19": {
+      "半導体": {
+        "correct": 1,
+        "incorrect": 2,
+        "neutral": 1
+      },
+      "半導体・AI": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 1
+      },
+      "AI（小型成長株）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 4,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "資源・エネルギー": {
+        "correct": 2,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "暗号資産（ビットコイン保有）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 4,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "AI（国内小型成長株）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "ヘルスケア・製薬": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "金融": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "生活必需品": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "AI・データ分析": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "資源・エネルギー（貴金属）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      }
+    },
+    "2026-10-20": {
+      "資源・エネルギー（貴金属）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "金融": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "資源・エネルギー": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      }
+    },
+    "2026-10-21": {
+      "暗号資産": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "AI（国内小型成長株）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "半導体": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "資源・エネルギー": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      }
+    },
+    "2026-10-22": {
+      "資源・エネルギー（貴金属）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 1
+      },
+      "半導体・AI": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "資源・エネルギー": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      }
+    },
+    "2026-10-23": {
+      "半導体": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 2,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "暗号資産（ビットコイン保有）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      }
+    },
+    "2026-10-24": {
+      "暗号資産": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産（ビットコイン保有）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "AI（国内小型成長株）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "半導体": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "資源・エネルギー（貴金属）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      }
+    },
+    "2026-10-25": {
+      "AI（国内小型成長株）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "ネット・通信": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 1
+      },
+      "半導体": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "資源・エネルギー（貴金属）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "金融": {
+        "correct": 0,
+        "incorrect": 0,
+        "neutral": 1
+      },
+      "ヘルスケア・製薬": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "食品": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "エネルギー資源": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "素材・化学": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "医薬品": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "自動車・輸送機": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "電力・ガス": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "運輸・物流": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "小売": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "建設・資材": {
+        "correct": 0,
+        "incorrect": 0,
+        "neutral": 1
+      },
+      "鉄鋼・非鉄": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "不動産": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      }
+    },
+    "2026-10-26": {
+      "AI（小型成長株）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "小売": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "医薬品": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "運輸・物流": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "不動産": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "半導体": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "ヘルスケア・製薬": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "電子部品（車載アンテナ）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "鉄鋼・非鉄": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "機械": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "銀行": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      }
+    },
+    "2026-10-27": {
+      "半導体": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "資源・エネルギー（貴金属）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "運輸・物流": {
+        "correct": 3,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "不動産": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI（小型成長株）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "ヘルスケア・製薬": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "食品": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "建設・資材": {
+        "correct": 1,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "鉄鋼・非鉄": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "機械": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "電力・ガス": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "商社・卸売": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "小売": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "金融（除く銀行）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "暗号資産": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "AI（国内小型成長株）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      }
+    },
+    "2026-10-28": {
+      "半導体": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      }
+    },
+    "2026-10-29": {
+      "半導体": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "AI（国内小型成長株）": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "医薬品": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "運輸・物流": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "不動産": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 1,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "資源・エネルギー": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "電力・ガス": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "素材・化学": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "小売": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "金融（除く銀行）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "機械": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      }
+    },
+    "2026-10-30": {
+      "エネルギー資源": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "医薬品": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "運輸・物流": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "不動産": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "半導体": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "資源・エネルギー（貴金属）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 4,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "小売": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "電力・ガス": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      }
+    },
+    "2026-10-31": {
+      "半導体": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "資源・エネルギー": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "暗号資産（ビットコイン保有）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "医薬品": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "電機・精密": {
+        "correct": 2,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "機械": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "AI（国内小型成長株）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "運輸・物流": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "鉄鋼・非鉄": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "商社・卸売": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "ヘルスケア・製薬": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "建設・資材": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      }
+    },
+    "2026-11-01": {
+      "半導体": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "資源・エネルギー（貴金属）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産（現物）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "医薬品": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "小売": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "電機・精密": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "運輸・物流": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "半導体・AI": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      }
+    },
+    "2026-11-02": {
+      "半導体": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "暗号資産（ビットコイン保有）": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "国内グロース": {
+        "correct": 2,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "建設・資材": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "医薬品": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "電機・精密": {
+        "correct": 1,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "運輸・物流": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "防衛・地政学": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "テクノロジー（総合）": {
+        "correct": 0,
+        "incorrect": 2,
+        "neutral": 0
+      },
+      "小売": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "Eコマース・フィンテック": {
+        "correct": 1,
+        "incorrect": 0,
+        "neutral": 0
+      },
+      "素材・化学": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "機械": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      },
+      "ヘルスケア・製薬": {
+        "correct": 0,
+        "incorrect": 1,
+        "neutral": 0
+      }
+    }
+  },
+  "relative_rescore": {
+    "date": "2026-12-02",
+    "benchmark_jp": "TOPIX（1306.T）",
+    "count": 1406,
+    "skipped": 0,
+    "note": "日本株を日経平均から TOPIX に変え、答え合わせ済みの判定を採点し直した（scripts/rescore_relative_topix.py）"
   }
 }

@@ -46,6 +46,18 @@ resolve_predictions実行のたびに更新・永続化する。
 （改善前に記録された判定がまだ大量に残っているため）。そこで、施策導入日
 （_IMPROVEMENT_COHORT_START）以降に記録された判定だけの的中率も別途集計
 （summary_since_improvement）し、改善が実際に効いているかをより早く確認できるようにしている。
+
+2026-12-02 からの3つの変更（11/16 以降の買い候補が指数に大きく負けていたのに、30日後の答え合わせを
+待つためにAIへの反省が遅れていた）:
+- 途中成績: 判定から INTERIM_AFTER_DAYS（14日＝約10営業日）たった保留中の判定に、その時点の値動きと
+  指数比の成績を1回だけ記録する（pending の interim）。直近 INTERIM_WINDOW_DAYS 日に出した判定の途中成績を、
+  AIへの質問文とページに出す（interim_breakdown）。
+- 分野（テーマ）の成績は、直近 RECENT_WINDOW_DAYS 日に出した判定だけで数える（recent_theme_breakdown）。
+  答え合わせ済みの判定は recent_by_theme（判定日ごと・テーマごとの件数）に残し、まだのものは途中成績で数える。
+  的中率の低い分野の判定（low_reliability_themes）とAIに伝えるテーマの成績に使う。
+- 日本株を比べる指数を日経平均から TOPIX（1306.T）に変えた（benchmarks.py）。保留中の判定は
+  backfill_benchmark_prices が次の実行で TOPIX の値に書き直し、答え合わせ済みの判定は
+  scripts/rescore_relative_topix.py で採点し直した。
 """
 
 import datetime as dt
@@ -54,6 +66,7 @@ import logging
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from benchmarks import BENCHMARK_BY_MARKET
 from history import build_key
 
 logger = logging.getLogger(__name__)
@@ -90,7 +103,7 @@ _IMPROVEMENT_COHORT_START = "2026-09-08"
 
 # 市場平均比（ベンチマーク比）での検証（2026-11-02〜）。株価が上がったかどうかだけで採点すると、
 # 相場全体が下げた期間は良い銘柄を選んでも「外れ」になり、AIの銘柄選びの実力が測れない。
-# そこで判定時のベンチマーク指数（日本株は日経225、米国株はS&P500）の値も記録し、
+# そこで判定時のベンチマーク指数（日本株は TOPIX（2026-12-01 までは日経225）、米国株はS&P500）の値も記録し、
 # 「銘柄の騰落率 − 指数の騰落率」（超過リターン）の符号でも採点する（summary_relative系）。
 # ベンチマークの無いETF・暗号資産や、この変更より前の判定は、従来の絶対値の採点だけになる。
 #
@@ -104,6 +117,12 @@ SUBSCORE_MIN_ABS = 10
 # レポート上の買い候補・売り候補を様子見扱いで表示する（判定の記録は続け、回復すれば自動で戻る）。
 LOW_RELIABILITY_MIN_SAMPLE = 15
 LOW_RELIABILITY_MAX_ACCURACY_PCT = 30.0
+
+# 途中成績をつける日数（約10営業日）と、途中成績を集計する範囲（直近この日数に出した判定）。
+INTERIM_AFTER_DAYS = 14
+INTERIM_WINDOW_DAYS = 30
+# 分野（テーマ）の成績を数える範囲（直近この日数に出した判定）。
+RECENT_WINDOW_DAYS = 60
 
 _EMPTY_RECORD = {
     "pending": [],
@@ -122,6 +141,8 @@ _EMPTY_RECORD = {
     # buy_guard で様子見に下げた買い候補（理由ごと）。通常の的中率とは分けて答え合わせする。
     "summary_guarded": {},
     "summary_guarded_relative": {},
+    # 答え合わせ済みの判定の、判定日ごと・テーマごとの件数（直近 RECENT_WINDOW_DAYS 日の分野の成績に使う）。
+    "recent_by_theme": {},
 }
 
 
@@ -293,9 +314,6 @@ def _excess_return_pct(p: dict, change_pct: float, current_prices: dict[str, flo
     return change_pct - (benchmark_now / benchmark_then - 1) * 100
 
 
-BENCHMARK_BY_MARKET = {"JP": "^N225", "US": "^GSPC"}
-
-
 def benchmark_for(symbol: str, group: str, markets: dict[str, str]) -> str | None:
     """判定を比べる指数。今の設定の market（JP/US）を優先し、設定から外れた銘柄はティッカーの形で決める。
 
@@ -317,16 +335,19 @@ def index_close_before(daily_closes: dict[str, float], date_str: str) -> float |
 
 
 def backfill_benchmark_prices(record: dict, benchmarks: dict, markets: dict[str, str]) -> int:
-    """指数の値が無い保留中の判定に、判定日の指数の終値を書き足す（2026-11-25〜）。埋めた件数を返す。
+    """保留中の判定に、判定日の指数の終値を書き足す（2026-11-25〜）。書き足した・書き直した件数を返す。
 
     指数の値は 2026-11-02 以降の判定からしか記録していなかった。それより前の判定も、答え合わせのときに
     指数と比べて採点できるよう、fetch_benchmarks の日々の終値（daily_closes）から補う。
+    比べる指数が変わった判定（2026-12-02 に日本株を日経平均から TOPIX に変えた）も、新しい指数の
+    判定日の終値で書き直す。新しい指数の値が取れなかったときは、前の指数のまま残す。
     """
     filled = 0
     for p in record["pending"]:
-        if isinstance(p.get("benchmark_price_at_prediction"), (int, float)):
-            continue
         symbol = benchmark_for(p["symbol"], p.get("group", ""), markets)
+        recorded = isinstance(p.get("benchmark_price_at_prediction"), (int, float))
+        if recorded and (symbol is None or p.get("benchmark_symbol") == symbol):
+            continue
         closes = ((benchmarks or {}).get(symbol) or {}).get("daily_closes") if symbol else None
         price = index_close_before(closes, p["date"]) if closes else None
         if isinstance(price, (int, float)):
@@ -368,6 +389,8 @@ def resolve_predictions(record: dict, current_prices: dict[str, float]) -> None:
             _add_outcome(record["summary_relative"], p["recommendation"], relative_outcome)
             if p.get("theme"):
                 _add_outcome(record["summary_relative_by_theme"], p["theme"], relative_outcome)
+        if p.get("theme"):
+            add_recent_theme_outcome(record, p["date"], p["theme"], relative_outcome or outcome)
         if p.get("model"):
             # 上位モデルに変えて的中率が上がったかを確かめるため、モデル別にも集計する（市場平均比を優先）。
             _add_outcome(record["summary_by_model"], p["model"], relative_outcome or outcome)
@@ -429,6 +452,92 @@ def resolve_predictions(record: dict, current_prices: dict[str, float]) -> None:
 
     record["pending"] = still_pending
     record["recent_resolved"] = record["recent_resolved"][:_RECENT_RESOLVED_LIMIT]
+    prune_recent_by_theme(record, today)
+
+
+def add_recent_theme_outcome(record: dict, date_str: str, theme: str, outcome: str) -> None:
+    """答え合わせした判定を、判定日ごと・テーマごとの件数に足す（直近の分野の成績に使う）。"""
+    _add_outcome(record.setdefault("recent_by_theme", {}).setdefault(date_str, {}), theme, outcome)
+
+
+def prune_recent_by_theme(record: dict, today: dt.date) -> None:
+    """直近 RECENT_WINDOW_DAYS 日より前に出した判定の件数は使わないので消す（ファイルが大きくなり続けないように）。"""
+    cutoff = (today - dt.timedelta(days=RECENT_WINDOW_DAYS)).isoformat()
+    log = record.setdefault("recent_by_theme", {})
+    for date_str in [d for d in log if d < cutoff]:
+        del log[date_str]
+
+
+def check_interim(record: dict, current_prices: dict[str, float]) -> int:
+    """判定から INTERIM_AFTER_DAYS 日たった保留中の判定に、その時点の途中成績を1回だけ記録する。記録した件数を返す。
+
+    指数の値があれば指数比、無ければ値上がり・値下がりで採点する（答え合わせと同じ ±1% の幅）。
+    価格が取れなかった判定は、取れた日に記録する。
+    """
+    today = _today()
+    count = 0
+    for p in record["pending"]:
+        if p.get("interim"):
+            continue
+        if (today - dt.date.fromisoformat(p["date"])).days < INTERIM_AFTER_DAYS:
+            continue
+        price_now, price_then = current_prices.get(p["symbol"]), p.get("price_at_prediction")
+        if not isinstance(price_now, (int, float)) or not price_then:
+            continue
+        change_pct = (price_now / price_then - 1) * 100
+        excess_pct = _excess_return_pct(p, change_pct, current_prices)
+        basis = excess_pct if excess_pct is not None else change_pct
+        p["interim"] = {
+            "date": today.isoformat(),
+            "change_pct": round(change_pct, 2),
+            "excess_pct": round(excess_pct, 2) if excess_pct is not None else None,
+            "outcome": _classify(p["recommendation"], basis),
+        }
+        count += 1
+    return count
+
+
+def interim_breakdown(record: dict, today: dt.date | None = None) -> list[dict]:
+    """直近 INTERIM_WINDOW_DAYS 日に出した判定の途中成績を、判定の種類ごとに集計する（様子見に下げた判定は除く）。"""
+    today = today or _today()
+    cutoff = (today - dt.timedelta(days=INTERIM_WINDOW_DAYS)).isoformat()
+    buckets, excess = {}, {}
+    for p in record["pending"]:
+        interim = p.get("interim")
+        if not interim or p.get("guarded") or p["date"] < cutoff:
+            continue
+        _add_outcome(buckets, p["recommendation"], interim["outcome"])
+        if interim.get("excess_pct") is not None:
+            excess.setdefault(p["recommendation"], []).append(interim["excess_pct"])
+    order = {"買い候補": 0, "売り候補": 1, "売却検討": 2}
+    rows = sorted(_bucketed_breakdown(buckets, "recommendation"), key=lambda b: order.get(b["recommendation"], 9))
+    for row in rows:
+        values = excess.get(row["recommendation"])
+        row["avg_excess_pct"] = sum(values) / len(values) if values else None
+    return rows
+
+
+def recent_theme_breakdown(record: dict, today: dt.date | None = None) -> list[dict]:
+    """直近 RECENT_WINDOW_DAYS 日に出した判定の、テーマごとの成績。
+
+    答え合わせ済みの判定はその結果（recent_by_theme）、まだのものは途中成績で数える。どちらも、
+    指数の値があれば指数比、無ければ値上がり・値下がりで採点したもの。様子見に下げた判定は除く。
+    """
+    today = today or _today()
+    cutoff = (today - dt.timedelta(days=RECENT_WINDOW_DAYS)).isoformat()
+    buckets = {}
+    for date_str, themes in (record.get("recent_by_theme") or {}).items():
+        if date_str < cutoff:
+            continue
+        for theme, counts in themes.items():
+            bucket = buckets.setdefault(theme, {"correct": 0, "incorrect": 0, "neutral": 0})
+            for k in bucket:
+                bucket[k] += counts.get(k, 0)
+    for p in record["pending"]:
+        interim = p.get("interim")
+        if interim and p.get("theme") and not p.get("guarded") and p["date"] >= cutoff:
+            _add_outcome(buckets, p["theme"], interim["outcome"])
+    return _bucketed_breakdown(buckets, "theme")
 
 
 def _bucketed_breakdown(buckets: dict, label_key: str) -> list[dict]:
@@ -500,22 +609,44 @@ def _build_accuracy_since_improvement(record: dict) -> dict:
     }
 
 
-def low_reliability_themes(record: dict) -> dict[str, dict]:
-    """的中率が低い分野（テーマ）を返す: テーマ -> {accuracy_pct, sample_size, basis}。
-
-    市場平均比の検証がLOW_RELIABILITY_MIN_SAMPLE件以上あればそれを、無ければ従来の
-    絶対値の検証を使う（市場平均比は2026-11-02以降の判定からしか集計されないため）。
-    """
+def _overall_theme_rows(record: dict) -> dict[str, dict]:
+    """全期間のテーマ別の成績。指数比が LOW_RELIABILITY_MIN_SAMPLE 件以上あればそれ、無ければ値上がり・値下がり。"""
     relative = {b["theme"]: b for b in _bucketed_breakdown(record.get("summary_relative_by_theme", {}), "theme")}
     absolute = {b["theme"]: b for b in _bucketed_breakdown(record.get("summary_by_theme", {}), "theme")}
-    themes = {}
+    rows = {}
     for theme in set(relative) | set(absolute):
-        for basis, source in (("市場平均比", relative), ("値上がり・値下がり", absolute)):
+        for source in (relative, absolute):
             b = source.get(theme)
             if b and b["sample_size"] >= LOW_RELIABILITY_MIN_SAMPLE:
-                if b["accuracy_pct"] < LOW_RELIABILITY_MAX_ACCURACY_PCT:
-                    themes[theme] = {"accuracy_pct": b["accuracy_pct"], "sample_size": b["sample_size"], "basis": basis}
+                rows[theme] = b
                 break
+    return rows
+
+
+def low_reliability_themes(record: dict, today: dt.date | None = None) -> dict[str, dict]:
+    """的中率が低い分野（テーマ）を返す: テーマ -> {accuracy_pct, sample_size, basis, overall_pct, overall_sample_size}。
+
+    全期間でも直近 RECENT_WINDOW_DAYS 日でも、LOW_RELIABILITY_MIN_SAMPLE 件以上あって的中率が
+    LOW_RELIABILITY_MAX_ACCURACY_PCT 未満の分野だけ（2026-12-02〜。ユーザーが選んだ）。
+    全期間だけで数えると、一度外れが続いた分野をずっと様子見にしてしまう。直近だけで数えると、
+    相場の変わり目に1回外れた分野（12/02 時点の半導体など）や、銘柄を足したばかりの分野まで様子見になる。
+    accuracy_pct・sample_size は直近の数字（回復すれば自動で外れる）。
+    """
+    overall = _overall_theme_rows(record)
+    themes = {}
+    for b in recent_theme_breakdown(record, today):
+        o = overall.get(b["theme"])
+        if (
+            b["sample_size"] >= LOW_RELIABILITY_MIN_SAMPLE and b["accuracy_pct"] < LOW_RELIABILITY_MAX_ACCURACY_PCT
+            and o and o["accuracy_pct"] < LOW_RELIABILITY_MAX_ACCURACY_PCT
+        ):
+            themes[b["theme"]] = {
+                "accuracy_pct": b["accuracy_pct"],
+                "sample_size": b["sample_size"],
+                "basis": f"直近{RECENT_WINDOW_DAYS}日の判定",
+                "overall_pct": o["accuracy_pct"],
+                "overall_sample_size": o["sample_size"],
+            }
     return themes
 
 
@@ -584,6 +715,12 @@ def build_accuracy_summary(record: dict) -> dict:
         "subscore_breakdown": subscore_breakdown,
         "model_breakdown": _bucketed_breakdown(record.get("summary_by_model", {}), "model"),
         "low_reliability_themes": low_reliability_themes(record),
+        "relative_rescore": record.get("relative_rescore"),
+        "interim_breakdown": interim_breakdown(record),
+        "interim_after_days": INTERIM_AFTER_DAYS,
+        "interim_window_days": INTERIM_WINDOW_DAYS,
+        "recent_theme_breakdown": recent_theme_breakdown(record),
+        "recent_window_days": RECENT_WINDOW_DAYS,
     }
 
 

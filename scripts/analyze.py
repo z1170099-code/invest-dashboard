@@ -13,6 +13,7 @@ import time
 from google import genai
 from google.genai import types
 
+from benchmarks import benchmark_name
 from buy_guard import REASON_LABELS, prompt_caution
 from history import build_key
 from track_record import HIGH_CONFIDENCE_ABS_SCORE, MIN_STREAK_FOR_PROMPT, get_streak
@@ -294,41 +295,72 @@ def _build_accuracy_section(
             "根拠が弱い場合は無理に高いスコアを付けないでください。"
         )
 
+    # テーマ別は、直近の判定だけで数えた成績を伝える（2026-12-02〜）。全期間の累計だと、半導体のように
+    # 急落の直前の買い候補がまとめて外れた分野を、戻り始めてからも避け続けてしまうため。
     if theme:
-        theme_rows = accuracy_summary.get("relative_theme_breakdown" if use_relative else "theme_breakdown", [])
+        window = accuracy_summary.get("recent_window_days")
         theme_row = next(
-            (t for t in theme_rows if t["theme"] == theme and t["sample_size"] >= _MIN_SAMPLE_FOR_PROMPT),
+            (t for t in accuracy_summary.get("recent_theme_breakdown", [])
+             if t["theme"] == theme and t["sample_size"] >= _MIN_SAMPLE_FOR_PROMPT),
             None,
         )
         if theme_row:
             lines.append(
-                f"- この銘柄のテーマ「{theme}」: 過去{theme_row['sample_size']}件中{theme_row['correct']}件が的中"
-                f"（的中率{theme_row['accuracy_pct']:.0f}%）。{_describe_trend(theme_row['accuracy_pct'])}"
+                f"- この銘柄のテーマ「{theme}」: 直近{window}日に出した判定{theme_row['sample_size']}件中"
+                f"{theme_row['correct']}件が的中（的中率{theme_row['accuracy_pct']:.0f}%。まだ答え合わせ前の判定は"
+                f"途中成績で数えています）。{_describe_trend(theme_row['accuracy_pct'])}"
             )
 
     streak_line = _describe_streak(streak)
     if streak_line:
         lines.append(streak_line)
 
-    if not lines:
+    interim_block = _build_interim_block(accuracy_summary, relevant)
+    if not lines and not interim_block:
         return ""
 
-    joined = "\n".join(lines)
     if use_relative:
         basis = (
-            "短期の判定は30日後、中長期の判定は180日後の値動きを、同じ期間の指数（日本株は日経平均、米国株はS&P500）と"
+            "短期の判定は30日後、中長期の判定は180日後の値動きを、同じ期間の指数（日本株はTOPIX、米国株はS&P500）と"
             "比べて採点。買い候補は指数より上がれば的中、売り候補・売却検討は指数より下がれば的中。差が±1%以内は除く"
         )
     else:
         basis = "短期の判定は30日後、中長期の判定は180日後の値動きとの一致率、±1%以内の判定なしは除く"
-    return f"""
-【あなたの過去の判定的中率と傾向（{basis}）】
-{joined}
-
+    past_block = f"\n【あなたの過去の判定的中率と傾向（{basis}）】\n" + "\n".join(lines) + "\n" if lines else ""
+    return f"""{past_block}{interim_block}
 上記の傾向を踏まえて、外れやすいと分かっている判定タイプ・確信度帯・テーマ・銘柄については
 判断の重み付けを見直すなど精度を上げる工夫をしてください。的中しやすい部分は、
 その判断軸を引き続き重視してよいです。
 """
+
+
+def _build_interim_block(accuracy_summary: dict, relevant: set[str]) -> str:
+    """最近の判定の途中成績（判定から約10営業日の時点）。30日後の答え合わせを待たずに、相場の流れの変化を伝える。
+
+    2026-11-16 以降の買い候補は途中の時点で指数に大きく負けていたが、答え合わせが30日後のため、
+    AIには10月の判定の成績しか伝わっていなかった。その遅れを埋めるため（2026-12-02〜）。
+    """
+    rows = [
+        b for b in accuracy_summary.get("interim_breakdown", [])
+        if b["recommendation"] in relevant and b["sample_size"] >= _MIN_SAMPLE_FOR_PROMPT
+    ]
+    if not rows:
+        return ""
+    window = accuracy_summary.get("interim_window_days")
+    after = accuracy_summary.get("interim_after_days")
+    lines = []
+    for b in rows:
+        verb = "上回って" if b["recommendation"] == "買い候補" else "下回って"
+        excess = f"、指数との差の平均{b['avg_excess_pct']:+.1f}%" if b.get("avg_excess_pct") is not None else ""
+        lines.append(
+            f"- 直近{window}日に出した{b['recommendation']}: {b['sample_size']}件中{b['correct']}件が指数を{verb}います"
+            f"（的中率{b['accuracy_pct']:.0f}%{excess}）。{_describe_trend(b['accuracy_pct'])}"
+        )
+    return (
+        f"\n【最近の判定の途中経過（判定から{after}日（約10営業日）たった時点の値動きを、同じ期間の指数"
+        "（日本株はTOPIX、米国株はS&P500）と比べたもの。30日後の答え合わせより早く、いまの相場で判定が"
+        "合っているかを示す）】\n" + "\n".join(lines) + "\n"
+    )
 
 
 def _fmt_pct(value) -> str:
@@ -352,7 +384,7 @@ def _format_price_section(price_stats: dict | None) -> str:
         text = _fmt_pct(value)
         relative = price_stats.get(f"{key}_relative")
         if isinstance(relative, (int, float)) and benchmark_symbol:
-            text += f"（{benchmark_symbol}比 {relative:+.2f}%）"
+            text += f"（{benchmark_name(benchmark_symbol)}比 {relative:+.2f}%）"
         return f"{label}: {text}\n"
 
     return (

@@ -11,12 +11,12 @@ def test_attach_relative_performance_computes_diff_for_known_market():
     assert round(price_stats["change_1m_pct_relative"], 2) == -8.0
 
 
-def test_attach_relative_performance_uses_nikkei_for_jp_market():
+def test_attach_relative_performance_uses_topix_for_jp_market():
     price_stats = {"change_1w_pct": 2.0}
-    benchmarks = {"^N225": {"change_1w_pct": 1.0}}
+    benchmarks = {"1306.T": {"change_1w_pct": 1.0}, "^N225": {"change_1w_pct": 5.0}}
     fp.attach_relative_performance(price_stats, "JP", benchmarks)
 
-    assert price_stats["benchmark_symbol"] == "^N225"
+    assert price_stats["benchmark_symbol"] == "1306.T"
     assert round(price_stats["change_1w_pct_relative"], 2) == 1.0
 
 

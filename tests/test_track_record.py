@@ -588,19 +588,81 @@ def test_resolve_predictions_without_benchmark_keeps_absolute_only():
     assert record["recent_resolved"][0]["excess_pct"] is None
 
 
-def test_low_reliability_themes_prefers_relative_when_enough_samples():
+def test_low_reliability_themes_need_both_overall_and_recent_low(monkeypatch):
+    monkeypatch.setattr(tr, "_today", lambda: dt.date(2026, 12, 2))
     record = tr._empty_record()
-    record["summary_by_theme"] = {
-        "暗号資産": {"correct": 8, "incorrect": 36, "neutral": 1},   # 18% → 低い
-        "金融": {"correct": 11, "incorrect": 20, "neutral": 0},     # 35% → 対象外
-        "貴金属": {"correct": 1, "incorrect": 7, "neutral": 0},     # 件数不足
-        "防衛": {"correct": 4, "incorrect": 16, "neutral": 0},      # 絶対値では20%だが…
+    record["summary_relative_by_theme"] = {
+        "暗号資産": {"correct": 5, "incorrect": 20, "neutral": 0},   # 全期間 20%
+        "半導体": {"correct": 30, "incorrect": 35, "neutral": 0},    # 全期間 46% → 直近が低くても下げない
+        "国内グロース": {"correct": 4, "incorrect": 16, "neutral": 0},  # 全期間 20% だが直近は回復
     }
-    record["summary_relative_by_theme"] = {"防衛": {"correct": 9, "incorrect": 7, "neutral": 0}}  # 市場平均比は56%
+    record["summary_by_theme"] = {"食品": {"correct": 1, "incorrect": 2, "neutral": 0}}  # 全期間の件数不足
+    record["recent_by_theme"] = {
+        "2026-09-20": {"国内グロース": {"correct": 0, "incorrect": 30, "neutral": 0}},  # 60日より前 → 数えない
+        "2026-10-10": {"暗号資産": {"correct": 3, "incorrect": 13, "neutral": 1},   # 直近 19%
+                       "半導体": {"correct": 4, "incorrect": 16, "neutral": 0},    # 直近 20%
+                       "国内グロース": {"correct": 10, "incorrect": 8, "neutral": 0},  # 直近 56%
+                       "食品": {"correct": 1, "incorrect": 15, "neutral": 0}},     # 直近 6%
+    }
     themes = tr.low_reliability_themes(record)
     assert set(themes) == {"暗号資産"}
-    assert themes["暗号資産"]["basis"] == "値上がり・値下がり"
-    assert round(themes["暗号資産"]["accuracy_pct"]) == 18
+    info = themes["暗号資産"]
+    assert info["basis"] == "直近60日の判定" and info["sample_size"] == 16 and round(info["accuracy_pct"]) == 19
+    assert info["overall_sample_size"] == 25 and info["overall_pct"] == 20.0
+
+
+def test_check_interim_records_once_after_14_days(monkeypatch):
+    monkeypatch.setattr(tr, "_today", lambda: dt.date(2026, 12, 2))
+    record = tr._empty_record()
+    old = _pending_entry(symbol="AAA", date="2026-11-17", theme="銀行")  # 15日前
+    old.update(benchmark_symbol="1306.T", benchmark_price_at_prediction=400.0)
+    young = _pending_entry(symbol="BBB", date="2026-11-25")  # 7日前 → まだ
+    sell = _pending_entry(symbol="CCC", date="2026-11-10", theme="半導体")
+    sell.update(recommendation="売り候補", score=-30)  # 指数の値が無い → 値上がり・値下がりで採点
+    noprice = _pending_entry(symbol="DDD", date="2026-11-10")
+    record["pending"] = [old, young, sell, noprice]
+    prices = {"AAA": 102.0, "BBB": 50.0, "CCC": 110.0, "1306.T": 440.0}
+    assert tr.check_interim(record, prices) == 2
+    assert old["interim"] == {"date": "2026-12-02", "change_pct": 2.0, "excess_pct": -8.0, "outcome": "incorrect"}
+    assert "interim" not in young and "interim" not in noprice
+    assert sell["interim"]["outcome"] == "incorrect" and sell["interim"]["excess_pct"] is None
+    # 2回目は書き換えない
+    assert tr.check_interim(record, {**prices, "AAA": 200.0}) == 0
+    assert old["interim"]["change_pct"] == 2.0
+
+    rows = {b["recommendation"]: b for b in tr.interim_breakdown(record)}
+    assert rows["買い候補"]["sample_size"] == 1 and rows["買い候補"]["avg_excess_pct"] == -8.0
+    assert rows["売り候補"]["incorrect"] == 1 and rows["売り候補"]["avg_excess_pct"] is None
+    # 30日より前に出した判定と、様子見に下げた判定は途中経過に入れない
+    sell["date"] = "2026-10-30"
+    old["guarded"] = "hot"
+    assert tr.interim_breakdown(record) == []
+
+
+def test_recent_theme_breakdown_mixes_resolved_and_interim(monkeypatch):
+    monkeypatch.setattr(tr, "_today", lambda: dt.date(2026, 12, 2))
+    record = tr._empty_record()
+    record["recent_by_theme"] = {"2026-10-15": {"半導体": {"correct": 1, "incorrect": 3, "neutral": 0}}}
+    p = _pending_entry(symbol="AAA", date="2026-11-17", theme="半導体")
+    p["interim"] = {"date": "2026-12-01", "change_pct": 8.0, "excess_pct": 3.0, "outcome": "correct"}
+    record["pending"] = [p]
+    (row,) = tr.recent_theme_breakdown(record)
+    assert (row["theme"], row["correct"], row["incorrect"]) == ("半導体", 2, 3)
+    summary = tr.build_accuracy_summary(record)
+    assert summary["recent_window_days"] == 60 and summary["recent_theme_breakdown"][0]["sample_size"] == 5
+    assert summary["interim_after_days"] == 14 and summary["interim_window_days"] == 30
+
+
+def test_resolve_predictions_logs_recent_theme_and_prunes_old(monkeypatch):
+    monkeypatch.setattr(tr, "_today", lambda: dt.date(2026, 12, 2))
+    record = tr._empty_record()
+    record["recent_by_theme"] = {"2026-09-01": {"銀行": {"correct": 5, "incorrect": 0, "neutral": 0}}}
+    a = _pending_entry(symbol="AAA", date="2026-11-01", theme="銀行")
+    a.update(resolve_after="2026-12-01", benchmark_symbol="1306.T", benchmark_price_at_prediction=400.0)
+    record["pending"] = [a]
+    # 株 +5%、TOPIX +10% → 指数比で外れ
+    tr.resolve_predictions(record, {"AAA": 105.0, "1306.T": 440.0})
+    assert record["recent_by_theme"] == {"2026-11-01": {"銀行": {"correct": 0, "incorrect": 1, "neutral": 0}}}
 
 
 def test_build_accuracy_summary_includes_relative_and_subscores():

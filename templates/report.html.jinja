@@ -1503,7 +1503,7 @@
     {% if group_performance %}
     <div class="group-perf-wrap">
       <h3>リストごとの過去の買い候補の成績</h3>
-      <p class="summary-note" style="margin:0 0 6px">スコア{{ summary_min_abs_score }}以上の買い候補が、判定してから今までにどれだけ動いたかの平均です（7日以上たったもの）。「指数との差」は、同じ期間の日経平均（米国株はS&amp;P500）より何%よかったかです。サマリーの銘柄名の右に出ているリスト名と見比べてください。</p>
+      <p class="summary-note" style="margin:0 0 6px">スコア{{ summary_min_abs_score }}以上の買い候補が、判定してから今までにどれだけ動いたかの平均です（7日以上たったもの）。「指数との差」は、同じ期間のTOPIX（米国株はS&amp;P500）より何%よかったかです。サマリーの銘柄名の右に出ているリスト名と見比べてください。</p>
       <table class="group-perf">
         <thead><tr><th>リスト</th><th>件数</th><th>値動き</th><th>指数との差</th><th>指数を上回った割合</th></tr></thead>
         <tbody>
@@ -1544,7 +1544,7 @@
       </div>
     </div>
     {% endfor %}
-    <p class="summary-note">ウォッチリスト・注目テーマ銘柄・株主優待銘柄・業種の代表銘柄の中から（暗号資産は除く）、スコアが±{{ summary_min_abs_score }}以上のものを、期間ごとに買い候補は上位{{ summary_max_buy_items }}件、売り候補は上位{{ summary_max_sell_items }}件まで載せています（業種別ETFと保有銘柄は除く）。そのほかの銘柄は各セクションで見られます。銘柄名を押すと、その銘柄のカードが開きます。</p>
+    <p class="summary-note">ウォッチリスト・注目テーマ銘柄・株主優待銘柄・業種の代表銘柄の中から（暗号資産は除く）、スコアが±{{ summary_min_abs_score }}以上のものを、期間ごとに買い候補は上位{{ summary_max_buy_items }}件、売り候補は上位{{ summary_max_sell_items }}件まで載せています（業種別ETFと保有銘柄は除く）。同じ業種から載せるのは{{ summary_max_per_theme }}件までです（1つの業種に偏ると、相場の流れが変わったときにそろって外れるため）。そのほかの銘柄は各セクションで見られます。銘柄名を押すと、その銘柄のカードが開きます。</p>
   </section>
 
   <section id="holdings">
@@ -1833,13 +1833,34 @@
       実際の値動きが一致していれば「的中」、逆であれば「不的中」として集計しています。
       比較するタイミングは、短期の判定と保有銘柄の判定は30日後、中長期の判定は180日後です。
       変化率が±1%以内の場合は判定なし（様子見扱い）として集計から除外します。
-      同じ期間の市場平均（日本株は日経平均、米国株はS&amp;P500）と比べて勝ったか負けたかでも採点しています。
-      相場全体が下げた期間でも、AIの銘柄選びの実力だけを測れるためです。AIに伝える的中率と、的中率の低い分野を
-      様子見にする判断も、この市場平均比の数字を使います。
-      {% if accuracy.relative_backfill %}市場平均比は2026年11月2日以降の判定から記録を始めましたが、
+      同じ期間の市場平均（日本株はTOPIX、米国株はS&amp;P500）と比べて勝ったか負けたかでも採点しています。
+      相場全体が下げた期間でも、AIの銘柄選びの実力だけを測れるためです。AIに伝える的中率も、この市場平均比の数字を使います。
+      TOPIXは、連動するETF（1306.T）の値動きで代用しています。
+      {% if accuracy.relative_rescore %}日本株は2026年12月1日まで日経平均と比べていましたが、日経平均は半導体などの値がさ株の比重が大きく、
+      ほかの業種の判定が実力以上に負けて見えることがあったため、TOPIXに変えました。答え合わせ済みの判定{{ accuracy.relative_rescore.count }}件も、
+      {{ accuracy.relative_rescore.date }}に判定日と答え合わせの日の終値から採点し直しています。{% elif accuracy.relative_backfill %}市場平均比は2026年11月2日以降の判定から記録を始めましたが、
       {{ accuracy.relative_backfill.date }}に、それより前に答え合わせ済みの判定{{ accuracy.relative_backfill.count }}件も、
       判定日と答え合わせの日の指数の終値から採点し直して加えています。{% endif %}
+      <br>答え合わせは30日後なので、それを待たずに、判定から{{ accuracy.interim_after_days }}日（約10営業日）たった時点の成績も「途中経過」として記録し、AIにも伝えています。
+      AIに伝える分野ごとの成績は、直近{{ accuracy.recent_window_days }}日に出した判定だけで数えます（答え合わせ前の判定は途中経過で数えます）。
+      昔の外れで、その分野をずっと避け続けないためです。分野を様子見にするのは、全期間でも直近{{ accuracy.recent_window_days }}日でも的中率が30%未満の分野だけです
+      （相場の変わり目に1回外れただけの分野や、銘柄を足したばかりの分野までは下げないため）。
     </details>
+
+    {% if accuracy.interim_breakdown %}
+    <div class="allocation-box">
+      <h3>途中経過（直近{{ accuracy.interim_window_days }}日に出した判定・判定から約10営業日の時点）</h3>
+      {% for b in accuracy.interim_breakdown %}
+      <div class="allocation-row">
+        <span class="allocation-label">{{ b.recommendation }}</span>
+        <div class="score-track"><div class="score-fill" style="width: {{ b.accuracy_pct or 0 }}%;"></div></div>
+        <span class="allocation-amount">{% if b.accuracy_pct is not none %}{{ "%.0f"|format(b.accuracy_pct) }}%（{{ b.sample_size }}件）{% else %}データなし{% endif %}</span>
+      </div>
+      {% if b.avg_excess_pct is not none %}<p class="allocation-note" style="margin-top:-4px">市場平均との差の平均 <span class="{{ 'gain-up' if (b.avg_excess_pct > 0) == (b.recommendation == '買い候補') else 'gain-down' }}">{{ "%+.1f"|format(b.avg_excess_pct) }}%</span></p>{% endif %}
+      {% endfor %}
+      <p class="allocation-note">買い候補は市場平均より上がっていれば的中、売り候補・売却検討は下がっていれば的中として数えた、答え合わせ前の目安です。下の「市場平均と比べた的中率」（30日後の答え合わせ）より早く、いまの相場で判定が合っているかが分かります。</p>
+    </div>
+    {% endif %}
 
     {% if accuracy.relative_sample_size or accuracy.subscore_breakdown or accuracy.model_breakdown or accuracy.low_reliability_themes or accuracy.guarded_breakdown %}
     <div class="allocation-box">
@@ -1901,7 +1922,7 @@
       <h3>的中率が低いため様子見扱いにしている分野</h3>
       <ul class="allocation-note">
         {% for theme, info in accuracy.low_reliability_themes|dictsort %}
-        <li>{{ theme }}: {{ "%.0f"|format(info.accuracy_pct) }}%（{{ info.sample_size }}件、{{ info.basis }}で採点）</li>
+        <li>{{ theme }}: {{ info.basis }}{{ info.sample_size }}件で{{ "%.0f"|format(info.accuracy_pct) }}%{% if info.overall_pct is defined and info.overall_pct is not none %}・全期間{{ info.overall_sample_size }}件で{{ "%.0f"|format(info.overall_pct) }}%{% endif %}</li>
         {% endfor %}
       </ul>
       <p class="allocation-note">これらの分野の買い候補・売り候補は、カード上で「様子見」として表示し、売買サマリーにも載せません。判定の記録は続けるので、的中率が回復すれば自動で元に戻ります。</p>

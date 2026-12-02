@@ -11,6 +11,8 @@ import pandas as pd
 import requests
 import yfinance as yf
 
+from benchmarks import ALL_BENCHMARK_SYMBOLS, BENCHMARK_BY_MARKET
+
 logger = logging.getLogger(__name__)
 
 
@@ -181,27 +183,28 @@ def fetch_fundamentals(symbol: str) -> dict | None:
     return data or None
 
 
-# 市場ごとの比較対象ベンチマーク指数。ETF・暗号資産など対応する指数が無い市場は対象外。
-_BENCHMARK_BY_MARKET = {
-    "US": "^GSPC",
-    "JP": "^N225",
-}
+# 市場ごとの比較対象ベンチマーク指数（benchmarks.py）。ETF・暗号資産など対応する指数が無い市場は対象外。
+_BENCHMARK_BY_MARKET = BENCHMARK_BY_MARKET
 
 
 def fetch_benchmarks() -> dict[str, dict | None]:
-    """市場ごとのベンチマーク指数（米国:S&P500, 日本:日経225）の価格統計を取得する。
+    """ベンチマーク指数（米国:S&P500, 日本:TOPIX（1306.T）、相場全体の状態の表示用に日経平均）の価格統計を取得する。
 
     個別銘柄が「市場全体と一緒に動いただけ」なのか「銘柄固有の動き」なのかをAIが
     区別できるようにするための比較対象。複数銘柄で共有するため、銘柄ごとではなく
     一度だけ取得する。
     """
-    return {symbol: _fetch_benchmark_stats(symbol) for symbol in set(_BENCHMARK_BY_MARKET.values())}
+    return {symbol: _fetch_benchmark_stats(symbol) for symbol in ALL_BENCHMARK_SYMBOLS}
 
 
 def _fetch_benchmark_stats(symbol: str) -> dict | None:
-    """指数の価格統計に、相場全体の状態を見るための移動平均と、過去の判定と比べるための日々の終値を足す。"""
+    """指数の価格統計に、相場全体の状態を見るための移動平均と、過去の判定と比べるための日々の終値を足す。
+
+    TOPIX の代わりに使うETF（1306.T）は年1回分配金を出す。配当で過去の値を調整した終値だと、
+    判定のときに記録した実際の値と比べられなくなるため、調整しない終値（auto_adjust=False）を使う。
+    """
     try:
-        history = yf.Ticker(symbol).history(period="2y", interval="1d")
+        history = yf.Ticker(symbol).history(period="2y", interval="1d", auto_adjust=False)
     except Exception:
         logger.exception("価格取得に失敗しました: %s", symbol)
         return None

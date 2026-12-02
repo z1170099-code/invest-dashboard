@@ -77,9 +77,9 @@ def test_history_keeps_ai_call_and_reflection_mentions_guard():
 
 def test_benchmark_for_and_backfill():
     markets = {"1655.T": "ETF", "7203.T": "JP", "AAPL": "US"}
-    assert track_record.benchmark_for("7203.T", "watchlist", markets) == "^N225"
+    assert track_record.benchmark_for("7203.T", "watchlist", markets) == "1306.T"  # TOPIX
     assert track_record.benchmark_for("1655.T", "watchlist", markets) is None  # 設定で ETF
-    assert track_record.benchmark_for("285A.T", "holding", markets) == "^N225"  # 設定から外れた日本株
+    assert track_record.benchmark_for("285A.T", "holding", markets) == "1306.T"  # 設定から外れた日本株
     assert track_record.benchmark_for("PAYP", "holding", markets) == "^GSPC"
     assert track_record.benchmark_for("BTC-USD", "candidate", markets) is None
     assert track_record.benchmark_for("03311112", "holding", markets) is None
@@ -91,13 +91,23 @@ def test_benchmark_for_and_backfill():
         {"symbol": "AAPL", "group": "watchlist", "date": "2026-10-20", "benchmark_symbol": "^GSPC",
          "benchmark_price_at_prediction": 6000.0},
         {"symbol": "BTC-USD", "group": "candidate", "date": "2026-10-20"},
+        # 日経平均で記録した日本株の判定は、TOPIX の値で書き直す
+        {"symbol": "7203.T", "group": "watchlist", "date": "2026-10-17", "benchmark_symbol": "^N225",
+         "benchmark_price_at_prediction": 49500.0},
     ]
-    benchmarks = {"^N225": {"daily_closes": {"2026-10-16": 49000.0, "2026-10-17": 50000.0, "2026-10-20": 51000.0}}}
-    assert track_record.backfill_benchmark_prices(record, benchmarks, markets) == 1
-    assert record["pending"][0]["benchmark_symbol"] == "^N225"
-    assert record["pending"][0]["benchmark_price_at_prediction"] == 50000.0  # 判定日の前の営業日
+    benchmarks = {"1306.T": {"daily_closes": {"2026-10-16": 390.0, "2026-10-17": 400.0, "2026-10-20": 410.0}}}
+    assert track_record.backfill_benchmark_prices(record, benchmarks, markets) == 2
+    assert record["pending"][0]["benchmark_symbol"] == "1306.T"
+    assert record["pending"][0]["benchmark_price_at_prediction"] == 400.0  # 判定日の前の営業日
     assert record["pending"][1]["benchmark_price_at_prediction"] == 6000.0
     assert "benchmark_symbol" not in record["pending"][2]
+    assert record["pending"][3]["benchmark_symbol"] == "1306.T"
+    assert record["pending"][3]["benchmark_price_at_prediction"] == 390.0
+
+    # TOPIX の値が取れなかった日は、日経平均のまま残す（答え合わせはできる）
+    record["pending"][3].update(benchmark_symbol="^N225", benchmark_price_at_prediction=49500.0)
+    assert track_record.backfill_benchmark_prices(record, {}, markets) == 0
+    assert record["pending"][3]["benchmark_symbol"] == "^N225"
 
 
 def test_report_shows_guard_note_tag_and_guarded_breakdown(tmp_path):
@@ -133,12 +143,39 @@ def test_accuracy_section_uses_relative_when_enough():
         "horizon_breakdown": [{"horizon": "短期", "sample_size": 45, "correct": 38, "accuracy_pct": 84.4}],
         "theme_breakdown": [{"theme": "金融", "sample_size": 54, "correct": 16, "accuracy_pct": 29.6}],
         "relative_theme_breakdown": [{"theme": "金融", "sample_size": 40, "correct": 22, "accuracy_pct": 55.0}],
+        # 分野の成績は直近60日の判定だけで伝える（全期間の累計は使わない）
+        "recent_theme_breakdown": [{"theme": "金融", "sample_size": 12, "correct": 9, "accuracy_pct": 75.0}],
+        "recent_window_days": 60,
     }
     text = analyze._build_accuracy_section(summary, {"買い候補"}, "金融")
     assert "過去555件中256件" in text and "過去700件" not in text
-    assert "同じ期間の指数" in text and "通常の確信度の判定" not in text and "期間「短期」" not in text
-    assert "テーマ「金融」: 過去40件中22件" in text
+    assert "同じ期間の指数（日本株はTOPIX" in text and "通常の確信度の判定" not in text and "期間「短期」" not in text
+    assert "テーマ「金融」: 直近60日に出した判定12件中9件が的中" in text and "過去40件" not in text
 
     absolute = analyze._build_accuracy_section({**summary, "relative_breakdown": []}, {"買い候補"}, "金融")
-    assert "過去700件中200件" in absolute and "テーマ「金融」: 過去54件中16件" in absolute
+    assert "過去700件中200件" in absolute and "テーマ「金融」: 直近60日に出した判定12件中9件" in absolute
     assert "通常の確信度の判定" in absolute and "期間「短期」" in absolute
+    assert "過去54件" not in absolute
+
+
+def test_accuracy_section_includes_interim_results():
+    summary = {
+        "relative_breakdown": [{"recommendation": "買い候補", "sample_size": 599, "correct": 290, "accuracy_pct": 48.4}],
+        "interim_breakdown": [
+            {"recommendation": "買い候補", "sample_size": 400, "correct": 40, "accuracy_pct": 10.0, "avg_excess_pct": -4.2},
+            {"recommendation": "売り候補", "sample_size": 100, "correct": 60, "accuracy_pct": 60.0, "avg_excess_pct": -1.0},
+            {"recommendation": "売却検討", "sample_size": 3, "correct": 1, "accuracy_pct": 33.3, "avg_excess_pct": 2.0},
+        ],
+        "interim_after_days": 14,
+        "interim_window_days": 30,
+    }
+    text = analyze._build_accuracy_section(summary, {"買い候補", "売り候補"})
+    assert "【最近の判定の途中経過（判定から14日（約10営業日）" in text
+    assert "直近30日に出した買い候補: 400件中40件が指数を上回っています（的中率10%、指数との差の平均-4.2%）" in text
+    assert "根本的に見直す" in text  # 35%未満は強く見直しを求める
+    assert "直近30日に出した売り候補: 100件中60件が指数を下回っています" in text
+    holding = analyze._build_accuracy_section(summary, {"売却検討"})
+    assert holding == ""  # 件数が足りない途中成績は伝えない
+
+    only_interim = analyze._build_accuracy_section({**summary, "relative_breakdown": []}, {"買い候補"})
+    assert "途中経過" in only_interim and "あなたの過去の判定的中率" not in only_interim

@@ -119,6 +119,16 @@ def test_build_summary_keeps_only_strong_calls_up_to_limit():
     assert all(t["symbol"].startswith(("B", "S")) for t in buy_list + sell_list)  # 基準未満は載せない
 
 
+def test_build_summary_caps_each_theme():
+    low = gr.SUMMARY_MIN_ABS_SCORE
+    combined = [{"symbol": f"BANK{i}", "theme": "銀行", "recommendation": "買い候補", "score": low + 30 - i} for i in range(6)]
+    combined += [{"symbol": "SEMI", "theme": "半導体", "recommendation": "買い候補", "score": low + 1}]
+    combined += [{"symbol": f"NONE{i}", "recommendation": "買い候補", "score": low} for i in range(4)]  # テーマなしは数えない
+    buy_list, _ = gr._build_summary(combined)
+    assert [t["symbol"] for t in buy_list] == ["BANK0", "BANK1", "BANK2", "SEMI", "NONE0", "NONE1", "NONE2", "NONE3"]
+    assert gr.SUMMARY_MAX_PER_THEME == 3
+
+
 def test_build_summary_by_horizon_orders_long_section_first():
     sections = gr._build_summary_by_horizon([])
     assert [s["key"] for s in sections] == ["long", "short"]

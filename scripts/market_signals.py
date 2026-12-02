@@ -6,14 +6,16 @@
    移動平均の上下で相場の向きを見る方法は昔から知られている（Faber, 2007 など）。
 
 2. リストごとの過去の成績: これまでの買い候補（スコア20以上）が、判定してから今までに
-   どれだけ動いたか。指数（日本株は日経平均、米国株はS&P500）との差も出す。
+   どれだけ動いたか。指数（日本株は TOPIX（2026-12-01 までは日経平均）、米国株はS&P500）との差も出す。
    同じ集計で、業種の代表銘柄は指数を上回り、ハイリスク候補・ウォッチリスト・株主優待は
    下回っていたため、どのリストの判定を信用するかの目安にする。
 """
 
 import datetime as dt
 
-INDEXES = (("^N225", "日経平均"), ("^GSPC", "S&P500"))
+from benchmarks import BENCHMARK_BY_MARKET, MARKET_STATE_INDEXES
+
+INDEXES = MARKET_STATE_INDEXES
 
 # サマリーに載せるリスト（track_record の group）と表示名。暗号資産はサマリーから外したので数えない。
 SUMMARY_GROUPS = (
@@ -81,10 +83,10 @@ def _market_of(symbol: str) -> str | None:
     if symbol.endswith("-USD"):
         return None  # 暗号資産
     if symbol.endswith(".T"):
-        return "^N225"
+        return BENCHMARK_BY_MARKET["JP"]
     if symbol.isdigit():
         return None  # 投資信託（協会コード）
-    return "^GSPC"
+    return BENCHMARK_BY_MARKET["US"]
 
 
 def _index_close_before(benchmark: dict, date_str: str) -> float | None:
@@ -120,7 +122,8 @@ def buy_call_performance(
         bucket["n"] += 1
         bucket["ret"] += ret
         benchmark = (benchmarks or {}).get(index_symbol) or {}
-        index_then = p.get("benchmark_price_at_prediction") or _index_close_before(benchmark, p["date"])
+        recorded = p.get("benchmark_price_at_prediction") if p.get("benchmark_symbol") in (None, index_symbol) else None
+        index_then = recorded or _index_close_before(benchmark, p["date"])
         index_now = benchmark.get("latest_close")
         if isinstance(index_then, (int, float)) and index_then and isinstance(index_now, (int, float)):
             excess = ret - (index_now / index_then - 1) * 100

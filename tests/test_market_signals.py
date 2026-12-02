@@ -33,13 +33,15 @@ def test_market_regime_labels_each_index():
 def test_buy_call_performance_by_group_against_index():
     benchmarks = {
         # 判定時の指数は、判定日より前の最後の終値（11/02 の判定なら 10/31）
-        "^N225": _bench(44000, 0, 0, daily={"2026-10-30": 39000, "2026-10-31": 40000, "2026-11-02": 41000}),
+        # 日本株は TOPIX（1306.T）と比べる。日経平均で記録した古い値があっても使わない
+        "1306.T": _bench(440, 0, 0, daily={"2026-10-30": 390, "2026-10-31": 400, "2026-11-02": 410}),
         "^GSPC": _bench(6600, 0, 0),
     }
     pending = [
-        # 業種の代表銘柄: +20%、日経平均は 40000→44000 で +10% なので、指数との差は +10%
+        # 業種の代表銘柄: +20%、TOPIX は 400→440 で +10% なので、指数との差は +10%
         {"group": "sector_member", "symbol": "4502.T", "recommendation": "買い候補", "score": 30,
-         "date": "2026-11-02", "price_at_prediction": 100},
+         "date": "2026-11-02", "price_at_prediction": 100, "benchmark_symbol": "^N225",
+         "benchmark_price_at_prediction": 50000},
         # 記録済みの指数の価格があればそれを使う: 株 -10%、S&P500 6000→6600 で +10% → 差 -20%
         {"group": "candidate", "symbol": "AMD", "recommendation": "買い候補", "score": 25, "date": "2026-11-02",
          "price_at_prediction": 200, "benchmark_symbol": "^GSPC", "benchmark_price_at_prediction": 6000},
