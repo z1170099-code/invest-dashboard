@@ -258,6 +258,36 @@
   .hero-stat.alert strong { color: var(--down-text); }
   .hero-note { font-size: 0.7rem; color: var(--text-muted); margin: 10px 0 0; line-height: 1.5; }
 
+  /* ── ホームの日経平均株価 ── */
+  section.home { margin: 0; }
+  .index-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    align-items: center;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+    padding: 14px 18px 12px;
+    margin: 0 0 12px;
+  }
+  .ix-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+  .ix-name { font-size: 0.8rem; font-weight: 700; color: var(--text-secondary); }
+  .ix-label { font-size: 0.72rem; font-weight: 600; color: var(--text-muted); }
+  .ix-value { font-size: clamp(1.6rem, 7vw, 2rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; font-variant-numeric: tabular-nums; margin: 2px 0 4px; }
+  .ix-value .unit { font-size: 0.5em; font-weight: 700; margin-left: 3px; letter-spacing: 0; }
+  .ix-change { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 0.9rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ix-sub { font-size: 0.7rem; font-weight: 600; color: var(--text-muted); }
+  .ix-side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .ix-spark { width: 96px; height: 40px; overflow: visible; }
+  .ix-spark path { fill: none; stroke: var(--baseline); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .ix-spark.up path { stroke: var(--up); }
+  .ix-spark.down path { stroke: var(--down); }
+  @media (min-width: 720px) { .ix-spark { width: 240px; height: 60px; } }
+  .ix-link { grid-column: 1 / -1; justify-self: start; font-size: 0.74rem; font-weight: 600; color: var(--accent); text-decoration: none; margin-top: 4px; }
+  .ix-link:hover { text-decoration: underline; }
+
   .disclaimer {
     display: flex;
     gap: 8px;
@@ -1147,7 +1177,28 @@
 
 <div class="wrap">
 
-  <section class="hero" id="top" aria-label="保有資産の概要">
+  <section class="home" id="top" aria-label="ホーム">
+    {% if nikkei %}
+    {# 日経平均株価。朝の更新で埋め込み、ページを開いたときに market.json の方が新しければ JS で差し替える #}
+    <div class="index-card" id="nikkei-card" data-as-of="{{ nikkei.as_of }}">
+      <div class="ix-main">
+        <div class="ix-head"><span class="ix-name">日経平均株価</span><span class="ix-label" data-ix="label">{{ nikkei.label }}</span></div>
+        <div class="ix-value"><span data-ix="value">{{ nikkei.value_display }}</span><span class="unit">円</span></div>
+        <div class="ix-change">
+          <span class="ix-sub">前日比</span>
+          <span class="ix-diff gain-{{ nikkei.sign }}" data-ix="change">{{ nikkei.change_display }}円</span>
+          <span class="chg-pill {{ nikkei.sign }}" data-ix="pct">{{ nikkei.pct_display }}</span>
+        </div>
+      </div>
+      <div class="ix-side">
+        <svg class="ix-spark {{ nikkei.trend }}" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><path d="{{ nikkei.spark }}"/></svg>
+        <span class="ix-sub">1か月</span>
+      </div>
+      <a class="ix-link" href="{{ nikkei.url }}" target="_blank" rel="noopener">いまの値を見る（Yahoo!ファイナンス）<span aria-hidden="true">↗</span></a>
+    </div>
+    {% endif %}
+
+    <div class="hero" aria-label="保有資産の概要">
     {% if portfolio_total %}
     <div class="hero-label">保有資産の評価額（目安）</div>
     <div class="hero-value">{{ portfolio_total.value_display }}<span class="unit">円</span></div>
@@ -1170,6 +1221,7 @@
     {% if portfolio_total %}
     <p class="hero-note">登録した投資額と含み損益率から出した目安です（投資信託は口数×基準価額）。{% if portfolio_total.has_us %}米国株はドル建ての値動きだけで、為替の変化は入っていません。{% endif %}{% if portfolio_total.excluded %}投資額が未入力の{{ portfolio_total.excluded }}件は入っていません。{% endif %}</p>
     {% endif %}
+    </div>
   </section>
 
   <div class="disclaimer">
@@ -2257,6 +2309,49 @@
       root.setAttribute("data-theme", next);
       localStorage.setItem(key, next);
     });
+  })();
+  (function () {
+    // ホームの日経平均株価。朝の更新では取引中の値なので、夕方に取り直した market.json
+    // （scripts/update_market_quote.py）の方が新しければ、その日の終値に差し替える。
+    var card = document.getElementById("nikkei-card");
+    if (!card || !window.fetch) return;
+    function fmt(v, digits) {
+      return v.toLocaleString("ja-JP", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    }
+    function signed(v, digits) { return (v < 0 ? "-" : "+") + fmt(Math.abs(v), digits); }
+    function path(closes) {
+      var vs = closes.map(function (c) { return c[1]; });
+      if (vs.length < 2) return "";
+      var lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs), step = 100 / (vs.length - 1);
+      return "M" + vs.map(function (v, i) {
+        var y = hi === lo ? 16 : 1 + 30 * (1 - (v - lo) / (hi - lo));
+        return (i * step).toFixed(2) + "," + y.toFixed(2);
+      }).join(" L");
+    }
+    fetch("market.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (m) {
+        var q = m && m.nikkei;
+        if (!q || !q.as_of || q.as_of <= (card.getAttribute("data-as-of") || "")) return;
+        var sign = q.change > 0 ? "up" : q.change < 0 ? "down" : "flat";
+        var day = Number(q.date.slice(5, 7)) + "/" + Number(q.date.slice(8, 10));
+        card.querySelector('[data-ix="label"]').textContent =
+          q.status === "intraday" ? day + " " + q.as_of.slice(11, 16) + "時点（取引中）" : day + " 終値";
+        card.querySelector('[data-ix="value"]').textContent = fmt(q.value, 2);
+        var change = card.querySelector('[data-ix="change"]');
+        change.textContent = signed(q.change, 2) + "円";
+        change.className = "ix-diff gain-" + sign;
+        var pct = card.querySelector('[data-ix="pct"]');
+        pct.textContent = q.change_pct == null ? "" : signed(q.change_pct, 2) + "%";
+        pct.className = "chg-pill " + sign;
+        var svg = card.querySelector(".ix-spark");
+        if (q.closes && q.closes.length > 1) {
+          svg.querySelector("path").setAttribute("d", path(q.closes));
+          svg.setAttribute("class", "ix-spark " + (q.value >= q.closes[0][1] ? "up" : "down"));
+        }
+        card.setAttribute("data-as-of", q.as_of);
+      })
+      .catch(function () {});
   })();
 </script>
 </body>

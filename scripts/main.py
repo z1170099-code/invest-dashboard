@@ -22,6 +22,7 @@ from fetch_prices import (
 )
 from generate_report import generate_report
 from buy_guard import apply_buy_guard
+from market_quote import NIKKEI, nikkei_quote, quote_view, write_market_json
 from market_signals import buy_call_performance, market_regime, sector_situation
 from history import apply_group_results, fill_failed_from_history, load_history, save_history
 from notify import find_newly_flagged_sell, find_newly_strong_buy, send_notification_email
@@ -215,6 +216,8 @@ def main() -> None:
 
     logger.info("ベンチマーク指数（S&P500・TOPIX・日経平均）を取得中...")
     benchmarks = fetch_benchmarks()
+    # ホームに出す日経平均株価。朝の更新では取引中の値になるので、取り込んだ時刻も残す（2026-12-03〜）。
+    nikkei = nikkei_quote((benchmarks.get(NIKKEI) or {}).get("daily_closes"), dt.datetime.now(tz=ZoneInfo("Asia/Tokyo")))
 
     # 業種全体の物差し（業種別ETF・半導体株指数など）。判定の採点を「業種全体の動き」と「業種の中での銘柄選び」に
     # 分けるのと、AIに業種全体の今の状況を渡すのに使う（2026-12-02〜）。
@@ -353,7 +356,7 @@ def main() -> None:
         ("tsumitate_fund", tsumitate_fund_results),
         ("holding", portfolio_results),
     ):
-        record_predictions(track_record, group, results, benchmark_prices)
+        record_predictions(track_record, group, results, benchmark_prices, sector_context)
     # レポート表示用は、今回確定した分も反映した最新の的中率を使う。
     accuracy_summary = build_accuracy_summary(track_record)
 
@@ -413,7 +416,10 @@ def main() -> None:
         tsumitate_fund_results,
         market_state=market_regime(benchmarks),
         group_performance=group_performance,
+        nikkei=quote_view(nikkei),
     )
+    # ページが開いたときに読む日経平均の値。夕方に update_market_quote.py がその日の終値で書き直す。
+    write_market_json(_OUTPUT_PATH.parent / "market.json", nikkei)
 
     # historyを更新（＝前回状態を上書き）する前に、前回との比較で
     # 「新たに売却検討になった銘柄」「新たにスコア70以上の買い候補になった銘柄」を通知する。

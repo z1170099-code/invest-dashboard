@@ -189,11 +189,18 @@ def save_track_record(path: Path, record: dict) -> None:
 
 
 def record_predictions(
-    record: dict, group: str, results: list[dict], benchmark_prices: dict[str, float] | None = None
+    record: dict,
+    group: str,
+    results: list[dict],
+    benchmark_prices: dict[str, float] | None = None,
+    sectors: dict | None = None,
 ) -> None:
     """今回の分析結果のうち、方向性のある判定（買い候補・売り候補・売却検討）を保留リストに追加する。
 
     benchmark_prices: ベンチマーク指数のsymbol -> 最新終値。市場平均比での検証に使う。
+    sectors: 業種全体の物差し（_sector_comparison の説明）。あれば判定したときの物差しの値も残す。
+    朝の実行では日本株は取引中の値で記録されるため、物差しも同じ時点の値で比べないと、
+    朝の取引の動きの分だけ採点がずれる（2026-12-03〜）。
     """
     today_str = _today().isoformat()
     existing_ids = {p["id"] for p in record["pending"]}
@@ -229,6 +236,11 @@ def record_predictions(
             extra["model"] = r["model"]
         if guard.get("reason"):
             extra["guarded"] = guard["reason"]
+        sector_symbol = sector_symbol_for({"symbol": r["symbol"], "group": group, "theme": r.get("theme")}, sectors)
+        sector_price = ((sectors or {}).get("stats", {}).get(sector_symbol) or {}).get("latest_close") if sector_symbol else None
+        if isinstance(sector_price, (int, float)):
+            extra["sector_symbol"] = sector_symbol
+            extra["sector_price_at_prediction"] = sector_price
         record["pending"].append(
             {
                 **extra,
@@ -379,14 +391,17 @@ def sector_symbol_for(p: dict, sectors: dict | None) -> str | None:
 def _sector_comparison(p: dict, change_pct: float, sectors: dict | None) -> dict | None:
     """同じ期間の業種全体の物差しの騰落率と、それと比べた採点。物差しの値が取れなければ None。
 
-    判定時点の物差しの値は、指数と同じく判定日より前の最後の終値（朝の判定なので前の営業日の終値）。
+    判定時点の物差しの値は、判定したときに記録した値（record_predictions、2026-12-03〜）。それより前の判定は
+    記録が無いので、判定日より前の最後の終値で代わりにする（日本株は朝の取引の動きの分だけずれる）。
     """
     symbol = sector_symbol_for(p, sectors)
     stats = (sectors.get("stats") or {}).get(symbol) if symbol else None
     if not stats:
         return None
     closes, now = stats.get("daily_closes"), stats.get("latest_close")
-    then = index_close_before(closes, p["date"]) if closes else None
+    then = p.get("sector_price_at_prediction") if p.get("sector_symbol") == symbol else None
+    if not isinstance(then, (int, float)):
+        then = index_close_before(closes, p["date"]) if closes else None
     if not then or not isinstance(now, (int, float)):
         return None
     sector_pct = (now / then - 1) * 100

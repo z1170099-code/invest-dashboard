@@ -691,6 +691,7 @@ def generate_report(
     tsumitate_fund_results: list[dict] | None = None,
     market_state: dict | None = None,
     group_performance: list[dict] | None = None,
+    nikkei: dict | None = None,
 ) -> None:
     low_themes = (accuracy_summary or {}).get("low_reliability_themes") or {}
     watchlist_results = _apply_low_reliability(watchlist_results, low_themes)
@@ -767,6 +768,7 @@ def generate_report(
         yutai_checked_on=yutai_config.get("checked_on"),
         accuracy=accuracy_summary,
         theme_split=_build_theme_split(accuracy_summary),
+        nikkei=nikkei,
         generated_at=generated_at,
     )
 

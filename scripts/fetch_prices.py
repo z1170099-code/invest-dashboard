@@ -206,6 +206,11 @@ def fetch_sector_benchmarks(symbols) -> dict[str, dict | None]:
     return {symbol: _fetch_benchmark_stats(symbol) for symbol in symbols}
 
 
+def fetch_index_stats(symbol: str) -> dict | None:
+    """1つの指数の価格統計と日々の終値（ホームの日経平均を取り直す update_market_quote.py で使う）。"""
+    return _fetch_benchmark_stats(symbol)
+
+
 def _fetch_benchmark_stats(symbol: str) -> dict | None:
     """指数の価格統計に、相場全体の状態を見るための移動平均と、過去の判定と比べるための日々の終値を足す。
 
