@@ -63,6 +63,13 @@ candidates:
     risk_level: "high"
     nisa_growth_eligible: true
 
+  - symbol: "285A.T"
+    name: "キオクシアホールディングス"
+    market: "JP"
+    theme: "半導体"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
   # --- 防衛・地政学関連 ---
   - symbol: "7011.T"
     name: "三菱重工業"
