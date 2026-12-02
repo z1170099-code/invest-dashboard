@@ -741,6 +741,15 @@
   .group-perf th:first-child, .group-perf td:first-child { text-align: left; white-space: normal; min-width: 7.5em; }
   .group-perf th { font-weight: 700; color: var(--text-muted); font-size: 0.72rem; }
   .group-perf td { font-weight: 600; }
+  /* 分野ごとの成績を、業種全体の動きと銘柄選びに分けた表（的中率の欄） */
+  .split-perf-wrap { overflow-x: auto; }
+  .split-perf { width: 100%; border-collapse: collapse; font-size: 0.8rem; font-variant-numeric: tabular-nums; margin-top: 4px; }
+  .split-perf th, .split-perf td { padding: 7px 5px; border-bottom: 1px solid var(--gridline); text-align: right; white-space: nowrap; }
+  .split-perf tr:last-child td { border-bottom: none; }
+  .split-perf th:first-child, .split-perf td:first-child { text-align: left; white-space: normal; min-width: 6.5em; }
+  .split-perf th { font-weight: 700; color: var(--text-muted); font-size: 0.7rem; vertical-align: bottom; }
+  .split-perf td { font-weight: 600; }
+  .split-perf .split-n { display: block; font-size: 0.7rem; font-weight: 500; color: var(--text-muted); }
 
   .gain-up { color: var(--up-text); }
   .gain-down { color: var(--down-text); }
@@ -1859,6 +1868,32 @@
       {% if b.avg_excess_pct is not none %}<p class="allocation-note" style="margin-top:-4px">市場平均との差の平均 <span class="{{ 'gain-up' if (b.avg_excess_pct > 0) == (b.recommendation == '買い候補') else 'gain-down' }}">{{ "%+.1f"|format(b.avg_excess_pct) }}%</span></p>{% endif %}
       {% endfor %}
       <p class="allocation-note">買い候補は市場平均より上がっていれば的中、売り候補・売却検討は下がっていれば的中として数えた、答え合わせ前の目安です。下の「市場平均と比べた的中率」（30日後の答え合わせ）より早く、いまの相場で判定が合っているかが分かります。</p>
+    </div>
+    {% endif %}
+
+    {% if theme_split %}
+    <div class="allocation-box" id="theme-split">
+      <h3>分野ごとの成績を、業種全体の動きと銘柄選びに分けたもの（直近{{ accuracy.recent_window_days }}日に出した判定）</h3>
+      <div class="split-perf-wrap">
+      <table class="split-perf">
+        <thead><tr><th>分野・判定</th><th>市場平均<br>との差</th><th>業種全体<br>の分</th><th>銘柄選び<br>の分</th><th>業種内の<br>的中</th></tr></thead>
+        <tbody>
+        {% for r in theme_split %}
+        <tr>
+          <td>{{ r.theme }}<span class="split-n">{{ r.recommendation }}・{{ r.sample_size }}件</span></td>
+          <td class="{{ 'gain-up' if r.avg_excess_pct > 0 else 'gain-down' }}">{{ "%+.1f"|format(r.avg_excess_pct) }}%</td>
+          <td class="{{ 'gain-up' if r.avg_timing_pct > 0 else 'gain-down' }}">{{ "%+.1f"|format(r.avg_timing_pct) }}%</td>
+          <td class="{{ 'gain-up' if r.avg_selection_pct > 0 else 'gain-down' }}">{{ "%+.1f"|format(r.avg_selection_pct) }}%</td>
+          <td>{{ "%.0f"|format(r.accuracy_pct) }}%</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      <p class="allocation-note">「市場平均との差」は、TOPIX（米国株はS&amp;P500）と比べて判定どおりに動いた幅の平均です（買い候補は上がった分、売り候補・売却検討は下がった分をプラスにしています）。
+      これを、業種全体が動いた分（業種の指数・ETFと市場平均の差）と、業種の中での銘柄選びの分（銘柄と業種の指数・ETFの差）に分けました。業種の物差しは業種別ETFで、半導体は日経半導体株指数とSOX指数です。
+      「業種内の的中」は、業種全体より判定どおりに動いた割合です。市場平均との差がマイナスでも銘柄選びの分がプラスなら、外れの原因は銘柄選びではなく業種全体の上げ下げです。
+      AIにもこの分け方で伝え、業種全体の今の状況（高値からの下げ・安値からの戻り・業種のニュース）も渡しています。答え合わせ前の判定は途中経過で数えています。</p>
     </div>
     {% endif %}
 

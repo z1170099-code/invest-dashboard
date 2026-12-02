@@ -13,7 +13,7 @@ import time
 from google import genai
 from google.genai import types
 
-from benchmarks import benchmark_name
+from benchmarks import BENCHMARK_BY_MARKET, benchmark_name
 from buy_guard import REASON_LABELS, prompt_caution
 from history import build_key
 from track_record import HIGH_CONFIDENCE_ABS_SCORE, MIN_STREAK_FOR_PROMPT, get_streak
@@ -305,10 +305,13 @@ def _build_accuracy_section(
             None,
         )
         if theme_row:
+            split = _describe_sector_split(theme_row, relevant)
             lines.append(
                 f"- この銘柄のテーマ「{theme}」: 直近{window}日に出した判定{theme_row['sample_size']}件中"
                 f"{theme_row['correct']}件が的中（的中率{theme_row['accuracy_pct']:.0f}%。まだ答え合わせ前の判定は"
-                f"途中成績で数えています）。{_describe_trend(theme_row['accuracy_pct'])}"
+                "途中成績で数えています）。"
+                + ("同じ業種の指数・ETF（業種全体）と比べた内訳は次のとおりです。\n" + split if split
+                   else _describe_trend(theme_row["accuracy_pct"]))
             )
 
     streak_line = _describe_streak(streak)
@@ -331,6 +334,102 @@ def _build_accuracy_section(
 上記の傾向を踏まえて、外れやすいと分かっている判定タイプ・確信度帯・テーマ・銘柄については
 判断の重み付けを見直すなど精度を上げる工夫をしてください。的中しやすい部分は、
 その判断軸を引き続き重視してよいです。
+"""
+
+
+def _describe_sector_split(theme_row: dict, relevant: set[str]) -> str | None:
+    """分野の成績を、判定の種類ごとに業種全体の動きの分と業種の中での銘柄選びの分に分けて伝える文（2026-12-02〜）。
+
+    2026年10月の半導体株の買い候補は、指数比では外れたが業種の中では当たっていた。指数比の的中率だけを伝えると、
+    AIは銘柄選びの考え方まで捨ててしまうため、外れの原因がどちらにあるかを添える。件数が足りる行が無ければNone。
+    """
+    lines = []
+    for r in theme_row.get("sector_by_recommendation") or []:
+        rec = r["recommendation"]
+        timing, selection, pct = r.get("avg_timing_pct"), r.get("avg_selection_pct"), r.get("accuracy_pct")
+        if rec not in relevant or r["sample_size"] < _MIN_SAMPLE_FOR_PROMPT or None in (timing, selection, pct):
+            continue
+        bullish = rec == "買い候補"
+        total = timing + selection
+        text = (
+            f"  - {rec}{r['sample_size']}件: 業種全体より{'上がった' if bullish else '下がった'}のは{r['correct']}件（{pct:.0f}%）。"
+            f"判定の向きにそった指数との差は平均{total:+.1f}%で、うち業種全体の動きの分が{timing:+.1f}%、"
+            f"銘柄選びの分が{selection:+.1f}%です。"
+        )
+        against = "業種全体の下げ" if bullish else "業種全体の上げ"
+        if total < 0 and pct >= 50 and timing < 0:
+            text += (
+                f"外れの主な原因は銘柄選びではなく{against}です。業種の中での銘柄の選び方は保ち、業種全体がこの先も"
+                "指数より強いか弱いかの見立て（【この銘柄の業種全体の今の状況】）を見直してください。"
+            )
+        elif total < 0 and timing >= 0:
+            text += (
+                "業種全体の向きは合っていたのに、業種の中での銘柄選びで外れています。"
+                "同じ業種のほかの銘柄と比べて、この銘柄を選ぶ理由が十分かを見直してください。"
+            )
+        elif total < 0:
+            text += "業種全体の向きも、業種の中での銘柄選びも外れています。判断の根拠を根本的に見直してください。"
+        elif pct < 50 and timing > 0:
+            text += (
+                "指数に勝てたのは業種全体の上げのおかげで、業種の中では弱い銘柄を選んでいます。" if bullish else
+                "売りの向きが当たったのは業種全体の下げのおかげで、この業種のほかの銘柄ほどは下がっていません。"
+            )
+        else:
+            text += "業種全体の向きも銘柄選びも合っています。この考え方は引き続き重視してよいです。"
+        lines.append(text)
+    return "\n".join(lines) if lines else None
+
+
+def _build_theme_situation_section(situation: dict | None, market: str) -> str:
+    """業種全体の今の値動きの段階と業種のニュース（2026-12-02〜、market_signals.sector_situation）。無ければ空文字。
+
+    業種全体が急落した時期は、業種の中で強い銘柄を選んでも指数に負ける。値動きの段階と、ニュースに出ている
+    原因（一時的な出来事か、続きやすい変化か）から、業種全体の向きを見立てさせる。
+    """
+    if not situation:
+        return ""
+    index = benchmark_name(BENCHMARK_BY_MARKET.get(market)) or "指数"
+    parts = []
+    for period, label in (("1w", "1週間"), ("1m", "1か月"), ("3m", "3か月")):
+        value = (situation.get("changes") or {}).get(period)
+        if value is None:
+            continue
+        relative = (situation.get("relative") or {}).get(period)
+        parts.append(f"{label} {value:+.1f}%" + (f"（{index}比 {relative:+.1f}%）" if relative is not None else ""))
+    lines = ["- 騰落率: " + "・".join(parts)] if parts else []
+
+    def md(date_str: str | None) -> str:
+        return f"{int(date_str[5:7])}/{int(date_str[8:10])}" if date_str else "?"
+
+    drawdown, rebound, from_peak = situation.get("drawdown_pct"), situation.get("rebound_pct"), situation.get("from_peak_pct")
+    if drawdown is not None and drawdown <= -5 and rebound is not None and from_peak is not None:
+        lines.append(
+            f"- 直近3か月の高値（{md(situation.get('peak_date'))}）から安値（{md(situation.get('low_date'))}）まで"
+            f"{drawdown:.1f}%下げ、安値から{rebound:+.1f}%戻っています（高値まではまだ{from_peak:+.1f}%）"
+        )
+    elif from_peak is not None:
+        lines.append(f"- 直近3か月の高値（{md(situation.get('peak_date'))}）から{from_peak:+.1f}%の位置です")
+    ma_parts = [
+        f"{label}より{value:+.1f}%"
+        for label, value in (("50日移動平均", situation.get("vs_ma50_pct")), ("200日移動平均", situation.get("vs_ma200_pct")))
+        if value is not None
+    ]
+    if ma_parts:
+        lines.append("- " + "・".join(ma_parts))
+    news = situation.get("news") or []
+    if news:
+        lines.append("- 業種のニュース見出し:")
+        lines += [f"  - {a['title']}（{a.get('source', '')}）" for a in news]
+    if not lines:
+        return ""
+    body = "\n".join(lines)
+    return f"""
+【この銘柄の業種全体の今の状況（物差し: {situation.get('name', '業種の指数')}）】
+{body}
+業種全体の上げ下げは、銘柄の選び方が良くても判定の当たり外れを大きく左右します（業種全体の急落の時期には、
+業種の中で強い銘柄を選んでも{index}に負けます）。業種全体がこの先も{index}より強いか弱いかを、上の値動きの段階と、
+ニュースに出ている原因（一時的な出来事なのか、需要・業績・金利・規制など続きやすい変化なのか）から見立てて、
+判定とその理由に入れてください。
 """
 
 
@@ -566,6 +665,7 @@ def _build_prompt(
     theme_line += _build_fundamentals_section((price_stats or {}).get("fundamentals"))
     theme_line += _build_yutai_section(ticker.get("yutai"))
     theme_line += _build_sector_section(ticker.get("sector"), ticker.get("sector_peers"), ticker.get("market", "JP"))
+    theme_line += _build_theme_situation_section(ticker.get("theme_situation"), market)
     theme_line += _build_tsumitate_section(ticker.get("tsumitate"), ticker.get("tsumitate_peers"))
     theme_line += prompt_caution(price_stats, market)
     reflection_section = _build_reflection_section(
@@ -850,7 +950,7 @@ def _build_holding_prompt(
 
 【株価データ】
 {price_section}
-{_build_fundamentals_section((price_stats or {}).get("fundamentals"))}
+{_build_fundamentals_section((price_stats or {}).get("fundamentals"))}{_build_theme_situation_section(holding.get("theme_situation"), market)}
 【関連ニュース見出し】
 {news_section}
 

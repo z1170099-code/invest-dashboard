@@ -143,7 +143,17 @@ _EMPTY_RECORD = {
     "summary_guarded_relative": {},
     # 答え合わせ済みの判定の、判定日ごと・テーマごとの件数（直近 RECENT_WINDOW_DAYS 日の分野の成績に使う）。
     "recent_by_theme": {},
+    # 同じく、業種全体の物差しと比べた採点（判定日ごと・テーマごと・判定の種類ごと。2026-12-02〜、_add_sector_outcome）。
+    "recent_sector_by_theme": {},
 }
+
+# 業種全体の物差し（業種別ETF・半導体株指数など。benchmarks.sector_benchmark_map）とも比べる（2026-12-02〜）。
+# 2026年10月の半導体株の買い候補は、TOPIX比では30日後に15%しか当たらなかったが、日経半導体株指数と比べると
+# 75%が上回っていた。外れの大部分は業種全体の急落（指数より平均−13%）で、銘柄選びの分は+4%だった。
+# 指数比の成績だけをAIに伝えると「この分野の判断は根本的に間違っている」と受け取るため、
+# 指数との差（判定の向きにそった値）を「業種全体の動きの分（業種 − 指数）」と「銘柄選びの分（銘柄 − 業種）」に分ける。
+# sectors 引数は {"map": {(テーマ, 市場): 物差しの記号}, "stats": {記号: 日々の終値つきの価格統計},
+# "markets": {銘柄: 市場}}。渡さなければ業種との比較はしない。
 
 
 def _empty_record() -> dict:
@@ -357,11 +367,68 @@ def backfill_benchmark_prices(record: dict, benchmarks: dict, markets: dict[str,
     return filled
 
 
-def resolve_predictions(record: dict, current_prices: dict[str, float]) -> None:
+def sector_symbol_for(p: dict, sectors: dict | None) -> str | None:
+    """判定を比べる業種全体の物差しの記号。物差しの無い分野・業種別ETFそのもの・つみたて投資枠は None。"""
+    if not sectors or p.get("group") in ("sector", "tsumitate_fund") or not p.get("theme"):
+        return None
+    market = (sectors.get("markets") or {}).get(p["symbol"]) or ("JP" if p["symbol"].endswith(".T") else "US")
+    symbol = (sectors.get("map") or {}).get((p["theme"], market))
+    return symbol if symbol and symbol != p["symbol"] else None
+
+
+def _sector_comparison(p: dict, change_pct: float, sectors: dict | None) -> dict | None:
+    """同じ期間の業種全体の物差しの騰落率と、それと比べた採点。物差しの値が取れなければ None。
+
+    判定時点の物差しの値は、指数と同じく判定日より前の最後の終値（朝の判定なので前の営業日の終値）。
+    """
+    symbol = sector_symbol_for(p, sectors)
+    stats = (sectors.get("stats") or {}).get(symbol) if symbol else None
+    if not stats:
+        return None
+    closes, now = stats.get("daily_closes"), stats.get("latest_close")
+    then = index_close_before(closes, p["date"]) if closes else None
+    if not then or not isinstance(now, (int, float)):
+        return None
+    sector_pct = (now / then - 1) * 100
+    vs_sector = change_pct - sector_pct
+    return {
+        "sector_symbol": symbol,
+        "sector_pct": round(sector_pct, 2),
+        "vs_sector_pct": round(vs_sector, 2),
+        "sector_outcome": _classify(p["recommendation"], vs_sector),
+    }
+
+
+def _empty_sector_bucket() -> dict:
+    return {"correct": 0, "incorrect": 0, "neutral": 0, "n": 0, "timing_sum": 0.0, "selection_sum": 0.0}
+
+
+def _add_sector_outcome(buckets: dict, theme: str, recommendation: str, comparison: dict, excess_pct) -> None:
+    """業種と比べた採点を {テーマ: {判定の種類: 件数}} に足す。指数比の差があれば、判定の向きにそった
+    「業種全体の動きの分」と「銘柄選びの分」も足す。
+
+    買い候補は上がる向き、売り候補・売却検討は下がる向きをプラスにする（どちらもプラスなら判定に合った動き）。
+    業種全体の動きの分 = 業種 − 指数 = 指数比の差 − 業種比の差、銘柄選びの分 = 業種比の差。
+    判定の種類ごとに分けるのは、業種全体の急落が買い候補には逆風、売り候補・売却検討には追い風になり、
+    まとめると打ち消し合って原因が見えなくなるため（2026年10〜11月の半導体で、買い候補は業種の中で8割以上
+    当たっていたのに、保有株の売却検討と合わせると49%になった）。
+    """
+    bucket = buckets.setdefault(theme, {}).setdefault(recommendation, _empty_sector_bucket())
+    bucket[comparison["sector_outcome"]] += 1
+    if excess_pct is None:
+        return
+    sign = 1 if recommendation in _BULLISH else -1
+    bucket["n"] += 1
+    bucket["timing_sum"] = round(bucket["timing_sum"] + sign * (excess_pct - comparison["vs_sector_pct"]), 4)
+    bucket["selection_sum"] = round(bucket["selection_sum"] + sign * comparison["vs_sector_pct"], 4)
+
+
+def resolve_predictions(record: dict, current_prices: dict[str, float], sectors: dict | None = None) -> None:
     """判定から30日経過した保留中の予測を、現在の株価と照らして確定させる。
 
     current_prices: symbol -> 最新終値 の辞書（今回の実行で価格取得できた銘柄のみ）。
     対象銘柄が今回のリストから外れて価格が取得できない場合は、取得できるまで保留し続ける。
+    sectors: 業種全体の物差し（このファイルの上の説明）。あれば業種と比べた採点も記録する。
     """
     today = _today()
     still_pending = []
@@ -379,6 +446,7 @@ def resolve_predictions(record: dict, current_prices: dict[str, float]) -> None:
 
         excess_pct = _excess_return_pct(p, change_pct, current_prices)
         relative_outcome = _classify(p["recommendation"], excess_pct) if excess_pct is not None else None
+        sector = _sector_comparison(p, change_pct, sectors)
         if p.get("guarded"):
             # 表示上は様子見に下げた判定。通常の的中率・連続記録・仮想損益には入れず、決まりの効果を見るためだけに数える。
             _add_outcome(record["summary_guarded"], p["guarded"], outcome)
@@ -391,6 +459,11 @@ def resolve_predictions(record: dict, current_prices: dict[str, float]) -> None:
                 _add_outcome(record["summary_relative_by_theme"], p["theme"], relative_outcome)
         if p.get("theme"):
             add_recent_theme_outcome(record, p["date"], p["theme"], relative_outcome or outcome)
+            if sector:
+                _add_sector_outcome(
+                    record.setdefault("recent_sector_by_theme", {}).setdefault(p["date"], {}),
+                    p["theme"], p["recommendation"], sector, excess_pct,
+                )
         if p.get("model"):
             # 上位モデルに変えて的中率が上がったかを確かめるため、モデル別にも集計する（市場平均比を優先）。
             _add_outcome(record["summary_by_model"], p["model"], relative_outcome or outcome)
@@ -447,6 +520,7 @@ def resolve_predictions(record: dict, current_prices: dict[str, float]) -> None:
                 "excess_pct": excess_pct,
                 "outcome_relative": relative_outcome,
                 "sim_return_pct": sim_return_pct,
+                **(sector or {}),
             },
         )
 
@@ -463,15 +537,17 @@ def add_recent_theme_outcome(record: dict, date_str: str, theme: str, outcome: s
 def prune_recent_by_theme(record: dict, today: dt.date) -> None:
     """直近 RECENT_WINDOW_DAYS 日より前に出した判定の件数は使わないので消す（ファイルが大きくなり続けないように）。"""
     cutoff = (today - dt.timedelta(days=RECENT_WINDOW_DAYS)).isoformat()
-    log = record.setdefault("recent_by_theme", {})
-    for date_str in [d for d in log if d < cutoff]:
-        del log[date_str]
+    for key in ("recent_by_theme", "recent_sector_by_theme"):
+        log = record.setdefault(key, {})
+        for date_str in [d for d in log if d < cutoff]:
+            del log[date_str]
 
 
-def check_interim(record: dict, current_prices: dict[str, float]) -> int:
+def check_interim(record: dict, current_prices: dict[str, float], sectors: dict | None = None) -> int:
     """判定から INTERIM_AFTER_DAYS 日たった保留中の判定に、その時点の途中成績を1回だけ記録する。記録した件数を返す。
 
     指数の値があれば指数比、無ければ値上がり・値下がりで採点する（答え合わせと同じ ±1% の幅）。
+    業種全体の物差しがあれば、それと比べた採点も入れる（_sector_comparison）。
     価格が取れなかった判定は、取れた日に記録する。
     """
     today = _today()
@@ -492,6 +568,7 @@ def check_interim(record: dict, current_prices: dict[str, float]) -> int:
             "change_pct": round(change_pct, 2),
             "excess_pct": round(excess_pct, 2) if excess_pct is not None else None,
             "outcome": _classify(p["recommendation"], basis),
+            **(_sector_comparison(p, change_pct, sectors) or {}),
         }
         count += 1
     return count
@@ -522,10 +599,12 @@ def recent_theme_breakdown(record: dict, today: dt.date | None = None) -> list[d
 
     答え合わせ済みの判定はその結果（recent_by_theme）、まだのものは途中成績で数える。どちらも、
     指数の値があれば指数比、無ければ値上がり・値下がりで採点したもの。様子見に下げた判定は除く。
+    業種全体の物差しと比べた採点（recent_sector_by_theme と途中成績）があれば、判定の種類ごとの内訳を
+    sector_by_recommendation に付ける（_sector_rows）。
     """
     today = today or _today()
     cutoff = (today - dt.timedelta(days=RECENT_WINDOW_DAYS)).isoformat()
-    buckets = {}
+    buckets, sector = {}, {}
     for date_str, themes in (record.get("recent_by_theme") or {}).items():
         if date_str < cutoff:
             continue
@@ -533,11 +612,52 @@ def recent_theme_breakdown(record: dict, today: dt.date | None = None) -> list[d
             bucket = buckets.setdefault(theme, {"correct": 0, "incorrect": 0, "neutral": 0})
             for k in bucket:
                 bucket[k] += counts.get(k, 0)
+    for date_str, themes in (record.get("recent_sector_by_theme") or {}).items():
+        if date_str < cutoff:
+            continue
+        for theme, by_rec in themes.items():
+            for rec, counts in by_rec.items():
+                bucket = sector.setdefault(theme, {}).setdefault(rec, _empty_sector_bucket())
+                for k in bucket:
+                    bucket[k] += counts.get(k, 0)
     for p in record["pending"]:
         interim = p.get("interim")
         if interim and p.get("theme") and not p.get("guarded") and p["date"] >= cutoff:
             _add_outcome(buckets, p["theme"], interim["outcome"])
-    return _bucketed_breakdown(buckets, "theme")
+            if interim.get("sector_outcome"):
+                _add_sector_outcome(sector, p["theme"], p["recommendation"], interim, interim.get("excess_pct"))
+    rows = _bucketed_breakdown(buckets, "theme")
+    for row in rows:
+        row["sector_by_recommendation"] = _sector_rows(sector.get(row["theme"]) or {})
+    return rows
+
+
+_RECOMMENDATION_ORDER = {"買い候補": 0, "売り候補": 1, "売却検討": 2}
+
+
+def _sector_rows(by_rec: dict) -> list[dict]:
+    """判定の種類ごとの、業種と比べた的中率（業種より上がった・下がった割合）と、指数との差の内訳の平均。
+
+    avg_excess_pct = 判定の向きにそった指数との差（プラスなら指数比で判定どおり）
+                   = avg_timing_pct（業種全体の動きの分） + avg_selection_pct（銘柄選びの分）
+    """
+    rows = []
+    for rec, b in sorted(by_rec.items(), key=lambda kv: _RECOMMENDATION_ORDER.get(kv[0], 9)):
+        scored = b["correct"] + b["incorrect"]
+        if not scored and not b["n"]:
+            continue
+        timing = b["timing_sum"] / b["n"] if b["n"] else None
+        selection = b["selection_sum"] / b["n"] if b["n"] else None
+        rows.append({
+            "recommendation": rec,
+            "correct": b["correct"],
+            "sample_size": scored,
+            "accuracy_pct": b["correct"] / scored * 100 if scored else None,
+            "avg_timing_pct": timing,
+            "avg_selection_pct": selection,
+            "avg_excess_pct": timing + selection if timing is not None else None,
+        })
+    return rows
 
 
 def _bucketed_breakdown(buckets: dict, label_key: str) -> list[dict]:

@@ -12,10 +12,17 @@ from dotenv import load_dotenv
 
 from analyze import active_profit_taking, analyze_all, analyze_all_holdings, build_sector_peer_table
 from fetch_news import fetch_macro_news, fetch_ticker_news
-from fetch_prices import attach_relative_performance, fetch_all_price_stats, fetch_benchmarks, fetch_fundamentals
+from benchmarks import BENCHMARK_BY_MARKET, sector_benchmark_map
+from fetch_prices import (
+    attach_relative_performance,
+    fetch_all_price_stats,
+    fetch_benchmarks,
+    fetch_fundamentals,
+    fetch_sector_benchmarks,
+)
 from generate_report import generate_report
 from buy_guard import apply_buy_guard
-from market_signals import buy_call_performance, market_regime
+from market_signals import buy_call_performance, market_regime, sector_situation
 from history import apply_group_results, fill_failed_from_history, load_history, save_history
 from notify import find_newly_flagged_sell, find_newly_strong_buy, send_notification_email
 from sell_once import evaluate_sell_once, load_signals, save_signals
@@ -113,6 +120,36 @@ def _analyze_group(
     )
 
 
+_SECTOR_NEWS_PER_QUERY = 3
+
+
+def _build_theme_situations(sector_benchmarks: dict, sector_stats: dict, benchmarks: dict) -> dict:
+    """分野（テーマ）と市場ごとの、業種全体の今の状況と業種のニュース（AIへの入力用、2026-12-02〜）。
+
+    同じ物差し・同じ検索語は1回だけ計算・取得する（半導体と半導体・AIは同じ指数を使う）。
+    """
+    news_cache: dict[str, list[dict]] = {}
+    out = {}
+    for (theme, market), entry in sector_benchmarks.items():
+        situation = sector_situation(sector_stats.get(entry["symbol"]), benchmarks.get(BENCHMARK_BY_MARKET.get(market)))
+        if not situation:
+            continue
+        query = entry.get("news_query")
+        if query and query not in news_cache:
+            news_cache[query] = fetch_ticker_news(query, _SECTOR_NEWS_PER_QUERY)
+        out[(theme, market)] = {**situation, "name": entry["name"], "news": news_cache.get(query) or []}
+    return out
+
+
+def _with_theme_situation(tickers: list[dict], situations: dict) -> list[dict]:
+    """業種別ETFそのもの以外の銘柄に、その銘柄の業種全体の今の状況を添える（_build_theme_situations）。"""
+    out = []
+    for t in tickers:
+        situation = None if t.get("sector") else situations.get((t.get("theme"), t.get("market", "JP")))
+        out.append({**t, "theme_situation": situation} if situation else t)
+    return out
+
+
 def _sector_member_tickers(sector_etfs: list[dict], skip_symbols: set[str]) -> list[dict]:
     """業種別ETFの代表銘柄（members）のうち、まだ買い/売りの判定をしていない銘柄を分析対象として返す。"""
     tickers, seen = [], set(skip_symbols)
@@ -179,9 +216,16 @@ def main() -> None:
     logger.info("ベンチマーク指数（S&P500・TOPIX・日経平均）を取得中...")
     benchmarks = fetch_benchmarks()
 
+    # 業種全体の物差し（業種別ETF・半導体株指数など）。判定の採点を「業種全体の動き」と「業種の中での銘柄選び」に
+    # 分けるのと、AIに業種全体の今の状況を渡すのに使う（2026-12-02〜）。
+    sector_benchmarks = sector_benchmark_map(sectors_config)
+    logger.info("業種全体の物差し（業種別ETF・半導体株指数など）と業種のニュースを取得中...")
+    sector_stats = fetch_sector_benchmarks(sorted({b["symbol"] for b in sector_benchmarks.values()}))
+    theme_situations = _build_theme_situations(sector_benchmarks, sector_stats, benchmarks)
+
     watchlist_results = _analyze_group(
         "ウォッチリスト",
-        tickers,
+        _with_theme_situation(tickers, theme_situations),
         max_per_ticker,
         macro_news,
         history,
@@ -191,7 +235,7 @@ def main() -> None:
     )
     candidate_results = _analyze_group(
         "ハイリスク候補",
-        candidates,
+        _with_theme_situation(candidates, theme_situations),
         max_per_ticker,
         macro_news,
         history,
@@ -201,7 +245,7 @@ def main() -> None:
     )
     yutai_results = _analyze_group(
         "株主優待",
-        yutai_stocks,
+        _with_theme_situation(yutai_stocks, theme_situations),
         max_per_ticker,
         macro_news,
         history,
@@ -231,7 +275,7 @@ def main() -> None:
     )
     portfolio_results = _analyze_group(
         "保有銘柄",
-        holdings,
+        _with_theme_situation(holdings, theme_situations),
         max_per_ticker,
         macro_news,
         history,
@@ -248,7 +292,7 @@ def main() -> None:
     )
     sector_member_results = _analyze_group(
         "業種内の代表銘柄",
-        member_tickers,
+        _with_theme_situation(member_tickers, theme_situations),
         max_per_ticker,
         macro_news,
         history,
@@ -289,9 +333,15 @@ def main() -> None:
     group_performance = buy_call_performance(
         track_record["pending"], current_prices, benchmarks, dt.datetime.now(tz=ZoneInfo("Asia/Tokyo")).date()
     )
-    resolve_predictions(track_record, current_prices)
+    # 業種全体の物差しとも比べて採点し、指数比の外れを「業種全体の動き」と「銘柄選び」に分ける（2026-12-02〜）。
+    sector_context = {
+        "map": {key: entry["symbol"] for key, entry in sector_benchmarks.items()},
+        "stats": sector_stats,
+        "markets": markets,
+    }
+    resolve_predictions(track_record, current_prices, sector_context)
     # 答え合わせ（30日後）を待たずに、判定から約10営業日たった時点の途中成績を記録する（2026-12-02〜）。
-    interim = check_interim(track_record, current_prices)
+    interim = check_interim(track_record, current_prices, sector_context)
     if interim:
         logger.info("判定から約10営業日たった%d件に、途中成績を記録しました。", interim)
     for group, results in (

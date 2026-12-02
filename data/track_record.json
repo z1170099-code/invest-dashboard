@@ -100213,5 +100213,1213 @@
     "count": 1406,
     "skipped": 0,
     "note": "日本株を日経平均から TOPIX に変え、答え合わせ済みの判定を採点し直した（scripts/rescore_relative_topix.py）"
+  },
+  "recent_sector_by_theme": {
+    "2026-10-03": {
+      "半導体": {
+        "買い候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -16.7314,
+          "selection_sum": 10.18
+        },
+        "売り候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 16.7899,
+          "selection_sum": -7.08
+        },
+        "売却検討": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 16.7314,
+          "selection_sum": -10.18
+        }
+      },
+      "半導体・AI": {
+        "買い候補": {
+          "correct": 0,
+          "incorrect": 0,
+          "neutral": 1,
+          "n": 1,
+          "timing_sum": -16.7889,
+          "selection_sum": 0.62
+        }
+      }
+    },
+    "2026-10-04": {
+      "半導体": {
+        "買い候補": {
+          "correct": 3,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 3,
+          "timing_sum": -55.8809,
+          "selection_sum": 31.41
+        },
+        "売却検討": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 18.4254,
+          "selection_sum": -15.02
+        }
+      },
+      "半導体・AI": {
+        "買い候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -19.0276,
+          "selection_sum": -4.98
+        }
+      }
+    },
+    "2026-10-05": {
+      "半導体": {
+        "買い候補": {
+          "correct": 3,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 3,
+          "timing_sum": -54.1734,
+          "selection_sum": 25.74
+        }
+      },
+      "半導体・AI": {
+        "買い候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -17.3127,
+          "selection_sum": -4.36
+        }
+      }
+    },
+    "2026-10-06": {
+      "半導体": {
+        "買い候補": {
+          "correct": 3,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 3,
+          "timing_sum": -65.1852,
+          "selection_sum": 32.1
+        },
+        "売却検討": {
+          "correct": 0,
+          "incorrect": 2,
+          "neutral": 0,
+          "n": 2,
+          "timing_sum": 44.2385,
+          "selection_sum": -40.12
+        }
+      },
+      "半導体・AI": {
+        "買い候補": {
+          "correct": 0,
+          "incorrect": 0,
+          "neutral": 1,
+          "n": 1,
+          "timing_sum": -20.9503,
+          "selection_sum": -0.63
+        }
+      }
+    },
+    "2026-10-07": {
+      "半導体": {
+        "買い候補": {
+          "correct": 2,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 2,
+          "timing_sum": -55.4377,
+          "selection_sum": 12.13
+        },
+        "売却検討": {
+          "correct": 0,
+          "incorrect": 2,
+          "neutral": 0,
+          "n": 2,
+          "timing_sum": 59.1232,
+          "selection_sum": -32.29
+        },
+        "売り候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 29.5617,
+          "selection_sum": -6.43
+        }
+      },
+      "半導体・AI": {
+        "買い候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -25.8777,
+          "selection_sum": -4.16
+        }
+      }
+    },
+    "2026-10-08": {
+      "半導体": {
+        "買い候補": {
+          "correct": 3,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 3,
+          "timing_sum": -75.2402,
+          "selection_sum": 18.74
+        },
+        "売却検討": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 26.2776,
+          "selection_sum": -23.28
+        }
+      }
+    },
+    "2026-10-09": {
+      "半導体": {
+        "買い候補": {
+          "correct": 3,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 3,
+          "timing_sum": -74.7743,
+          "selection_sum": 15.32
+        }
+      },
+      "半導体・AI": {
+        "買い候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -20.6111,
+          "selection_sum": -4.86
+        },
+        "売却検討": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 20.6082,
+          "selection_sum": -6.59
+        }
+      }
+    },
+    "2026-10-10": {
+      "半導体": {
+        "買い候補": {
+          "correct": 3,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 3,
+          "timing_sum": -73.4514,
+          "selection_sum": 14.6
+        }
+      },
+      "半導体・AI": {
+        "買い候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -19.7489,
+          "selection_sum": -2.34
+        },
+        "売却検討": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 19.7466,
+          "selection_sum": -6.29
+        }
+      }
+    },
+    "2026-10-11": {
+      "半導体": {
+        "買い候補": {
+          "correct": 3,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 3,
+          "timing_sum": -75.6549,
+          "selection_sum": 13.87
+        },
+        "売却検討": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 29.4045,
+          "selection_sum": -25.85
+        }
+      },
+      "半導体・AI": {
+        "買い候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -16.8468,
+          "selection_sum": 3.83
+        },
+        "売却検討": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 16.8446,
+          "selection_sum": 1.88
+        }
+      }
+    },
+    "2026-10-12": {
+      "半導体": {
+        "買い候補": {
+          "correct": 3,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 3,
+          "timing_sum": -70.4748,
+          "selection_sum": 15.24
+        },
+        "売却検討": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 26.8606,
+          "selection_sum": -24.93
+        }
+      },
+      "半導体・AI": {
+        "買い候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -16.7552,
+          "selection_sum": 5.2
+        },
+        "売却検討": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 16.7587,
+          "selection_sum": 5.86
+        }
+      }
+    },
+    "2026-10-13": {
+      "半導体": {
+        "買い候補": {
+          "correct": 3,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 3,
+          "timing_sum": -60.4794,
+          "selection_sum": 22.47
+        },
+        "売却検討": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 24.6077,
+          "selection_sum": -22.93
+        }
+      },
+      "半導体・AI": {
+        "買い候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -11.2612,
+          "selection_sum": 4.59
+        },
+        "売却検討": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 11.2608,
+          "selection_sum": 9.57
+        }
+      }
+    },
+    "2026-10-14": {
+      "半導体": {
+        "買い候補": {
+          "correct": 2,
+          "incorrect": 0,
+          "neutral": 1,
+          "n": 3,
+          "timing_sum": -54.4184,
+          "selection_sum": 7.44
+        },
+        "売却検討": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 21.6067,
+          "selection_sum": -20.3
+        }
+      },
+      "半導体・AI": {
+        "買い候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -11.2149,
+          "selection_sum": 12.44
+        },
+        "売却検討": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 11.2091,
+          "selection_sum": 12.63
+        }
+      }
+    },
+    "2026-10-15": {
+      "半導体": {
+        "買い候補": {
+          "correct": 2,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 2,
+          "timing_sum": -31.6179,
+          "selection_sum": 7.94
+        },
+        "売却検討": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 20.4972,
+          "selection_sum": -19.37
+        },
+        "売り候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 20.4946,
+          "selection_sum": -15.58
+        }
+      },
+      "半導体・AI": {
+        "買い候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -11.1254,
+          "selection_sum": 1.36
+        },
+        "売却検討": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 11.1247,
+          "selection_sum": 13.25
+        }
+      }
+    },
+    "2026-10-16": {
+      "半導体": {
+        "買い候補": {
+          "correct": 2,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 2,
+          "timing_sum": -24.1026,
+          "selection_sum": 8.68
+        },
+        "売却検討": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 14.0603,
+          "selection_sum": -10.37
+        },
+        "売り候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 14.0608,
+          "selection_sum": -2.26
+        }
+      },
+      "半導体・AI": {
+        "買い候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -10.0346,
+          "selection_sum": 5.95
+        },
+        "売却検討": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 10.0381,
+          "selection_sum": 12.64
+        }
+      }
+    },
+    "2026-10-17": {
+      "半導体": {
+        "買い候補": {
+          "correct": 2,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 2,
+          "timing_sum": -21.6549,
+          "selection_sum": 9.02
+        },
+        "売却検討": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 14.0323,
+          "selection_sum": -12.46
+        },
+        "売り候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 14.0346,
+          "selection_sum": -4.74
+        }
+      },
+      "半導体・AI": {
+        "売却検討": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 7.6169,
+          "selection_sum": 16.14
+        },
+        "買い候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -7.6193,
+          "selection_sum": 9.9
+        }
+      }
+    },
+    "2026-10-18": {
+      "半導体": {
+        "売り候補": {
+          "correct": 0,
+          "incorrect": 0,
+          "neutral": 1,
+          "n": 1,
+          "timing_sum": 18.813,
+          "selection_sum": 0.67
+        },
+        "買い候補": {
+          "correct": 2,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 2,
+          "timing_sum": -29.3487,
+          "selection_sum": 5.9
+        },
+        "売却検討": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 18.8102,
+          "selection_sum": -16.94
+        }
+      },
+      "半導体・AI": {
+        "買い候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -10.5373,
+          "selection_sum": 9.08
+        },
+        "売却検討": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 10.5411,
+          "selection_sum": 13.37
+        }
+      }
+    },
+    "2026-10-19": {
+      "半導体": {
+        "売り候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 19.373,
+          "selection_sum": -4.69
+        },
+        "買い候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 1,
+          "n": 2,
+          "timing_sum": -28.6232,
+          "selection_sum": 4.67
+        },
+        "売却検討": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 19.3745,
+          "selection_sum": -19.3
+        }
+      },
+      "半導体・AI": {
+        "買い候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -9.2588,
+          "selection_sum": 8.63
+        },
+        "売却検討": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 9.2556,
+          "selection_sum": 13.98
+        }
+      }
+    },
+    "2026-10-20": {
+      "半導体・AI": {
+        "売却検討": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 9.9287,
+          "selection_sum": 15.76
+        }
+      }
+    },
+    "2026-10-21": {
+      "半導体・AI": {
+        "売却検討": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 9.5641,
+          "selection_sum": 16.04
+        }
+      },
+      "半導体": {
+        "売却検討": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 15.9278,
+          "selection_sum": -14.35
+        }
+      }
+    },
+    "2026-10-22": {
+      "半導体・AI": {
+        "売却検討": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 16.0012,
+          "selection_sum": 16.53
+        }
+      }
+    },
+    "2026-10-23": {
+      "半導体": {
+        "売り候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 15.8059,
+          "selection_sum": -5.28
+        },
+        "売却検討": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 15.8114,
+          "selection_sum": -14.19
+        }
+      },
+      "半導体・AI": {
+        "売却検討": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 11.8199,
+          "selection_sum": 19.2
+        }
+      }
+    },
+    "2026-10-24": {
+      "半導体・AI": {
+        "売却検討": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 12.6401,
+          "selection_sum": 18.85
+        }
+      },
+      "半導体": {
+        "売却検討": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 16.6595,
+          "selection_sum": -13.78
+        }
+      }
+    },
+    "2026-10-25": {
+      "半導体・AI": {
+        "売却検討": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 5.9826,
+          "selection_sum": 10.71
+        }
+      },
+      "半導体": {
+        "売却検討": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 16.6595,
+          "selection_sum": -13.78
+        },
+        "売り候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 16.6581,
+          "selection_sum": -3.41
+        }
+      }
+    },
+    "2026-10-26": {
+      "小売": {
+        "買い候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 10.8314,
+          "selection_sum": 3.14
+        }
+      },
+      "半導体・AI": {
+        "売却検討": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 12.5231,
+          "selection_sum": 8.28
+        }
+      },
+      "半導体": {
+        "売り候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 13.5725,
+          "selection_sum": -6.35
+        }
+      }
+    },
+    "2026-10-27": {
+      "半導体": {
+        "買い候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -18.8055,
+          "selection_sum": -1.12
+        }
+      },
+      "半導体・AI": {
+        "売却検討": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 14.3948,
+          "selection_sum": 10.05
+        }
+      },
+      "食品": {
+        "買い候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -0.761,
+          "selection_sum": 16.21
+        }
+      },
+      "建設・資材": {
+        "買い候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 1.2753,
+          "selection_sum": 5.02
+        },
+        "売り候補": {
+          "correct": 0,
+          "incorrect": 2,
+          "neutral": 0,
+          "n": 2,
+          "timing_sum": -2.5454,
+          "selection_sum": -8.87
+        }
+      },
+      "鉄鋼・非鉄": {
+        "売り候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 21.1835,
+          "selection_sum": 5.6
+        }
+      },
+      "機械": {
+        "売り候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 6.9701,
+          "selection_sum": -26.05
+        }
+      },
+      "電力・ガス": {
+        "買い候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 0.1701,
+          "selection_sum": 10.67
+        }
+      },
+      "運輸・物流": {
+        "買い候補": {
+          "correct": 2,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 2,
+          "timing_sum": 16.0297,
+          "selection_sum": 26.49
+        }
+      },
+      "商社・卸売": {
+        "買い候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 0.1934,
+          "selection_sum": 7.6
+        }
+      },
+      "小売": {
+        "買い候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 13.692,
+          "selection_sum": 8.94
+        },
+        "売り候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -13.6904,
+          "selection_sum": 1.99
+        }
+      },
+      "金融（除く銀行）": {
+        "売り候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -4.8042,
+          "selection_sum": 2.28
+        }
+      },
+      "不動産": {
+        "売り候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -7.2677,
+          "selection_sum": -7.78
+        }
+      }
+    },
+    "2026-10-28": {
+      "半導体": {
+        "買い候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -17.7657,
+          "selection_sum": -4.62
+        }
+      }
+    },
+    "2026-10-29": {
+      "半導体": {
+        "買い候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -19.487,
+          "selection_sum": 2.43
+        }
+      },
+      "運輸・物流": {
+        "買い候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 8.1854,
+          "selection_sum": 10.71
+        }
+      },
+      "不動産": {
+        "売り候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -9.0142,
+          "selection_sum": -3.88
+        }
+      },
+      "半導体・AI": {
+        "売却検討": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 15.6103,
+          "selection_sum": 9.36
+        }
+      },
+      "金融（除く銀行）": {
+        "買い候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 6.8105,
+          "selection_sum": -4.87
+        }
+      },
+      "機械": {
+        "売り候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 7.1408,
+          "selection_sum": -5.49
+        }
+      }
+    },
+    "2026-10-30": {
+      "半導体・AI": {
+        "売却検討": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 14.7608,
+          "selection_sum": 9.37
+        }
+      },
+      "半導体": {
+        "売り候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 20.1309,
+          "selection_sum": -14.55
+        }
+      },
+      "電力・ガス": {
+        "買い候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 1.335,
+          "selection_sum": 5.89
+        }
+      },
+      "運輸・物流": {
+        "買い候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 8.4405,
+          "selection_sum": 9.49
+        }
+      }
+    },
+    "2026-10-31": {
+      "半導体": {
+        "売り候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 1,
+          "n": 2,
+          "timing_sum": 26.9736,
+          "selection_sum": -9.46
+        }
+      },
+      "機械": {
+        "売り候補": {
+          "correct": 0,
+          "incorrect": 2,
+          "neutral": 0,
+          "n": 2,
+          "timing_sum": 9.6941,
+          "selection_sum": -23.26
+        }
+      },
+      "電機・精密": {
+        "売り候補": {
+          "correct": 1,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 2,
+          "timing_sum": 9.5236,
+          "selection_sum": -5.04
+        }
+      },
+      "鉄鋼・非鉄": {
+        "売り候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 17.8596,
+          "selection_sum": 1.25
+        }
+      },
+      "運輸・物流": {
+        "買い候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 4.5286,
+          "selection_sum": 11.02
+        }
+      },
+      "商社・卸売": {
+        "売り候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -1.3599,
+          "selection_sum": 4.11
+        }
+      },
+      "半導体・AI": {
+        "売却検討": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 10.3277,
+          "selection_sum": 15.51
+        }
+      },
+      "建設・資材": {
+        "売り候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -2.08,
+          "selection_sum": -2.99
+        }
+      }
+    },
+    "2026-11-01": {
+      "半導体": {
+        "売り候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 14.2784,
+          "selection_sum": -8.76
+        }
+      },
+      "電機・精密": {
+        "売り候補": {
+          "correct": 1,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 2,
+          "timing_sum": -0.915,
+          "selection_sum": -3.02
+        }
+      },
+      "運輸・物流": {
+        "買い候補": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 2.1713,
+          "selection_sum": 10.07
+        }
+      },
+      "半導体・AI": {
+        "売却検討": {
+          "correct": 1,
+          "incorrect": 0,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 8.5897,
+          "selection_sum": 13.76
+        }
+      }
+    },
+    "2026-11-02": {
+      "半導体": {
+        "売り候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 15.2525,
+          "selection_sum": -8.3
+        }
+      },
+      "電機・精密": {
+        "売り候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 3.7158,
+          "selection_sum": -10.47
+        }
+      },
+      "素材・化学": {
+        "売り候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": -4.2683,
+          "selection_sum": -6.73
+        }
+      },
+      "機械": {
+        "売り候補": {
+          "correct": 0,
+          "incorrect": 1,
+          "neutral": 0,
+          "n": 1,
+          "timing_sum": 4.5731,
+          "selection_sum": -19.27
+        }
+      }
+    }
+  },
+  "sector_rescore": {
+    "date": "2026-12-02",
+    "count": 155,
+    "skipped": 0,
+    "note": "直近60日に出して答え合わせ済みの判定を、業種全体の物差しとも比べて採点し直した（scripts/rescore_sector.py）"
   }
 }

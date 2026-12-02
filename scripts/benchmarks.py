@@ -18,3 +18,30 @@ ALL_BENCHMARK_SYMBOLS = tuple(sorted(set(BENCHMARK_BY_MARKET.values()) | {s for 
 
 def benchmark_name(symbol: str | None) -> str:
     return BENCHMARK_NAMES.get(symbol, symbol or "")
+
+
+def sector_benchmark_map(sectors_config: dict | None) -> dict[tuple[str, str], dict]:
+    """分野（テーマ）と市場ごとの、業種全体の物差し {(テーマ, 市場): {symbol, name, news_query}}（2026-12-02〜）。
+
+    指数（TOPIX・S&P500）と比べて外れた判定が、業種全体が逆に動いたせいなのか、業種の中での銘柄選びが
+    外れたのかを分けるのに使う。config/sectors.yaml の業種別ETF（sectors）は同じテーマの銘柄の物差しになり、
+    業種別ETFの無い分野（半導体など）は theme_benchmarks に書いたものを使う。
+    """
+    out: dict[tuple[str, str], dict] = {}
+    config = sectors_config or {}
+    for s in config.get("sectors") or []:
+        theme = s.get("theme") or s.get("name")
+        if theme and s.get("symbol"):
+            out[(theme, s.get("market", "JP"))] = {
+                "symbol": s["symbol"],
+                "name": f"業種別ETF「{s.get('name') or theme}」（{s['symbol']}）",
+                "news_query": s.get("news_query"),
+            }
+    for b in config.get("theme_benchmarks") or []:
+        if b.get("theme") and b.get("symbol"):
+            out[(b["theme"], b.get("market", "JP"))] = {
+                "symbol": b["symbol"],
+                "name": b.get("name") or b["symbol"],
+                "news_query": b.get("news_query"),
+            }
+    return out

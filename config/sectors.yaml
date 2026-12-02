@@ -534,3 +534,22 @@ sectors:
       - { symbol: "KDP", name: "キューリグ・ドクターペッパー" }
       - { symbol: "ADM", name: "アーチャー・ダニエルズ・ミッドランド" }
       - { symbol: "STZ", name: "コンステレーション・ブランズ" }
+
+# 業種別ETFの無い分野の、業種全体の物差し（2026-12-02〜）。
+#
+# 的中率を「業種全体の動き」と「業種の中での銘柄選び」に分けて数えるのと、AIに業種全体の今の状況
+# （高値からどれだけ下げたか・安値からどれだけ戻ったか・業種のニュース）を渡すのに使います。
+# 上の sectors にある業種別ETFは、そのETFと同じテーマ（theme）の銘柄の物差しに自動でなります。
+# 半導体はTOPIX-17業種では「電機・精密」に混ざっていて物差しにならないため、専用の指数を書いています。
+# 2026年11月の半導体株は、業種の中での銘柄選びは当たっていたのに、業種全体の急落で指数に負けました。
+#
+# 各項目の意味:
+#   theme / market: この物差しを使う銘柄のテーマと市場（watchlist.yaml などの theme・market と同じ書き方）
+#   symbol: 物差しにする指数かETF（yfinance の記号）
+#   name: AIへの説明とページに出す名前
+#   news_query: 業種のニュースの検索語
+theme_benchmarks:
+  - { theme: "半導体", market: "JP", symbol: "200A.T", name: "日経半導体株指数（ETF 200A）", news_query: "半導体株" }
+  - { theme: "半導体", market: "US", symbol: "^SOX", name: "フィラデルフィア半導体株指数（SOX）", news_query: "米国 半導体株 SOX" }
+  - { theme: "半導体・AI", market: "JP", symbol: "200A.T", name: "日経半導体株指数（ETF 200A）", news_query: "半導体株" }
+  - { theme: "半導体・AI", market: "US", symbol: "^SOX", name: "フィラデルフィア半導体株指数（SOX）", news_query: "米国 半導体株 SOX" }

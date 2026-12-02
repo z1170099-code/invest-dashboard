@@ -197,6 +197,15 @@ def fetch_benchmarks() -> dict[str, dict | None]:
     return {symbol: _fetch_benchmark_stats(symbol) for symbol in ALL_BENCHMARK_SYMBOLS}
 
 
+def fetch_sector_benchmarks(symbols) -> dict[str, dict | None]:
+    """業種全体の物差し（業種別ETF・半導体株指数など）の価格統計と日々の終値（2026-12-02〜）。
+
+    判定の採点（業種全体の動きと銘柄選びに分ける）と、AIに渡す「業種全体の今の状況」に使う。
+    指数と同じく、判定のときに記録した値と比べられるよう調整しない終値を使う。
+    """
+    return {symbol: _fetch_benchmark_stats(symbol) for symbol in symbols}
+
+
 def _fetch_benchmark_stats(symbol: str) -> dict | None:
     """指数の価格統計に、相場全体の状態を見るための移動平均と、過去の判定と比べるための日々の終値を足す。
 

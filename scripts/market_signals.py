@@ -9,6 +9,8 @@
    どれだけ動いたか。指数（日本株は TOPIX（2026-12-01 までは日経平均）、米国株はS&P500）との差も出す。
    同じ集計で、業種の代表銘柄は指数を上回り、ハイリスク候補・ウォッチリスト・株主優待は
    下回っていたため、どのリストの判定を信用するかの目安にする。
+
+3. 業種全体の今の状況（2026-12-02 追加、sector_situation）: AIへの入力に使う。
 """
 
 import datetime as dt
@@ -145,3 +147,45 @@ def buy_call_performance(
             "beat_index_pct": b["wins"] / b["excess_n"] * 100 if b["excess_n"] else None,
         })
     return rows
+
+
+# 業種全体の今の状況を見る範囲（約3か月の営業日）。
+SITUATION_WINDOW_DAYS = 63
+
+
+def sector_situation(stats: dict | None, index_stats: dict | None) -> dict | None:
+    """業種全体の物差し（業種別ETF・半導体株指数など）の、今の値動きの段階（2026-12-02〜）。
+
+    2026年11月の半導体株は、業種の中での銘柄選びは当たっていたのに、業種全体が高値から約3割下げたため
+    買い候補がまとめて指数に負けた。AIが業種全体の向きを見立てられるよう、直近3か月の高値からの下げ・
+    その後の安値からの戻り・移動平均との位置・指数との差を渡す。日々の終値が足りなければNone。
+    """
+    if not stats or not isinstance(stats.get("latest_close"), (int, float)):
+        return None
+    closes = sorted((stats.get("daily_closes") or {}).items())[-SITUATION_WINDOW_DAYS:]
+    if len(closes) < 20:
+        return None
+    latest = stats["latest_close"]
+    peak_i = max(range(len(closes)), key=lambda i: closes[i][1])
+    after = closes[peak_i:]
+    low_i = min(range(len(after)), key=lambda i: after[i][1])
+    (peak_date, peak), (low_date, low) = closes[peak_i], after[low_i]
+    changes, relative = {}, {}
+    for period in ("1w", "1m", "3m"):
+        value = stats.get(f"change_{period}_pct")
+        base = (index_stats or {}).get(f"change_{period}_pct")
+        changes[period] = value if isinstance(value, (int, float)) else None
+        relative[period] = value - base if isinstance(value, (int, float)) and isinstance(base, (int, float)) else None
+    ma_50, ma_200 = stats.get("ma_50"), stats.get("ma_200")
+    return {
+        "latest_date": stats.get("latest_date"),
+        "peak_date": peak_date,
+        "low_date": low_date,
+        "drawdown_pct": (low / peak - 1) * 100 if peak else None,
+        "rebound_pct": (latest / low - 1) * 100 if low else None,
+        "from_peak_pct": (latest / peak - 1) * 100 if peak else None,
+        "vs_ma50_pct": (latest / ma_50 - 1) * 100 if ma_50 else None,
+        "vs_ma200_pct": (latest / ma_200 - 1) * 100 if ma_200 else None,
+        "changes": changes,
+        "relative": relative,
+    }

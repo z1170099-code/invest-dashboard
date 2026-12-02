@@ -452,6 +452,25 @@ def _build_theme_allocation(portfolio_results: list[dict]) -> tuple[list[dict], 
     return allocation, excluded_count
 
 
+THEME_SPLIT_MIN_SAMPLE = 10
+THEME_SPLIT_MAX_ROWS = 12
+
+
+def _build_theme_split(accuracy_summary: dict | None) -> list[dict]:
+    """的中率の欄の「分野ごとの成績を、業種全体の動きと銘柄選びに分けたもの」の行（2026-12-02〜）。
+
+    分野と判定の種類の組ごとに、業種全体の物差しと比べられた判定が THEME_SPLIT_MIN_SAMPLE 件以上あるものを、
+    件数の多い順に並べる（track_record._sector_rows）。
+    """
+    rows = []
+    for theme_row in (accuracy_summary or {}).get("recent_theme_breakdown") or []:
+        for r in theme_row.get("sector_by_recommendation") or []:
+            if r["sample_size"] >= THEME_SPLIT_MIN_SAMPLE and r.get("avg_excess_pct") is not None:
+                rows.append({**r, "theme": theme_row["theme"]})
+    rows.sort(key=lambda r: -r["sample_size"])
+    return rows[:THEME_SPLIT_MAX_ROWS]
+
+
 def _build_portfolio_total(portfolio_results: list[dict]) -> dict | None:
     """ページの一番上に出す、保有銘柄全体の評価額の目安と含み損益。
 
@@ -747,6 +766,7 @@ def generate_report(
         yutai_budget_display=f"{yutai_budget:,.0f}円" if yutai_budget else None,
         yutai_checked_on=yutai_config.get("checked_on"),
         accuracy=accuracy_summary,
+        theme_split=_build_theme_split(accuracy_summary),
         generated_at=generated_at,
     )
 
