@@ -40,6 +40,7 @@
     --down-soft:      rgba(204,43,43,0.10);
     --warn-text:      #8a5300;
     --warn-soft:      rgba(245,158,11,0.18);
+    --fav:            #c27c00;
     --status-good:     var(--up);
     --status-warning:  #f59e0b;
     --status-critical: var(--down);
@@ -74,6 +75,7 @@
       --down-soft:      rgba(244,113,113,0.16);
       --warn-text:      #f2b544;
       --warn-soft:      rgba(245,158,11,0.18);
+      --fav:            #f2b544;
       --shadow: none;
     }
   }
@@ -101,6 +103,7 @@
     --down-soft:      rgba(244,113,113,0.16);
     --warn-text:      #f2b544;
     --warn-soft:      rgba(245,158,11,0.18);
+    --fav:            #f2b544;
     --shadow: none;
   }
 
@@ -525,10 +528,71 @@
   }
   .price-grid .label { display: block; color: var(--text-muted); font-size: 0.68rem; font-weight: 600; margin: 0; }
 
-  .card.status-good     { --status-color: var(--status-good);     --chip-bg: var(--up-soft);   --chip-fg: var(--up-text); }
-  .card.status-warning  { --status-color: var(--status-warning);  --chip-bg: var(--surface-3); --chip-fg: var(--text-secondary); }
-  .card.status-critical { --status-color: var(--status-critical); --chip-bg: var(--down-soft); --chip-fg: var(--down-text); }
-  .card.status-muted    { --status-color: var(--text-muted);      --chip-bg: var(--surface-3); --chip-fg: var(--text-muted); }
+  .card.status-good,     .fav-item.status-good     { --status-color: var(--status-good);     --chip-bg: var(--up-soft);   --chip-fg: var(--up-text); }
+  .card.status-warning,  .fav-item.status-warning  { --status-color: var(--status-warning);  --chip-bg: var(--surface-3); --chip-fg: var(--text-secondary); }
+  .card.status-critical, .fav-item.status-critical { --status-color: var(--status-critical); --chip-bg: var(--down-soft); --chip-fg: var(--down-text); }
+  .card.status-muted,    .fav-item.status-muted    { --status-color: var(--text-muted);      --chip-bg: var(--surface-3); --chip-fg: var(--text-muted); }
+
+  /* ── お気に入り（☆を押した銘柄。この端末のブラウザに保存し、サマリーの下にまとめる） ── */
+  .fav-btn {
+    position: absolute;
+    top: 4px;
+    right: 2px;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fav-btn svg { width: 19px; height: 19px; }
+  .fav-btn path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+  .fav-btn[aria-pressed="true"] { color: var(--fav); }
+  .fav-btn[aria-pressed="true"] path { fill: currentColor; }
+  .fav-btn:hover { background: var(--surface-3); }
+  .fav-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  /* 右上の☆と重ならないよう、開閉の矢印は少し下に置く */
+  .card-summary .cs-toggle { top: max(50%, 52px); }
+  .fav-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .fav-item { display: flex; align-items: center; }
+  .fav-item + .fav-item { border-top: 1px solid var(--gridline); }
+  .fav-item > .fav-btn { position: static; flex: none; margin-left: 6px; }
+  .fav-link {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px 10px 4px;
+    color: var(--text-primary);
+    text-decoration: none;
+  }
+  a.fav-link:hover { background: var(--surface-2); }
+  .fav-link:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .fav-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .fav-name { font-weight: 700; font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fav-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 0.72rem; color: var(--text-muted); }
+  .fav-sub .status-chip { font-size: 0.7rem; padding: 1px 7px; }
+  .fav-where span { white-space: nowrap; }
+  .fav-where span:not(:last-child)::after { content: "・"; }
+  .fav-item.is-missing .fav-name { color: var(--text-muted); }
+  .fav-note { font-size: 0.75rem; color: var(--text-muted); margin: 6px 2px 0; }
+  @media (max-width: 360px) { .fav-link .spark { display: none; } }
+  .summary-list li.is-fav .summary-name::after { content: " ★"; color: var(--fav); }
 
   .status-chip {
     display: inline-flex;
@@ -1163,6 +1227,7 @@
   </div>
   <nav class="section-nav" id="section-nav" aria-label="セクションへ移動">
     <a href="#summary">サマリー</a>
+    <a href="#favorites">お気に入り</a>
     <a href="#holdings">保有銘柄{% if holding_sell_count %} <span class="nav-badge">売却検討{{ holding_sell_count }}</span>{% endif %}</a>
     <a href="#tsumitate">つみたて枠</a>
     <a href="#sectors">業種別</a>
@@ -1332,7 +1397,7 @@
   {% endmacro %}
 
   {% macro ticker_card(t, rank, id_prefix="ticker-") %}
-    <details class="card status-{{ t.status_key }}" id="{{ id_prefix }}{{ t.symbol }}">
+    <details class="card status-{{ t.status_key }}" id="{{ id_prefix }}{{ t.symbol }}" data-symbol="{{ t.symbol }}" data-price="{{ t.latest_close_display }}"{% if t.price_available %} data-chg="{{ t.change_1d }}"{% endif %}>
       <summary class="card-summary">
         <div class="cs-row">
           <span class="avatar rank-badge{% if rank is number and rank <= 3 %} top{% endif %}" aria-label="{{ rank }}位">{{ rank }}</span>
@@ -1466,7 +1531,7 @@
   {% endmacro %}
 
   {% macro holding_card(h) %}
-    <details class="card status-{{ h.status_key }}" id="holding-{{ h.symbol }}-{{ h.purchase_date }}">
+    <details class="card status-{{ h.status_key }}" id="holding-{{ h.symbol }}-{{ h.purchase_date }}" data-symbol="{{ h.symbol }}" data-price="{{ h.latest_close_display }}" data-chg="{{ h.change_1d }}">
       <summary class="card-summary">
         <div class="cs-row">
           <span class="avatar" aria-hidden="true">{{ h.name[:1] }}</span>
@@ -1526,7 +1591,7 @@
 
   {% macro summary_items(items, side) %}
     {% for t in items %}
-    <li>
+    <li data-symbol="{{ t.symbol }}">
       <a class="summary-link" href="#{{ t.anchor_id }}">
         <span class="summary-rank">{{ loop.index }}</span>
         <span class="summary-main"><span class="summary-name">{{ t.name }}</span><span class="summary-group">{{ t.group }}</span></span>
@@ -1606,6 +1671,13 @@
     </div>
     {% endfor %}
     <p class="summary-note">ウォッチリスト・注目テーマ銘柄・株主優待銘柄・業種の代表銘柄の中から（暗号資産は除く）、スコアが±{{ summary_min_abs_score }}以上のものを、期間ごとに買い候補は上位{{ summary_max_buy_items }}件、売り候補は上位{{ summary_max_sell_items }}件まで載せています（業種別ETFと保有銘柄は除く）。同じ業種から載せるのは{{ summary_max_per_theme }}件までです（1つの業種に偏ると、相場の流れが変わったときにそろって外れるため）。そのほかの銘柄は各セクションで見られます。銘柄名を押すと、その銘柄のカードが開きます。</p>
+  </section>
+
+  <section id="favorites">
+    <h2>お気に入り <span class="h2-count" id="fav-count"></span></h2>
+    <ul class="fav-list" id="fav-list" hidden></ul>
+    <p class="empty-note" id="fav-empty">まだありません。銘柄のカードの右上にある☆を押すと、ここに集まります。</p>
+    <p class="fav-note">お気に入りはこの端末のブラウザに保存されます。スマホとパソコン、ホーム画面のアプリとブラウザでは別々です。銘柄名を押すと、その銘柄のカードが開きます。</p>
   </section>
 
   <section id="holdings">
@@ -2138,7 +2210,7 @@
   <a href="#top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg>ホーム</a>
   <a href="#summary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>サマリー</a>
   <a href="#holdings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M16 13h2"/><path d="M7 6V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1"/></svg>保有{% if attn.n %}<span class="tab-badge">{{ attn.n }}</span>{% endif %}</a>
-  <a href="#sectors"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>業種別</a>
+  <a href="#favorites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1.03 6L12 17.02l-5.38 2.83 1.03-6L3.3 9.6l6-.9z"/></svg>お気に入り</a>
   <a href="#accuracy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>的中率</a>
 </nav>
 <button type="button" class="back-to-top" id="back-to-top" aria-label="ページの一番上へ戻る" title="一番上へ">▲</button>
@@ -2352,6 +2424,191 @@
         card.setAttribute("data-as-of", q.as_of);
       })
       .catch(function () {});
+  })();
+  (function () {
+    // お気に入り。カードの☆を押した銘柄を、この端末のブラウザ（localStorage）に保存して「お気に入り」欄にまとめる。
+    // ページは毎朝作り直すので、保存するのは銘柄コードと名前だけにして、値段や判定はその日のカードから読む。
+    var KEY = "invest-dashboard-favorites";
+    var list = document.getElementById("fav-list");
+    if (!list) return;
+    var empty = document.getElementById("fav-empty");
+    var count = document.getElementById("fav-count");
+    var SECTION_LABELS = {
+      holdings: "保有", tsumitate: "つみたて枠", sectors: "業種別", yutai: "株主優待",
+      watchlist: "ウォッチリスト", candidates: "注目テーマ", crypto: "暗号資産"
+    };
+    var STAR = "M12 3.2l2.7 5.5 6 .9-4.35 4.25 1.03 6L12 17.02l-5.38 2.83 1.03-6L3.3 9.6l6-.9z";
+    var SVGNS = "http://www.w3.org/2000/svg";
+
+    function load() {
+      try {
+        var v = JSON.parse(localStorage.getItem(KEY) || "[]");
+        return Array.isArray(v) ? v.filter(function (f) { return f && typeof f.s === "string"; }) : [];
+      } catch (e) { return []; }
+    }
+    function save() {
+      try { localStorage.setItem(KEY, JSON.stringify(favs)); } catch (e) {}
+    }
+    function indexOf(symbol) {
+      for (var i = 0; i < favs.length; i++) if (favs[i].s === symbol) return i;
+      return -1;
+    }
+    function cardName(card) {
+      var el = card.querySelector(":scope > .card-summary .name");
+      return el ? el.textContent.trim() : card.getAttribute("data-symbol");
+    }
+
+    // 同じ銘柄が保有・業種別・ウォッチリストなど何か所かに出るので、銘柄コードごとにカードをまとめる（ページの上から順）
+    var cardsBySymbol = {};
+    document.querySelectorAll("details.card[data-symbol]").forEach(function (card) {
+      var s = card.getAttribute("data-symbol");
+      (cardsBySymbol[s] = cardsBySymbol[s] || []).push(card);
+    });
+
+    var favs = load();
+    favs.forEach(function (f) {
+      var cards = cardsBySymbol[f.s];
+      if (cards) f.n = cardName(cards[0]);
+    });
+
+    function starButton(symbol, name) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "fav-btn";
+      b.setAttribute("data-fav", symbol);
+      b.setAttribute("data-name", name);
+      var svg = document.createElementNS(SVGNS, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      var path = document.createElementNS(SVGNS, "path");
+      path.setAttribute("d", STAR);
+      svg.appendChild(path);
+      b.appendChild(svg);
+      paint(b);
+      return b;
+    }
+    function paint(b) {
+      var on = indexOf(b.getAttribute("data-fav")) >= 0;
+      var name = b.getAttribute("data-name");
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.setAttribute("aria-label", name + (on ? "をお気に入りから外す" : "をお気に入りに入れる"));
+      b.title = on ? "お気に入りから外す" : "お気に入りに入れる";
+    }
+    function places(cards) {
+      var out = [];
+      cards.forEach(function (c) {
+        var sec = c.closest("section[id]");
+        var label = sec && SECTION_LABELS[sec.id];
+        if (label && out.indexOf(label) < 0) out.push(label);
+      });
+      return out;
+    }
+    function quote(card) {
+      var q = document.createElement("span");
+      q.className = "cs-quote";
+      var price = document.createElement("span");
+      price.className = "cs-price";
+      price.textContent = card.getAttribute("data-price") || "—";
+      q.appendChild(price);
+      var chg = card.getAttribute("data-chg") || "";
+      if (chg.length > 2) {
+        var pill = document.createElement("span");
+        var head = chg.charAt(0);
+        pill.className = "chg-pill " + (head === "▲" ? "up" : head === "▼" ? "down" : "flat");
+        pill.textContent = chg.slice(2);
+        q.appendChild(pill);
+      }
+      return q;
+    }
+    function row(f) {
+      var cards = cardsBySymbol[f.s] || [];
+      var card = cards[0];
+      var li = document.createElement("li");
+      li.className = "fav-item";
+      li.appendChild(starButton(f.s, f.n || f.s));
+      var link;
+      if (card) {
+        var status = /status-(\w+)/.exec(card.className);
+        if (status) li.classList.add("status-" + status[1]);
+        link = document.createElement("a");
+        link.href = "#" + card.id;
+      } else {
+        link = document.createElement("div");
+        li.classList.add("is-missing");
+      }
+      link.className = "fav-link";
+      var main = document.createElement("span");
+      main.className = "fav-main";
+      var name = document.createElement("span");
+      name.className = "fav-name";
+      name.textContent = f.n || f.s;
+      var sub = document.createElement("span");
+      sub.className = "fav-sub";
+      if (card) {
+        var chip = card.querySelector(":scope > .card-summary .status-chip");
+        if (chip) sub.appendChild(chip.cloneNode(true));
+        // 「NVDA・保有・ウォッチリスト」。折り返すときは言葉の途中で切らない
+        var where = document.createElement("span");
+        where.className = "fav-where";
+        [f.s].concat(places(cards)).forEach(function (text) {
+          var part = document.createElement("span");
+          part.textContent = text;
+          where.appendChild(part);
+        });
+        sub.appendChild(where);
+      } else {
+        sub.textContent = f.s + "・今日のページにはありません";
+      }
+      main.appendChild(name);
+      main.appendChild(sub);
+      link.appendChild(main);
+      if (card) {
+        var spark = card.querySelector(":scope > .card-summary .spark");
+        if (spark) link.appendChild(spark.cloneNode(true));
+        link.appendChild(quote(card));
+      }
+      li.appendChild(link);
+      return li;
+    }
+    function refresh() {
+      document.querySelectorAll(".card-summary > .fav-btn").forEach(paint);
+      document.querySelectorAll(".summary-list li[data-symbol]").forEach(function (li) {
+        li.classList.toggle("is-fav", indexOf(li.getAttribute("data-symbol")) >= 0);
+      });
+      list.textContent = "";
+      favs.forEach(function (f) { list.appendChild(row(f)); });
+      list.hidden = favs.length === 0;
+      empty.hidden = favs.length > 0;
+      count.textContent = favs.length + "件";
+    }
+
+    Object.keys(cardsBySymbol).forEach(function (s) {
+      cardsBySymbol[s].forEach(function (card) {
+        var summary = card.querySelector(":scope > .card-summary");
+        if (summary) summary.appendChild(starButton(s, cardName(card)));
+      });
+    });
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest(".fav-btn");
+      if (!b) return;
+      e.preventDefault();  // ☆を押してもカードは開閉しない
+      var symbol = b.getAttribute("data-fav");
+      var i = indexOf(symbol);
+      var inList = list.contains(b);
+      if (i >= 0) favs.splice(i, 1);
+      else favs.push({ s: symbol, n: b.getAttribute("data-name") });
+      save();
+      refresh();
+      // お気に入り欄の☆で外したときは、同じ位置に来た次の行の☆へ移る（キーボード操作で見失わないように）
+      if (inList && list.children.length) {
+        list.children[Math.min(i, list.children.length - 1)].querySelector(".fav-btn").focus();
+      }
+    });
+    // 別のタブで変えたときも合わせる
+    window.addEventListener("storage", function (e) {
+      if (e.key === KEY) { favs = load(); refresh(); }
+    });
+    refresh();
   })();
 </script>
 </body>
