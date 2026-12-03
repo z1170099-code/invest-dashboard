@@ -6,12 +6,21 @@ name: Nikkei Quote After Close
 # ページは開いたときに market.json を読み、朝に埋め込んだ値より新しければ差し替える。
 on:
   schedule:
-    # UTC 06:45 = JST 15:45（平日）。取引は15:30に終わる。GitHub の混雑で遅れても、夕方には入る。
+    # UTC 06:45 = JST 15:45（平日）。取引は15:30に終わる。
     - cron: "45 6 * * 1-5"
+    # GitHub の予約実行は混雑すると飛ばされることがある（2026-12-03 は15:45の便が動かなかった）ので、
+    # 17:20 と 20:10 にも動かす。その日の終値がもう入っていれば、何も書かずに終わる。
+    - cron: "20 8 * * 1-5"
+    - cron: "10 11 * * 1-5"
   workflow_dispatch: {}
 
 permissions:
   contents: write
+
+# 予備の便が重なっても、1つずつ順に動かす
+concurrency:
+  group: market-quote
+  cancel-in-progress: false
 
 jobs:
   quote:

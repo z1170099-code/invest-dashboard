@@ -91,3 +91,37 @@ def write_market_json(path: Path, quote: dict | None) -> None:
         return
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"nikkei": quote}, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def read_market_json(path: Path) -> dict | None:
+    """前に書いた docs/market.json の日経平均。無い・読めないときは None。"""
+    try:
+        quote = json.loads(path.read_text(encoding="utf-8")).get("nikkei")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return quote if isinstance(quote, dict) else None
+
+
+def fill_missing_closes(daily_closes: dict[str, float] | None, previous: dict | None) -> tuple[dict | None, list[str]]:
+    """取得した終値に抜けている日を、前に書いた market.json の終値で埋める。埋めた日付も返す。
+
+    2026-12-03 朝の取得では、Yahoo の日経平均から前の営業日（12/2）の終値が抜けていて、前日比が
+    12/1 との差（+483円、正しくは+206円）になった。昼すぎには 12/2 も返ってきたので、取引が始まった
+    直後だけ抜けることがあるらしい。前の夕方に書いた market.json にはその日の終値が入っているので、
+    取得した最後の日より前で抜けている日だけ、そこから補う。前の値が取引中の値なら、最後の1日は使わない。
+    """
+    if not daily_closes or not previous:
+        return daily_closes, []
+    closes = previous.get("closes") or []
+    if previous.get("status") == "intraday":
+        closes = closes[:-1]
+    first, latest = min(daily_closes), max(daily_closes)
+    merged, filled = dict(daily_closes), []
+    for item in closes:
+        if not (isinstance(item, (list, tuple)) and len(item) == 2):
+            continue
+        date, value = item
+        if isinstance(date, str) and isinstance(value, (int, float)) and first < date < latest and date not in merged:
+            merged[date] = float(value)
+            filled.append(date)
+    return merged, sorted(filled)

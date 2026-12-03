@@ -22,7 +22,7 @@ from fetch_prices import (
 )
 from generate_report import generate_report
 from buy_guard import apply_buy_guard
-from market_quote import NIKKEI, nikkei_quote, quote_view, write_market_json
+from market_quote import NIKKEI, fill_missing_closes, nikkei_quote, quote_view, read_market_json, write_market_json
 from market_signals import buy_call_performance, market_regime, sector_situation
 from history import apply_group_results, fill_failed_from_history, load_history, save_history
 from notify import find_newly_flagged_sell, find_newly_strong_buy, send_notification_email
@@ -217,7 +217,13 @@ def main() -> None:
     logger.info("ベンチマーク指数（S&P500・TOPIX・日経平均）を取得中...")
     benchmarks = fetch_benchmarks()
     # ホームに出す日経平均株価。朝の更新では取引中の値になるので、取り込んだ時刻も残す（2026-12-03〜）。
-    nikkei = nikkei_quote((benchmarks.get(NIKKEI) or {}).get("daily_closes"), dt.datetime.now(tz=ZoneInfo("Asia/Tokyo")))
+    # 取引が始まった直後は前の営業日の終値が抜けることがあるので、前の夕方に書いた market.json で補う。
+    nikkei_closes, filled = fill_missing_closes(
+        (benchmarks.get(NIKKEI) or {}).get("daily_closes"), read_market_json(_OUTPUT_PATH.parent / "market.json")
+    )
+    if filled:
+        logger.warning("日経平均の終値が抜けていた日を、前に書いた market.json で補いました: %s", ", ".join(filled))
+    nikkei = nikkei_quote(nikkei_closes, dt.datetime.now(tz=ZoneInfo("Asia/Tokyo")))
 
     # 業種全体の物差し（業種別ETF・半導体株指数など）。判定の採点を「業種全体の動き」と「業種の中での銘柄選び」に
     # 分けるのと、AIに業種全体の今の状況を渡すのに使う（2026-12-02〜）。

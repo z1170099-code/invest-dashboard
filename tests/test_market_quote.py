@@ -100,3 +100,44 @@ def test_record_predictions_keeps_the_sector_price_at_judgment_time(monkeypatch)
     monkeypatch.setattr(tr, "_today", lambda: dt.date(2026, 12, 2))
     tr.check_interim(record, {"AAA": 90.0, "1306.T": 400.0}, _sectors(latest=76.0))
     assert a["interim"]["sector_pct"] == -20.0 and a["interim"]["vs_sector_pct"] == 10.0
+
+
+def test_fill_missing_closes_from_the_previous_market_json(tmp_path):
+    # 2026-12-03 朝: Yahoo の終値から 12/2 が抜け、前日比が 12/1 との差になった
+    morning = {d: v for d, v in CLOSES.items() if d != "2026-12-02"}
+    morning["2026-12-03"] = 60839.11
+    evening = mq.nikkei_quote(CLOSES, _jst(2026, 12, 2, 20, 11))  # 前の夕方に書いた market.json
+    path = tmp_path / "market.json"
+    mq.write_market_json(path, evening)
+
+    closes, filled = mq.fill_missing_closes(morning, mq.read_market_json(path))
+    assert filled == ["2026-12-02"] and closes["2026-12-02"] == 60632.7
+    assert "2026-12-02" not in morning  # 元の辞書は変えない
+    quote = mq.nikkei_quote(closes, _jst(2026, 12, 3, 9, 31))
+    assert quote["prev_close"] == 60632.7 and quote["change"] == 206.41
+
+    # 前の値が取引中なら、その最後の1日（途中の値）は終値として使わない
+    intraday = mq.nikkei_quote(CLOSES, _jst(2026, 12, 2, 9, 41))
+    assert mq.fill_missing_closes(morning, intraday) == (morning, [])
+    # 抜けが無ければそのまま。前の market.json が無い・壊れているときも
+    assert mq.fill_missing_closes(CLOSES, evening) == (CLOSES, [])
+    assert mq.fill_missing_closes(morning, None) == (morning, [])
+    assert mq.read_market_json(tmp_path / "none.json") is None
+    (tmp_path / "broken.json").write_text("{", encoding="utf-8")
+    assert mq.read_market_json(tmp_path / "broken.json") is None
+
+
+def test_update_market_quote_skips_when_the_close_is_already_written(tmp_path, monkeypatch):
+    import update_market_quote as umq
+
+    path = tmp_path / "market.json"
+    monkeypatch.setattr(umq, "OUTPUT", path)
+    monkeypatch.setattr(umq, "fetch_index_stats", lambda symbol: {"daily_closes": dict(CLOSES)})
+    assert umq.main() == 0
+    first = path.read_text(encoding="utf-8")
+    assert json.loads(first)["nikkei"]["date"] == "2026-12-02"
+    # 予備の時刻にもう一度動いても、同じ終値なら書き直さない（as_of も変わらない）
+    assert umq.main() == 0 and path.read_text(encoding="utf-8") == first
+    # 取れなかったときは失敗として終わり、前の値を残す
+    monkeypatch.setattr(umq, "fetch_index_stats", lambda symbol: None)
+    assert umq.main() == 1 and path.read_text(encoding="utf-8") == first
