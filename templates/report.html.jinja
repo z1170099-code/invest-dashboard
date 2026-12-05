@@ -592,6 +592,28 @@
   .fav-item.is-missing .fav-name { color: var(--text-muted); }
   .fav-note { font-size: 0.75rem; color: var(--text-muted); margin: 6px 2px 0; }
   @media (max-width: 360px) { .fav-link .spark { display: none; } }
+  /* 今後の予定（優待の権利付き最終日・売却期限） */
+  .upcoming { margin: 0 0 18px; }
+  .upcoming-title { font-size: 1rem; margin: 0 2px 8px; }
+  .upcoming-list {
+    list-style: none; margin: 0; padding: 0;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  .upcoming-item { display: flex; gap: 12px; padding: 10px 14px; align-items: flex-start; }
+  .upcoming-item + .upcoming-item { border-top: 1px solid var(--gridline); }
+  .upcoming-date {
+    flex: none; width: 5.4em; white-space: nowrap; display: flex; flex-direction: column; gap: 2px;
+    font-weight: 700; font-size: 0.85rem; font-variant-numeric: tabular-nums;
+  }
+  .upcoming-left { font-weight: 400; font-size: 0.72rem; color: var(--text-muted); }
+  .upcoming-item.soon .upcoming-left { color: var(--accent); font-weight: 700; }
+  .upcoming-main { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; }
+  .upcoming-name { font-weight: 700; font-size: 0.9rem; color: var(--text-primary); }
+  a.upcoming-name { text-decoration: none; }
+  a.upcoming-name:hover { text-decoration: underline; }
+  .upcoming-note { flex-basis: 100%; font-size: 0.75rem; color: var(--text-muted); }
+  .upcoming-kind { font-size: 0.7rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--surface-3); color: var(--text-secondary); }
   /* 銘柄検索。結果の行はお気に入りと同じ見た目 */
   .stock-search { margin: 0 0 18px; }
   .search-field {
@@ -1632,6 +1654,25 @@
     <p class="search-status" id="search-status" aria-live="polite"></p>
     <ul class="fav-list" id="search-list" hidden></ul>
   </div>
+
+  {% if upcoming_events %}
+  <div class="upcoming" id="upcoming">
+    <h3 class="upcoming-title">今後の予定 <span class="h2-count">{{ upcoming_window_days }}日以内</span></h3>
+    <ul class="upcoming-list">
+      {% for e in upcoming_events %}
+      <li class="upcoming-item{% if e.soon %} soon{% endif %}">
+        <time class="upcoming-date" datetime="{{ e.date }}"><span>{{ e.date_display }}</span><span class="upcoming-left">{{ e.days_left_display }}</span></time>
+        <div class="upcoming-main">
+          <span class="upcoming-kind kind-{{ 'yutai' if e.kind == '優待' else 'sell' }}">{{ e.kind }}</span>
+          {% if e.anchor %}<a href="#{{ e.anchor }}" class="upcoming-name">{{ e.title }}</a>{% else %}<span class="upcoming-name">{{ e.title }}</span>{% endif %}
+          <span class="upcoming-note">{{ e.note }}</span>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="fav-note">権利付き最終日は、土日・年末年始などを除いて数えた目安です。正確な日付は証券会社の画面で確認してください。</p>
+  </div>
+  {% endif %}
 
   <p class="cards-hint">各銘柄のカードは押すと開き、チャート・判定の理由・ニュースが表示されます。</p>
 

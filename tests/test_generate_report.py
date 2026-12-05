@@ -705,3 +705,30 @@ def test_generate_report_has_stock_search_box(tmp_path):
     # 検索欄はJSが動くときだけ出す（hidden で始め、カードがあればJSが表示する）
     assert 'id="stock-search"' in html and 'id="search-input"' in html
     assert 'data-symbol="7203.T"' in html
+
+
+def test_record_dates_skip_weekends_and_year_end():
+    # 2026年12月は12/31が休場なので権利確定日は12/30、権利付き最終日はその2営業日前の12/28
+    assert gr._record_dates(2026, 12) == (dt.date(2026, 12, 30), dt.date(2026, 12, 28))
+    # 2026年8月末は月曜。権利付き最終日は木曜の8/27
+    assert gr._record_dates(2026, 8) == (dt.date(2026, 8, 31), dt.date(2026, 8, 27))
+    # 2026年4月は4/29（昭和の日）が休場なので、4/30の2営業日前は4/27
+    assert gr._record_dates(2026, 4) == (dt.date(2026, 4, 30), dt.date(2026, 4, 27))
+
+
+def test_build_upcoming_events_lists_yutai_last_days_and_sell_deadlines():
+    today = dt.date(2026, 12, 5)
+    yutai = [
+        {"symbol": "4344.T", "name": "ソースネクスト", "yutai": {"months": [12]}},
+        {"symbol": "8783.T", "name": "abc", "yutai": {"months": [8]}},  # 60日より先なので出さない
+    ]
+    holdings = [
+        {"symbol": "A", "name": "待ち", "sell_once_state": {"status": "waiting", "deadline": "2026-12-30"}},
+        {"symbol": "B", "name": "合図済み", "sell_once_state": {"status": "signaled", "deadline": "2026-12-30"}},
+    ]
+    events = gr._build_upcoming_events(yutai, holdings, today)
+    assert [(e["date"], e["kind"], e["symbol"]) for e in events] == [
+        ("2026-12-28", "優待", "4344.T"),
+        ("2026-12-30", "売却期限", "A"),
+    ]
+    assert events[0]["date_display"] == "12/28(月)" and events[0]["days_left_display"] == "あと23日"
