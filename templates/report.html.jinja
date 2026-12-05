@@ -212,7 +212,7 @@
     text-align: center;
     vertical-align: 1px;
   }
-  section[id], .card[id], .summary-horizon[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
+  section[id], .card[id], .summary-horizon[id], .term[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 
   .wrap {
     max-width: var(--maxw);
@@ -571,6 +571,7 @@
   .fav-item { display: flex; align-items: center; }
   .fav-item + .fav-item { border-top: 1px solid var(--gridline); }
   .fav-item > .fav-btn { position: static; flex: none; margin-left: 6px; }
+  .fav-item.term-hit .fav-link { padding-left: 14px; }
   .fav-link {
     flex: 1;
     min-width: 0;
@@ -634,6 +635,13 @@
   }
   .guide-steps > li > strong { font-size: 0.95rem; }
   .guide-steps p { margin: 4px 0 0; font-size: 0.84rem; color: var(--text-secondary); line-height: 1.65; }
+  .glossary { margin-top: 12px; background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); }
+  .glossary > summary { cursor: pointer; padding: 12px 14px; font-weight: 700; }
+  .glossary dl { margin: 0; padding: 0 14px 6px; }
+  .glossary .term { padding: 10px 0; border-top: 1px solid var(--gridline); }
+  .glossary .term:target { background: color-mix(in srgb, var(--accent) 10%, transparent); margin: 0 -14px; padding: 10px 14px; }
+  .glossary dt { font-weight: 700; font-size: 0.9rem; }
+  .glossary dd { margin: 4px 0 0; font-size: 0.84rem; color: var(--text-secondary); line-height: 1.65; }
   /* 銘柄検索。結果の行はお気に入りと同じ見た目 */
   .stock-search { margin: 0 0 18px; }
   .search-field {
@@ -1670,7 +1678,7 @@
   <div class="stock-search" id="stock-search" role="search" hidden>
     <label class="search-field">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-      <input type="search" id="search-input" placeholder="銘柄名・コード・テーマで探す" aria-label="銘柄名・コード・テーマで探す" autocomplete="off" enterkeyhint="search">
+      <input type="search" id="search-input" placeholder="銘柄名・コード・テーマ・用語で探す" aria-label="銘柄名・コード・テーマ・用語で探す" autocomplete="off" enterkeyhint="search">
     </label>
     <p class="search-status" id="search-status" aria-live="polite"></p>
     <ul class="fav-list" id="search-list" hidden></ul>
@@ -1772,11 +1780,11 @@
     <ol class="guide-steps">
       <li>
         <strong>土台は「つみたて」で</strong>
-        <p>まずNISAのつみたて投資枠で、全世界株やS&amp;P500などの指数に連動する投資信託を、毎月同じ金額ずつ買うのが基本です。値段が高い月は少なく、安い月は多く買えるので、買う時期に悩まずにすみます（ドル・コスト平均法）。<a href="#tsumitate">指数の比較</a>も参考にしてください。</p>
+        <p>まずNISAのつみたて投資枠で、全世界株やS&amp;P500などの指数に連動する投資信託を、毎月同じ金額ずつ買うのが基本です。値段が高い月は少なく、安い月は多く買えるので、買う時期に悩まずにすみます（<a href="#term-dca">ドル・コスト平均法</a>）。<a href="#tsumitate">指数の比較</a>も参考にしてください。</p>
       </li>
       <li>
         <strong>個別株は余裕資金で、少しずつ・いろいろに</strong>
-        <p>個別株は、生活費や近いうちに使うお金とは分けた余裕資金で買います。1つの銘柄やテーマに大きく偏らないようにし、保有銘柄の「テーマ別配分」で偏りを確かめましょう。1株から買える単元未満株（楽天証券のかぶミニ、PayPay証券など）は少額で分散しやすい一方、株主優待はほぼ対象外です。</p>
+        <p>個別株は、生活費や近いうちに使うお金とは分けた余裕資金で買います。1つの銘柄やテーマに大きく偏らないようにし、保有銘柄の「テーマ別配分」で偏りを確かめましょう。1株から買える<a href="#term-tangen">単元未満株</a>（楽天証券のかぶミニ、PayPay証券など）は少額で分散しやすい一方、株主優待はほぼ対象外です。</p>
       </li>
       <li>
         <strong>一度に買わず、2〜3回に分ける</strong>
@@ -1784,7 +1792,7 @@
       </li>
       <li>
         <strong>注文は「指値」で値段を決めて</strong>
-        <p>「成行」は値段を指定しないので、朝の取引開始直後などに思ったより高く買えてしまうことがあります。「この値段までなら買う」と決めて指値で注文すると安心です。単元未満株は、約定する時刻や値段の決まり方が証券会社ごとに違うので、注文画面で確かめてください。</p>
+        <p>「<a href="#term-nariyuki">成行</a>」は値段を指定しないので、朝の取引開始直後などに思ったより高く買えてしまうことがあります。「この値段までなら買う」と決めて<a href="#term-sashine">指値</a>で注文すると安心です。単元未満株は、約定する時刻や値段の決まり方が証券会社ごとに違うので、注文画面で確かめてください。</p>
       </li>
       <li>
         <strong>買う前に「売る基準」を決めておく</strong>
@@ -1796,13 +1804,31 @@
       </li>
       <li>
         <strong>優待株は、権利付き最終日の直前を避ける</strong>
-        <p>優待は原則100株以上が対象で、権利付き最終日までに買う必要があります。直前は優待目当ての買いで上がりやすく、翌日（権利落ち日）に下がりやすい傾向があります。<a href="#upcoming">今後の予定</a>で日付を確かめ、早めに買うか、権利落ちで下がった後に次の回を狙う方法があります。</p>
+        <p>優待は原則100株以上が対象で、<a href="#term-kenri">権利付き最終日</a>までに買う必要があります。直前は優待目当ての買いで上がりやすく、翌日（権利落ち日）に下がりやすい傾向があります。<a href="#upcoming">今後の予定</a>で日付を確かめ、早めに買うか、権利落ちで下がった後に次の回を狙う方法があります。</p>
       </li>
       <li>
         <strong>AIの判定は「参考の1つ」</strong>
         <p>AIの買い候補が指数より上がった割合は、これまでおおむね5割前後です（<a href="#accuracy">的中率</a>）。1回の判定に大きな金額をかけず、ニュースや会社の決算も自分で確かめてから決めてください。</p>
       </li>
     </ol>
+    <details class="glossary" id="glossary">
+      <summary>用語集（13語）</summary>
+      <dl>
+        <div class="term" id="term-sashine"><dt>指値（さしね）</dt><dd>「この値段で買う（売る）」と値段を決めて出す注文。買いなら決めた値段以下、売りなら決めた値段以上にならないと成立しない。高く買いすぎるのを防げるが、買いそびれることもある。</dd></div>
+        <div class="term" id="term-nariyuki"><dt>成行（なりゆき）</dt><dd>値段を決めずに出す注文。ほぼ確実にすぐ成立するが、取引開始直後や値動きが激しいときは、思ったより高く買ったり安く売ったりすることがある。</dd></div>
+        <div class="term" id="term-tangen"><dt>単元株・単元未満株</dt><dd>日本株は100株を1単位（単元）として売買するのが基本。1株から買えるのが単元未満株（楽天証券のかぶミニ、PayPay証券など）で、少額で買えるが、株主優待はほぼ対象外で、注文の時刻や値段の決まり方に制限がある。</dd></div>
+        <div class="term" id="term-kenri"><dt>権利付き最終日・権利落ち日</dt><dd>株主優待や配当をもらうには、権利確定日（多くは月末の最終営業日）に株主名簿に載る必要がある。そのために買っておく最後の日が権利付き最終日（権利確定日の2営業日前）。その翌日が権利落ち日で、優待目当ての売りで下がりやすい。</dd></div>
+        <div class="term" id="term-songiri"><dt>損切り</dt><dd>買った値段より下がった株を、損が大きくなる前に売ること。このアプリでは、取得単価から決まった割合下がったら合図を出す。</dd></div>
+        <div class="term" id="term-rikaku"><dt>利確（利益確定）</dt><dd>値上がりした株を売って、利益を実際に手に入れること。売るまでは「含み益」で、株価が下がれば減る。</dd></div>
+        <div class="term" id="term-fukumi"><dt>含み損益</dt><dd>持っている株の、今の値段で売ったと仮定したときの損や得。売るまでは確定しない。</dd></div>
+        <div class="term" id="term-nisa"><dt>NISA（つみたて投資枠・成長投資枠）</dt><dd>値上がり益や配当に税金（約20%）がかからない口座。つみたて投資枠は国が選んだ投資信託を積み立てる枠（年120万円まで）、成長投資枠は個別株なども買える枠（年240万円まで）。生涯の上限は合わせて1,800万円。</dd></div>
+        <div class="term" id="term-dca"><dt>ドル・コスト平均法</dt><dd>毎月など決まった時期に、同じ金額ずつ買う方法。値段が高いときは少なく、安いときは多く買えるので、買う時期を悩まずにすむ。</dd></div>
+        <div class="term" id="term-per"><dt>PER（株価収益率）</dt><dd>株価が1株あたりの利益の何年分かを表す数字。高いほど期待が大きく割高、低いほど割安とされるが、業種によって普通の水準が違う。</dd></div>
+        <div class="term" id="term-pbr"><dt>PBR（株価純資産倍率）</dt><dd>株価が1株あたりの純資産（会社の持ち物から借金を引いたもの）の何倍かを表す数字。1倍を下回ると、会社を解散したときの価値より安いとされる。</dd></div>
+        <div class="term" id="term-haito"><dt>配当利回り</dt><dd>1年間にもらえる配当が株価の何%かを表す数字。株主優待の金額を足したものを「総合利回り」と呼ぶこともある。</dd></div>
+        <div class="term" id="term-high52"><dt>52週高値・安値</dt><dd>過去1年（52週）でいちばん高い値段と安い値段。このアプリでは、52週高値から大きく下がった途中の買い候補を「様子見」に下げている。</dd></div>
+      </dl>
+    </details>
     <p class="fav-note">投資の最終判断は、ご自身の責任で行ってください。NISAの枠や手数料、注文の決まりは証券会社によって違います。</p>
   </section>
 
@@ -2732,17 +2758,47 @@
       var title = card.querySelector(":scope > .card-summary .cs-title");
       return { s: s, n: cardName(card), text: norm(s + " " + (title ? title.textContent : "")) };
     });
+    // 用語集の言葉も探せるようにする（「指値」と入れると用語の説明に飛べる）
+    var termIndex = Array.prototype.map.call(document.querySelectorAll(".glossary .term[id]"), function (t) {
+      var dt = t.querySelector("dt");
+      return { id: t.id, label: dt.textContent, text: norm(dt.textContent) };
+    });
+    function termRow(t) {
+      var li = document.createElement("li");
+      li.className = "fav-item term-hit";
+      var a = document.createElement("a");
+      a.className = "fav-link";
+      a.href = "#" + t.id;
+      var main = document.createElement("span");
+      main.className = "fav-main";
+      var name = document.createElement("span");
+      name.className = "fav-name";
+      name.textContent = t.label;
+      var sub = document.createElement("span");
+      sub.className = "fav-sub";
+      sub.textContent = "用語集";
+      main.appendChild(name);
+      main.appendChild(sub);
+      a.appendChild(main);
+      li.appendChild(a);
+      return li;
+    }
     function renderSearch() {
       if (!searchInput) return;
       var q = norm(searchInput.value);
       searchList.textContent = "";
       if (!q) { searchList.hidden = true; searchStatus.textContent = ""; return; }
       var hits = searchIndex.filter(function (e) { return e.text.indexOf(q) >= 0; });
+      var terms = termIndex.filter(function (t) { return t.text.indexOf(q) >= 0; });
+      terms.forEach(function (t) { searchList.appendChild(termRow(t)); });
       hits.slice(0, SEARCH_MAX).forEach(function (e) { searchList.appendChild(row(e)); });
-      searchList.hidden = hits.length === 0;
-      searchStatus.textContent = hits.length === 0
-        ? "「" + searchInput.value.trim() + "」に当てはまる銘柄は今日のページにありません。"
-        : hits.length + "件" + (hits.length > SEARCH_MAX ? "（上から" + SEARCH_MAX + "件を表示）" : "");
+      searchList.hidden = hits.length + terms.length === 0;
+      var parts = [];
+      if (hits.length) parts.push("銘柄" + hits.length + "件" + (hits.length > SEARCH_MAX ? "（上から" + SEARCH_MAX + "件を表示）" : ""));
+      if (terms.length) parts.push("用語" + terms.length + "件");
+      searchStatus.textContent = parts.length
+        ? parts.join("・")
+        : "「" + searchInput.value.trim() + "」に当てはまる銘柄・用語は今日のページにありません。";
     }
     if (searchBox && searchIndex.length) {
       searchBox.hidden = false;

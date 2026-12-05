@@ -777,3 +777,22 @@ def test_build_upcoming_events_lists_holding_earnings_once_per_symbol():
     assert [(e["date"], e["kind"], e["anchor"]) for e in events] == [
         ("2027-01-15", "決算", "holding-7203.T-2026-01-01"),
     ]
+
+
+def test_generate_report_has_glossary_linked_from_guide(tmp_path):
+    from pathlib import Path
+
+    import track_record
+
+    output = tmp_path / "index.html"
+    gr.generate_report(
+        [], [], [], [],
+        track_record.build_accuracy_summary(track_record.load_track_record(tmp_path / "none.json")),
+        Path(__file__).resolve().parent.parent / "templates",
+        output,
+    )
+    html = output.read_text(encoding="utf-8")
+    assert 'id="glossary"' in html and 'id="term-sashine"' in html
+    # ガイドの文中の用語リンクは、用語集の項目を指す
+    for anchor in ("term-sashine", "term-nariyuki", "term-tangen", "term-dca", "term-kenri"):
+        assert f'href="#{anchor}"' in html and f'id="{anchor}"' in html
