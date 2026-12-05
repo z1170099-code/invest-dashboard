@@ -310,12 +310,17 @@ def main() -> None:
         benchmarks,
     )
 
-    # 急騰の直後・急落の途中に出た買い候補は、表示上「様子見」に下げる（buy_guard.py）。
+    # 急騰の直後・急落の途中、短期、業種の代表銘柄、ニュースの裏付けが弱い買い候補は、表示上「様子見」に下げる（buy_guard.py）。
     # 的中率の記録より前にかけ、AIの判定のまま「下げた判定」として別に答え合わせする。
-    guard_groups = (watchlist_results, candidate_results, yutai_results, sector_member_results)
-    guarded = sum(apply_buy_guard(results) for results in guard_groups)
+    guard_groups = (
+        (watchlist_results, "watchlist"),
+        (candidate_results, "candidate"),
+        (yutai_results, "yutai"),
+        (sector_member_results, "sector_member"),
+    )
+    guarded = sum(apply_buy_guard(results, group) for results, group in guard_groups)
     if guarded:
-        logger.info("急騰の直後・急落の途中の買い候補%d件を、様子見として表示します。", guarded)
+        logger.info("過去の検証で外れやすかった買い候補%d件を、様子見として表示します。", guarded)
 
     all_results = (
         watchlist_results + candidate_results + yutai_results + sector_results + sector_member_results
@@ -383,8 +388,8 @@ def main() -> None:
     if filled:
         logger.warning("分析に失敗した%d銘柄は、前回の判定を表示します。", filled)
         # 前回の判定（AI自身の買い候補）を埋めたものにも、今日の株価で同じ決まりをかける。
-        for results in guard_groups:
-            apply_buy_guard(results)
+        for results, group in guard_groups:
+            apply_buy_guard(results, group)
 
     # sell_once を設定した保有銘柄は、条件を満たした最初の日に1回だけ売却の合図を出す。
     sell_signals = load_signals(_SELL_SIGNALS_PATH)

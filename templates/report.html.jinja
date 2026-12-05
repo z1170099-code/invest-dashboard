@@ -1804,7 +1804,7 @@
       </li>
       <li>
         <strong>一度に買わず、2〜3回に分ける</strong>
-        <p>買い候補が出ても、全額を1日で買わず、日を分けて買うと高値づかみを避けやすくなります。このアプリでは、急騰の直後（1か月で+20%超）と急落の途中（52週高値から−30%以下）に出た買い候補は、過去の結果が悪かったため「様子見」に下げて表示しています。</p>
+        <p>買い候補が出ても、全額を1日で買わず、日を分けて買うと高値づかみを避けやすくなります。このアプリでは、急騰の直後（1か月で+20%超）・急落の途中（52週高値から−30%以下）・短期（1〜3か月）の見込み・業種の代表銘柄・ニュースの裏付けが弱いものの買い候補は、過去の結果が悪かったため「様子見」に下げて表示しています。</p>
       </li>
       <li>
         <strong>注文は「指値」で値段を決めて</strong>
@@ -2222,7 +2222,7 @@
       {% endif %}
 
       {% if accuracy.guarded_breakdown %}
-      <h3>急騰・急落で様子見に下げた買い候補のその後</h3>
+      <h3>様子見に下げた買い候補のその後</h3>
       {% for g in accuracy.guarded_breakdown %}
       <div class="allocation-row">
         <span class="allocation-label">{{ g.label }}</span>
@@ -2230,7 +2230,7 @@
         <span class="allocation-amount">{% if g.relative_accuracy_pct is not none %}市場平均比 {{ "%.0f"|format(g.relative_accuracy_pct) }}%（{{ g.relative_sample_size }}件）{% elif g.accuracy_pct is not none %}{{ "%.0f"|format(g.accuracy_pct) }}%（{{ g.sample_size }}件）{% else %}データなし{% endif %}</span>
       </div>
       {% endfor %}
-      <p class="allocation-note">AIが買い候補とした判定のうち、急騰の直後（1か月で+20%超）・急落の途中（52週高値から-30%以下）だったため様子見として表示したものが、もし買っていたら当たっていたかの割合です。通常の買い候補の的中率より低ければ、下げたのは正しかったことになります。</p>
+      <p class="allocation-note">AIが買い候補とした判定のうち、過去の検証で外れやすかった形（急騰の直後・急落の途中・短期・業種の代表銘柄・ニュースのスコアが低い）だったため様子見として表示したものが、もし買っていたら当たっていたかの割合です。通常の買い候補の的中率より低ければ、下げたのは正しかったことになります。</p>
       {% endif %}
 
       {% if accuracy.subscore_breakdown %}
