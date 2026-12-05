@@ -614,6 +614,10 @@
   a.upcoming-name:hover { text-decoration: underline; }
   .upcoming-note { flex-basis: 100%; font-size: 0.75rem; color: var(--text-muted); }
   .upcoming-kind { font-size: 0.7rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--surface-3); color: var(--text-secondary); }
+  /* リストの並べ替え（スコア順・値上がり順・値下がり順） */
+  .sort-switch { margin-bottom: 10px; }
+  .sort-switch button { font-size: 0.8rem; padding: 6px 8px; }
+  .card-list.by-chg .rank-badge { visibility: hidden; }
   /* 銘柄検索。結果の行はお気に入りと同じ見た目 */
   .stock-search { margin: 0 0 18px; }
   .search-field {
@@ -739,7 +743,7 @@
     border-radius: 9px;
     cursor: pointer;
   }
-  .segmented button[aria-selected="true"] { background: var(--surface-1); color: var(--text-primary); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+  .segmented button[aria-selected="true"], .segmented button[aria-pressed="true"] { background: var(--surface-1); color: var(--text-primary); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
   .segmented button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .segmented[hidden], .summary-horizon.is-hidden { display: none; }
   /* 切り替えボタンが出ているときは、期間の見出しはボタンと同じなので省く */
@@ -1982,7 +1986,7 @@
   </section>
 
   <section id="watchlist">
-    <h2>ウォッチリスト（スコア順） <span class="h2-count">{{ tickers|length }}件</span></h2>
+    <h2>ウォッチリスト <span class="h2-count">{{ tickers|length }}件</span></h2>
     {{ card_list(tickers, "ウォッチリストに銘柄が登録されていません。") }}
   </section>
 
@@ -2708,6 +2712,65 @@
       if (e.key === KEY) { favs = load(); refresh(); }
     });
     refresh();
+  })();
+  (function () {
+    // ウォッチリスト・注目テーマ・暗号資産のカードを、前日比で並べ替えられるようにする（証券アプリのランキング画面を参考）。
+    // 選んだ並べ方はこの端末に保存し、次に開いたときも同じにする。
+    var KEY = "invest-dashboard-sort";
+    var MODES = [["score", "スコア順"], ["up", "値上がり順"], ["down", "値下がり順"]];
+    var saved = "score";
+    try { saved = localStorage.getItem(KEY) || "score"; } catch (e) {}
+    function chg(card) {
+      var v = parseFloat((card.getAttribute("data-chg") || "").slice(2));
+      return isNaN(v) ? null : v;
+    }
+    var switches = [];
+    ["watchlist", "candidates", "crypto"].forEach(function (id) {
+      var list = document.querySelector("#" + id + " > .card-list");
+      if (!list) return;
+      var cards = Array.prototype.filter.call(list.children, function (c) { return c.matches("details.card"); });
+      if (cards.length < 3) return;
+      var bar = document.createElement("div");
+      bar.className = "segmented sort-switch";
+      bar.setAttribute("role", "group");
+      bar.setAttribute("aria-label", "並べ方");
+      MODES.forEach(function (m) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.textContent = m[1];
+        b.setAttribute("data-sort", m[0]);
+        bar.appendChild(b);
+      });
+      list.parentNode.insertBefore(bar, list);
+      switches.push({ bar: bar, list: list, cards: cards });
+    });
+    function apply(mode) {
+      switches.forEach(function (sw) {
+        var order = sw.cards.slice();
+        if (mode !== "score") {
+          var sign = mode === "up" ? -1 : 1;
+          // 前日比が無いカードは最後。同じ値ならスコア順のまま
+          order.sort(function (a, b) {
+            var x = chg(a), y = chg(b);
+            if (x === null || y === null) return (x === null) - (y === null);
+            return sign * (x - y);
+          });
+        }
+        order.forEach(function (c) { sw.list.appendChild(c); });
+        sw.list.classList.toggle("by-chg", mode !== "score");
+        sw.bar.querySelectorAll("button").forEach(function (b) {
+          b.setAttribute("aria-pressed", String(b.getAttribute("data-sort") === mode));
+        });
+      });
+    }
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest(".sort-switch button");
+      if (!b) return;
+      var mode = b.getAttribute("data-sort");
+      try { localStorage.setItem(KEY, mode); } catch (err) {}
+      apply(mode);
+    });
+    if (switches.length) apply(MODES.some(function (m) { return m[0] === saved; }) ? saved : "score");
   })();
 </script>
 </body>
