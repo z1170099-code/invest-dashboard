@@ -194,7 +194,7 @@ def _next_record_month(months: list[int], today: dt.date) -> dt.date | None:
 
 # 「今後の予定」に出す期間（日）と件数
 UPCOMING_WINDOW_DAYS = 60
-UPCOMING_MAX_ITEMS = 8
+UPCOMING_MAX_ITEMS = 10
 _WEEKDAYS_JA = "月火水木金土日"
 
 
@@ -232,7 +232,7 @@ def _fmt_md(day: dt.date) -> str:
 def _build_upcoming_events(
     yutai_results: list[dict], portfolio_results: list[dict], today: dt.date
 ) -> list[dict]:
-    """ホームの「今後の予定」。優待の権利付き最終日と、保有銘柄の売却期限を日付順に並べる（証券アプリの権利カレンダーを参考）。"""
+    """ホームの「今後の予定」。優待の権利付き最終日、保有銘柄の決算発表日と売却期限を日付順に並べる（証券アプリの権利・決算カレンダーを参考）。"""
     end = today + dt.timedelta(days=UPCOMING_WINDOW_DAYS)
     events = []
     for r in yutai_results:
@@ -249,6 +249,26 @@ def _build_upcoming_events(
                         "symbol": r["symbol"],
                         "anchor": f"ticker-{r['symbol']}",
                     })
+    # 決算発表日は yfinance の予定日（fetch_prices.fetch_fundamentals）。同じ銘柄を何回かに分けて買っていても1件にする
+    seen_earnings = set()
+    for r in portfolio_results:
+        raw = ((r.get("price_stats") or {}).get("fundamentals") or {}).get("next_earnings_date")
+        if not raw or r["symbol"] in seen_earnings:
+            continue
+        try:
+            day = dt.date.fromisoformat(str(raw)[:10])
+        except ValueError:
+            continue
+        if today <= day <= end:
+            seen_earnings.add(r["symbol"])
+            events.append({
+                "date": day,
+                "kind": "決算",
+                "title": f"{r['name']}の決算発表（予定）",
+                "note": "決算の前後は株価が大きく動きやすい日です。日付は予定で、変わることがあります",
+                "symbol": r["symbol"],
+                "anchor": f"holding-{r['symbol']}-{r.get('purchase_date')}",
+            })
     for r in portfolio_results:
         state = r.get("sell_once_state") or {}
         if state.get("status") == "signaled" or not state.get("deadline"):

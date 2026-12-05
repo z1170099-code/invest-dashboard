@@ -763,3 +763,17 @@ def test_generate_report_renders_buy_guide(tmp_path):
     html = output.read_text(encoding="utf-8")
     assert 'id="guide"' in html and 'href="#guide"' in html
     assert "−15%" in html and "+30%上がったら" in html and "持っている分の<strong>全部</strong>" in html
+
+
+def test_build_upcoming_events_lists_holding_earnings_once_per_symbol():
+    today = dt.date(2026, 12, 5)
+    earnings = {"fundamentals": {"next_earnings_date": "2027-01-15"}}
+    holdings = [
+        {"symbol": "7203.T", "name": "トヨタ", "purchase_date": "2026-01-01", "price_stats": earnings},
+        {"symbol": "7203.T", "name": "トヨタ", "purchase_date": "2026-03-01", "price_stats": earnings},
+        {"symbol": "X", "name": "先の決算", "price_stats": {"fundamentals": {"next_earnings_date": "2027-05-01"}}},
+    ]
+    events = gr._build_upcoming_events([], holdings, today)
+    assert [(e["date"], e["kind"], e["anchor"]) for e in events] == [
+        ("2027-01-15", "決算", "holding-7203.T-2026-01-01"),
+    ]

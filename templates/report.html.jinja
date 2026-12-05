@@ -1684,7 +1684,7 @@
       <li class="upcoming-item{% if e.soon %} soon{% endif %}">
         <time class="upcoming-date" datetime="{{ e.date }}"><span>{{ e.date_display }}</span><span class="upcoming-left">{{ e.days_left_display }}</span></time>
         <div class="upcoming-main">
-          <span class="upcoming-kind kind-{{ 'yutai' if e.kind == '優待' else 'sell' }}">{{ e.kind }}</span>
+          <span class="upcoming-kind">{{ e.kind }}</span>
           {% if e.anchor %}<a href="#{{ e.anchor }}" class="upcoming-name">{{ e.title }}</a>{% else %}<span class="upcoming-name">{{ e.title }}</span>{% endif %}
           <span class="upcoming-note">{{ e.note }}</span>
         </div>
