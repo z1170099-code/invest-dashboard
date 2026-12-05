@@ -423,6 +423,7 @@ def main() -> None:
         market_state=market_regime(benchmarks),
         group_performance=group_performance,
         nikkei=quote_view(nikkei),
+        trade_rules=trade_rules,
     )
     # ページが開いたときに読む日経平均の値。夕方に update_market_quote.py がその日の終値で書き直す。
     write_market_json(_OUTPUT_PATH.parent / "market.json", nikkei)

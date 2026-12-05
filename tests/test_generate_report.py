@@ -732,3 +732,34 @@ def test_build_upcoming_events_lists_yutai_last_days_and_sell_deadlines():
         ("2026-12-30", "売却期限", "A"),
     ]
     assert events[0]["date_display"] == "12/28(月)" and events[0]["days_left_display"] == "あと23日"
+
+
+def test_build_buy_guide_uses_trade_rules_and_market_state():
+    rules = {"stop_loss_pct": 20.0, "take_profit_pct": 30.0, "take_profit_trail_pct": 8.0, "take_profit_fraction": 0.5}
+    guide = gr._build_buy_guide(rules, {"overall": "down"}, 3)
+    assert guide["rules"] == {
+        "stop_loss": "−20%",
+        "take_profit": "+30%を超えたあと、買ってからの最高値から−8%下がったら",
+        "fraction": "50%",
+    }
+    assert "下落基調" in guide["market_tip"] and guide["buy_count"] == 3
+    # 決まりも相場の状態も無いときは、一般的な説明だけにする
+    assert gr._build_buy_guide(None, None, 0) == {"market_tip": None, "rules": None, "buy_count": 0}
+
+
+def test_generate_report_renders_buy_guide(tmp_path):
+    from pathlib import Path
+
+    import track_record
+
+    output = tmp_path / "index.html"
+    gr.generate_report(
+        [], [], [], [],
+        track_record.build_accuracy_summary(track_record.load_track_record(tmp_path / "none.json")),
+        Path(__file__).resolve().parent.parent / "templates",
+        output,
+        trade_rules={"stop_loss_pct": 15.0, "take_profit_pct": 30.0, "take_profit_trail_pct": 0, "take_profit_fraction": 1.0},
+    )
+    html = output.read_text(encoding="utf-8")
+    assert 'id="guide"' in html and 'href="#guide"' in html
+    assert "−15%" in html and "+30%上がったら" in html and "持っている分の<strong>全部</strong>" in html

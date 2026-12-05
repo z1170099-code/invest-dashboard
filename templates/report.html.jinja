@@ -618,6 +618,22 @@
   .sort-switch { margin-bottom: 10px; }
   .sort-switch button { font-size: 0.8rem; padding: 6px 8px; }
   .card-list.by-chg .rank-badge { visibility: hidden; }
+  /* 買い方ガイド */
+  .guide-lead { font-size: 0.85rem; color: var(--text-secondary); margin: 0 2px 12px; }
+  .guide-today strong { display: block; margin-bottom: 4px; }
+  .guide-steps {
+    margin: 0; padding: 0; list-style: none; counter-reset: guide;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+  .guide-steps > li { counter-increment: guide; position: relative; padding: 12px 14px 12px 50px; }
+  .guide-steps > li + li { border-top: 1px solid var(--gridline); }
+  .guide-steps > li::before {
+    content: counter(guide); position: absolute; left: 14px; top: 12px;
+    width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--accent); color: #fff; font-weight: 700; font-size: 0.8rem;
+  }
+  .guide-steps > li > strong { font-size: 0.95rem; }
+  .guide-steps p { margin: 4px 0 0; font-size: 0.84rem; color: var(--text-secondary); line-height: 1.65; }
   /* 銘柄検索。結果の行はお気に入りと同じ見た目 */
   .stock-search { margin: 0 0 18px; }
   .search-field {
@@ -1268,6 +1284,7 @@
   </div>
   <nav class="section-nav" id="section-nav" aria-label="セクションへ移動">
     <a href="#summary">サマリー</a>
+    <a href="#guide">買い方</a>
     <a href="#favorites">お気に入り</a>
     <a href="#holdings">保有銘柄{% if holding_sell_count %} <span class="nav-badge">売却検討{{ holding_sell_count }}</span>{% endif %}</a>
     <a href="#tsumitate">つみたて枠</a>
@@ -1740,6 +1757,53 @@
     </div>
     {% endfor %}
     <p class="summary-note">ウォッチリスト・注目テーマ銘柄・株主優待銘柄・業種の代表銘柄の中から（暗号資産は除く）、スコアが±{{ summary_min_abs_score }}以上のものを、期間ごとに買い候補は上位{{ summary_max_buy_items }}件、売り候補は上位{{ summary_max_sell_items }}件まで載せています（業種別ETFと保有銘柄は除く）。同じ業種から載せるのは{{ summary_max_per_theme }}件までです（1つの業種に偏ると、相場の流れが変わったときにそろって外れるため）。そのほかの銘柄は各セクションで見られます。銘柄名を押すと、その銘柄のカードが開きます。</p>
+  </section>
+
+  <section id="guide">
+    <h2>買い方ガイド</h2>
+    <p class="guide-lead">証券アプリの「はじめての方へ」を参考に、このアプリの判定を使って買うときの手順をまとめました。投資助言ではなく、一般的な考え方と、このアプリの決まりの説明です。</p>
+    {% if buy_guide.market_tip %}
+    <div class="section-note {{ 'warn' if market_state and market_state.overall == 'down' else 'info' }} guide-today">
+      <strong>今日のポイント</strong>
+      {{ buy_guide.market_tip }}
+      {% if buy_guide.buy_count %}今日の買い候補は<a href="#summary">売買サマリー</a>に{{ buy_guide.buy_count }}件あります。{% endif %}
+    </div>
+    {% endif %}
+    <ol class="guide-steps">
+      <li>
+        <strong>土台は「つみたて」で</strong>
+        <p>まずNISAのつみたて投資枠で、全世界株やS&amp;P500などの指数に連動する投資信託を、毎月同じ金額ずつ買うのが基本です。値段が高い月は少なく、安い月は多く買えるので、買う時期に悩まずにすみます（ドル・コスト平均法）。<a href="#tsumitate">指数の比較</a>も参考にしてください。</p>
+      </li>
+      <li>
+        <strong>個別株は余裕資金で、少しずつ・いろいろに</strong>
+        <p>個別株は、生活費や近いうちに使うお金とは分けた余裕資金で買います。1つの銘柄やテーマに大きく偏らないようにし、保有銘柄の「テーマ別配分」で偏りを確かめましょう。1株から買える単元未満株（楽天証券のかぶミニ、PayPay証券など）は少額で分散しやすい一方、株主優待はほぼ対象外です。</p>
+      </li>
+      <li>
+        <strong>一度に買わず、2〜3回に分ける</strong>
+        <p>買い候補が出ても、全額を1日で買わず、日を分けて買うと高値づかみを避けやすくなります。このアプリでは、急騰の直後（1か月で+20%超）と急落の途中（52週高値から−30%以下）に出た買い候補は、過去の結果が悪かったため「様子見」に下げて表示しています。</p>
+      </li>
+      <li>
+        <strong>注文は「指値」で値段を決めて</strong>
+        <p>「成行」は値段を指定しないので、朝の取引開始直後などに思ったより高く買えてしまうことがあります。「この値段までなら買う」と決めて指値で注文すると安心です。単元未満株は、約定する時刻や値段の決まり方が証券会社ごとに違うので、注文画面で確かめてください。</p>
+      </li>
+      <li>
+        <strong>買う前に「売る基準」を決めておく</strong>
+        {% if buy_guide.rules %}
+        <p>このアプリの個別株の決まりでは、取得単価から<strong>{{ buy_guide.rules.stop_loss }}</strong>で全部売る合図（損切り）、<strong>{{ buy_guide.rules.take_profit }}</strong>、持っている分の<strong>{{ buy_guide.rules.fraction }}</strong>を売る合図（利確）を出します。買う金額は、{{ buy_guide.rules.stop_loss }}になっても困らない額にしておきましょう。</p>
+        {% else %}
+        <p>「どこまで下がったら売るか」「どこまで上がったら一部を売るか」を買う前に決めておくと、値動きに振り回されにくくなります。</p>
+        {% endif %}
+      </li>
+      <li>
+        <strong>優待株は、権利付き最終日の直前を避ける</strong>
+        <p>優待は原則100株以上が対象で、権利付き最終日までに買う必要があります。直前は優待目当ての買いで上がりやすく、翌日（権利落ち日）に下がりやすい傾向があります。<a href="#upcoming">今後の予定</a>で日付を確かめ、早めに買うか、権利落ちで下がった後に次の回を狙う方法があります。</p>
+      </li>
+      <li>
+        <strong>AIの判定は「参考の1つ」</strong>
+        <p>AIの買い候補が指数より上がった割合は、これまでおおむね5割前後です（<a href="#accuracy">的中率</a>）。1回の判定に大きな金額をかけず、ニュースや会社の決算も自分で確かめてから決めてください。</p>
+      </li>
+    </ol>
+    <p class="fav-note">投資の最終判断は、ご自身の責任で行ってください。NISAの枠や手数料、注文の決まりは証券会社によって違います。</p>
   </section>
 
   <section id="favorites">

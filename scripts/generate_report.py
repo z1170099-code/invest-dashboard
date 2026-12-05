@@ -273,6 +273,31 @@ def _build_upcoming_events(
     return events[:UPCOMING_MAX_ITEMS]
 
 
+_MARKET_BUY_TIPS = {
+    "up": "相場全体は上昇基調です。上がっている時期でも、買う日を2〜3回に分けると、高値でまとめて買うことを避けられます。",
+    "down": "相場全体が下落基調です。スコアの高い銘柄もつられて下がりやすいので、急いで買わず、1回の金額を小さくして回数を分けましょう。",
+    "mixed": "相場全体の方向がはっきりしない時期です。値動きが荒くなりやすいので、一度に買わず、何回かに分けるのが無難です。",
+}
+
+
+def _build_buy_guide(trade_rules: dict | None, market_state: dict | None, buy_count: int) -> dict:
+    """「買い方ガイド」に差し込む、その日の相場と自分の売買の決まりに合わせた値。"""
+    tip = _MARKET_BUY_TIPS.get((market_state or {}).get("overall"))
+    rules = None
+    if trade_rules:
+        fraction = trade_rules.get("take_profit_fraction") or 1.0
+        trail = trade_rules.get("take_profit_trail_pct") or 0
+        take_profit = f"+{trade_rules['take_profit_pct']:g}%" + (
+            f"を超えたあと、買ってからの最高値から−{trail:g}%下がったら" if trail else "上がったら"
+        )
+        rules = {
+            "stop_loss": f"−{trade_rules['stop_loss_pct']:g}%",
+            "take_profit": take_profit,
+            "fraction": "全部" if fraction >= 1 else f"{fraction * 100:g}%",
+        }
+    return {"market_tip": tip, "rules": rules, "buy_count": buy_count}
+
+
 def _build_yutai_info(result: dict, budget_jpy: float | None, today: dt.date) -> dict:
     """株主優待銘柄のカードに出す情報（最低投資金額・優待利回り・1年の値幅での位置など）を作る。"""
     yutai = result.get("yutai") or {}
@@ -773,6 +798,7 @@ def generate_report(
     market_state: dict | None = None,
     group_performance: list[dict] | None = None,
     nikkei: dict | None = None,
+    trade_rules: dict | None = None,
 ) -> None:
     low_themes = (accuracy_summary or {}).get("low_reliability_themes") or {}
     watchlist_results = _apply_low_reliability(watchlist_results, low_themes)
@@ -852,6 +878,10 @@ def generate_report(
         accuracy=accuracy_summary,
         theme_split=_build_theme_split(accuracy_summary),
         nikkei=nikkei,
+        buy_guide=_build_buy_guide(
+            trade_rules, market_state,
+            sum(len(sec["buy"]) for sec in summary_sections),
+        ),
         upcoming_events=_build_upcoming_events(yutai_results or [], portfolio_results, now.date()),
         upcoming_window_days=UPCOMING_WINDOW_DAYS,
         generated_at=generated_at,
