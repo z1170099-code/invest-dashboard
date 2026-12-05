@@ -796,3 +796,19 @@ def test_generate_report_has_glossary_linked_from_guide(tmp_path):
     # ガイドの文中の用語リンクは、用語集の項目を指す
     for anchor in ("term-sashine", "term-nariyuki", "term-tangen", "term-dca", "term-kenri"):
         assert f'href="#{anchor}"' in html and f'id="{anchor}"' in html
+
+
+def test_build_key_metrics_skips_implausible_values():
+    stats = {"fundamentals": {
+        "forwardPE": 5000.0, "trailingPE": 14.26, "priceToBook": 1.234,
+        "trailingAnnualDividendYield": 0.0312, "next_earnings_date": "2027-01-28",
+    }}
+    assert gr._build_key_metrics(stats) == [
+        {"label": "PER（実績）", "value": "14.3倍", "term": "term-per"},
+        {"label": "PBR", "value": "1.23倍", "term": "term-pbr"},
+        {"label": "配当利回り", "value": "3.12%", "term": "term-haito"},
+        {"label": "次の決算", "value": "2027/1/28", "term": None},
+    ]
+    # 配当利回り20%以上のような誤りらしい値や、財務データが無い銘柄は出さない
+    assert gr._build_key_metrics({"fundamentals": {"trailingAnnualDividendYield": 3.5}}) == []
+    assert gr._build_key_metrics({}) == []

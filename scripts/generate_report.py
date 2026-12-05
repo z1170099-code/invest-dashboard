@@ -132,6 +132,36 @@ def _stale_note(result: dict) -> str | None:
     return f"{d.month}/{d.day}の判定"
 
 
+def _build_key_metrics(price_stats: dict | None) -> list[dict]:
+    """カードに出す主な指標（PER・PBR・配当利回り・次回決算）。証券アプリの銘柄詳細を参考にした。
+
+    提供元（yfinance）の値には分割直後の予想PERなどの誤りが混じるため、ありえない値は出さない。
+    """
+    f = (price_stats or {}).get("fundamentals") or {}
+    metrics = []
+
+    def ok(value, lo, hi):
+        return isinstance(value, (int, float)) and lo < value < hi
+
+    per_key = "forwardPE" if ok(f.get("forwardPE"), 0, 1000) else "trailingPE"
+    if ok(f.get(per_key), 0, 1000):
+        label = "PER（予想）" if per_key == "forwardPE" else "PER（実績）"
+        metrics.append({"label": label, "value": f"{f[per_key]:.1f}倍", "term": "term-per"})
+    if ok(f.get("priceToBook"), 0, 100):
+        metrics.append({"label": "PBR", "value": f"{f['priceToBook']:.2f}倍", "term": "term-pbr"})
+    dividend = f.get("trailingAnnualDividendYield")
+    if isinstance(dividend, (int, float)) and 0 <= dividend < 0.2:
+        metrics.append({"label": "配当利回り", "value": f"{dividend * 100:.2f}%", "term": "term-haito"})
+    earnings = f.get("next_earnings_date")
+    if earnings:
+        try:
+            day = dt.date.fromisoformat(str(earnings)[:10])
+            metrics.append({"label": "次の決算", "value": f"{day.year}/{day.month}/{day.day}", "term": None})
+        except ValueError:
+            pass
+    return metrics
+
+
 def _build_view_model(result: dict, group: str = "") -> dict:
     price_stats = result.get("price_stats") or {}
     status = _STATUS_MAP.get(result.get("recommendation"), _STATUS_MAP["分析失敗"])
@@ -173,6 +203,7 @@ def _build_view_model(result: dict, group: str = "") -> dict:
         "change_1y": _fmt_pct(price_stats.get("change_1y_pct")),
         "price_available": bool(price_stats),
         "chart": _build_price_chart(price_stats),
+        "metrics": _build_key_metrics(price_stats),
         "news": result.get("news") or [],
         "nisa_tag": (
             "NISA成長投資枠 対象目安"
@@ -507,6 +538,7 @@ def _build_holding_view_model(result: dict) -> dict:
         "change_1y": _fmt_pct(price_stats.get("change_1y_pct")),
         "price_available": bool(price_stats),
         "chart": _build_price_chart(price_stats, result.get("purchase_price"), result.get("purchase_date")),
+        "metrics": _build_key_metrics(price_stats),
         "news": result.get("news") or [],
     }
 

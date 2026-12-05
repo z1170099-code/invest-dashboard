@@ -642,6 +642,8 @@
   .glossary .term:target { background: color-mix(in srgb, var(--accent) 10%, transparent); margin: 0 -14px; padding: 10px 14px; }
   .glossary dt { font-weight: 700; font-size: 0.9rem; }
   .glossary dd { margin: 4px 0 0; font-size: 0.84rem; color: var(--text-secondary); line-height: 1.65; }
+  /* カードの主な指標（PER・PBR・配当利回り・次の決算）。値動きの表に続けて並べる */
+  .price-grid a.label { color: var(--text-muted); text-decoration: underline dotted; }
   /* 銘柄検索。結果の行はお気に入りと同じ見た目 */
   .stock-search { margin: 0 0 18px; }
   .search-field {
@@ -1416,6 +1418,10 @@
           <span><span class="label">1年</span><span class="{{ chg_class(t.change_1y) }}">{{ t.change_1y }}</span></span>
   {% endmacro %}
 
+  {% macro metric_cells(t) %}{% for m in t.metrics %}
+          <span class="metric">{% if m.term %}<a class="label" href="#{{ m.term }}">{{ m.label }}</a>{% else %}<span class="label">{{ m.label }}</span>{% endif %}{{ m.value }}</span>{% endfor %}
+  {% endmacro %}
+
   {% macro analysis_details(t) %}
       {{ price_chart(t.chart, t.name, t.gain_loss_pct) }}
 
@@ -1505,7 +1511,7 @@
         <div class="price-grid">
           <span><span class="label">現在値</span>{{ t.latest_close_display }}</span>
           <span><span class="label">前日比</span><span class="{{ chg_class(t.change_1d) }}">{{ t.change_1d }}</span></span>
-          {{ period_grid(t) }}
+          {{ period_grid(t) }}{{ metric_cells(t) }}
         </div>
         {% endif %}
 
@@ -1634,7 +1640,7 @@
           <span><span class="label">購入日</span>{{ h.purchase_date or "—" }}</span>
           {% if h.units_display %}<span><span class="label">保有口数</span>{{ h.units_display }}</span>{% endif %}
           <span><span class="label">前日比</span><span class="{{ chg_class(h.change_1d) }}">{{ h.change_1d }}</span></span>
-          {{ period_grid(h) }}
+          {{ period_grid(h) }}{{ metric_cells(h) }}
         </div>
         {% if h.trade_rules %}<p class="sell-once-msg">{{ h.trade_rules.lines }}</p>{% endif %}
 
