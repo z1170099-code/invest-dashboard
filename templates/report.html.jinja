@@ -592,6 +592,21 @@
   .fav-item.is-missing .fav-name { color: var(--text-muted); }
   .fav-note { font-size: 0.75rem; color: var(--text-muted); margin: 6px 2px 0; }
   @media (max-width: 360px) { .fav-link .spark { display: none; } }
+  /* 銘柄検索。結果の行はお気に入りと同じ見た目 */
+  .stock-search { margin: 0 0 18px; }
+  .search-field {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 999px;
+    padding: 8px 14px; color: var(--text-muted);
+  }
+  .search-field:focus-within { border-color: var(--accent); }
+  .search-field svg { width: 18px; height: 18px; flex: none; }
+  .search-field input {
+    flex: 1; min-width: 0; border: 0; background: transparent; outline: none;
+    font: inherit; font-size: 16px; color: var(--text-primary);
+  }
+  .search-status { font-size: 0.78rem; color: var(--text-muted); margin: 6px 4px; }
+  .search-status:empty { display: none; }
   .summary-list li.is-fav .summary-name::after { content: " ★"; color: var(--fav); }
 
   .status-chip {
@@ -1609,6 +1624,15 @@
     {% endif %}
   {% endmacro %}
 
+  <div class="stock-search" id="stock-search" role="search" hidden>
+    <label class="search-field">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input type="search" id="search-input" placeholder="銘柄名・コード・テーマで探す" aria-label="銘柄名・コード・テーマで探す" autocomplete="off" enterkeyhint="search">
+    </label>
+    <p class="search-status" id="search-status" aria-live="polite"></p>
+    <ul class="fav-list" id="search-list" hidden></ul>
+  </div>
+
   <p class="cards-hint">各銘柄のカードは押すと開き、チャート・判定の理由・ニュースが表示されます。</p>
 
   <section id="summary">
@@ -2580,6 +2604,40 @@
       list.hidden = favs.length === 0;
       empty.hidden = favs.length > 0;
       count.textContent = favs.length + "件";
+      renderSearch();
+    }
+
+    // 銘柄検索。名前・コード・テーマの一部で、ページ内のどのリストのカードにも飛べる（全角・半角、大文字・小文字、ひらがな・カタカナは区別しない）
+    var searchBox = document.getElementById("stock-search");
+    var searchInput = document.getElementById("search-input");
+    var searchList = document.getElementById("search-list");
+    var searchStatus = document.getElementById("search-status");
+    var SEARCH_MAX = 20;
+    function norm(text) {
+      // ひらがなはカタカナにそろえる（「とよた」でも「トヨタ」が見つかる）
+      return (text || "").normalize("NFKC").toLowerCase().replace(/\s+/g, "")
+        .replace(/[\u3041-\u3096]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) + 0x60); });
+    }
+    var searchIndex = Object.keys(cardsBySymbol).map(function (s) {
+      var card = cardsBySymbol[s][0];
+      var title = card.querySelector(":scope > .card-summary .cs-title");
+      return { s: s, n: cardName(card), text: norm(s + " " + (title ? title.textContent : "")) };
+    });
+    function renderSearch() {
+      if (!searchInput) return;
+      var q = norm(searchInput.value);
+      searchList.textContent = "";
+      if (!q) { searchList.hidden = true; searchStatus.textContent = ""; return; }
+      var hits = searchIndex.filter(function (e) { return e.text.indexOf(q) >= 0; });
+      hits.slice(0, SEARCH_MAX).forEach(function (e) { searchList.appendChild(row(e)); });
+      searchList.hidden = hits.length === 0;
+      searchStatus.textContent = hits.length === 0
+        ? "「" + searchInput.value.trim() + "」に当てはまる銘柄は今日のページにありません。"
+        : hits.length + "件" + (hits.length > SEARCH_MAX ? "（上から" + SEARCH_MAX + "件を表示）" : "");
+    }
+    if (searchBox && searchIndex.length) {
+      searchBox.hidden = false;
+      searchInput.addEventListener("input", renderSearch);
     }
 
     Object.keys(cardsBySymbol).forEach(function (s) {

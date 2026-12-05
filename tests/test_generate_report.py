@@ -687,3 +687,21 @@ def test_build_portfolio_total_sums_value_and_gain():
 def test_build_portfolio_total_none_without_amounts():
     assert gr._build_portfolio_total([{"symbol": "X", "gain_loss_pct": 1.0}]) is None
     assert gr._build_portfolio_total([]) is None
+
+
+def test_generate_report_has_stock_search_box(tmp_path):
+    from pathlib import Path
+
+    import track_record
+
+    output = tmp_path / "index.html"
+    gr.generate_report(
+        [_analysis("7203.T", "トヨタ自動車", 30, "買い候補")], [], [], [],
+        track_record.build_accuracy_summary(track_record.load_track_record(tmp_path / "none.json")),
+        Path(__file__).resolve().parent.parent / "templates",
+        output,
+    )
+    html = output.read_text(encoding="utf-8")
+    # 検索欄はJSが動くときだけ出す（hidden で始め、カードがあればJSが表示する）
+    assert 'id="stock-search"' in html and 'id="search-input"' in html
+    assert 'data-symbol="7203.T"' in html
