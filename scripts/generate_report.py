@@ -743,7 +743,9 @@ def generate_report(
         crypto=crypto_view,
         holdings=holding_view,
         holding_groups=holding_groups,
-        portfolio_total=_build_portfolio_total(portfolio_results),
+        # 2026-12-05: ユーザーの希望で、ホームの「保有資産の評価額（目安）」を一旦出さない。
+        # 戻すときは _build_portfolio_total(portfolio_results) を渡す。
+        portfolio_total=None,
         sell_once_holdings=[h for h in holding_view if h["sell_once"]],
         sell_once_any_signal=any(h["sell_once"]["signaled"] for h in holding_view if h["sell_once"]),
         trade_rule_holdings=[h for h in holding_view if h["trade_rules"]],
