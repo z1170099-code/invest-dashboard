@@ -644,6 +644,16 @@
   .glossary dd { margin: 4px 0 0; font-size: 0.84rem; color: var(--text-secondary); line-height: 1.65; }
   /* カードの主な指標（PER・PBR・配当利回り・次の決算）。値動きの表に続けて並べる */
   .price-grid a.label { color: var(--text-muted); text-decoration: underline dotted; }
+  /* 長いリストは最初の数件だけ見せ、「残りを表示」で開く（JSが動くときだけ） */
+  .card-list.folded > details.card:nth-of-type(n+9) { display: none; }
+  .summary-list.folded > li:nth-child(n+6) { display: none; }
+  .show-more {
+    display: block; width: 100%; margin: 8px 0 4px; padding: 10px;
+    border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1);
+    color: var(--accent); font: inherit; font-weight: 700; font-size: 0.88rem; cursor: pointer;
+  }
+  .show-more:hover { background: var(--surface-2); }
+  .show-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   /* 銘柄検索。結果の行はお気に入りと同じ見た目 */
   .stock-search { margin: 0 0 18px; }
   .search-field {
@@ -1849,15 +1859,18 @@
     <h2>保有銘柄の売却タイミング <span class="h2-count">{{ holdings|length }}件</span></h2>
 
     {% if sell_once_holdings %}
-    <div class="section-note {{ 'warn' if sell_once_any_signal else 'info' }}" id="sell-once">
-      <strong>{% if sell_once_any_signal %}🔔 売却の条件を満たした銘柄があります{% else %}⏳ 1回だけの売却合図を待っている銘柄{% endif %}</strong>
+    {# 合図が出ていない日は、1行にたたんで保有銘柄のカードをすぐ見られるようにする #}
+    <details class="section-note {{ 'warn' if sell_once_any_signal else 'info' }}" id="sell-once"{% if sell_once_any_signal %} open{% endif %}>
+      <summary><strong>{% if sell_once_any_signal %}🔔 売却の条件を満たした銘柄があります{% else %}⏳ 1回だけの売却合図を待っている銘柄（{{ sell_once_holdings|length }}件）{% endif %}</strong></summary>
       <ul class="sell-once-list">
         {% for h in sell_once_holdings %}
         <li><a href="#holding-{{ h.symbol }}-{{ h.purchase_date }}"><strong>{{ h.name }}</strong></a>（{{ h.sell_once.label }}）<br>{{ h.sell_once.message }}</li>
         {% endfor %}
       </ul>
+      <details class="note-detail"><summary>合図の決まり</summary>
       <p class="sell-once-msg">含み益が設定した割合以上あり、AIが期限までにこれ以上の値上がりは見込めないと判定した日に、1回だけ合図を出します。まだ値上がりが見込めるあいだは、含み益があっても出しません。含み損のときは出しません（損切りしない設定）。投資信託は注文した日の夕方に値段が決まるため、実際に売れる値段は合図の日の値動きで変わります（設定は <code>config/portfolio.yaml</code> の <code>sell_once</code>）。</p>
-    </div>
+      </details>
+    </details>
     {% endif %}
 
     {% if trade_rule_holdings %}
@@ -1881,7 +1894,9 @@
           {% endfor %}
         </ul>
       </details>
+      <details class="note-detail"><summary>決まりの説明</summary>
       <p class="sell-once-msg">個別株は、前の営業日の終値が取得単価から−{{ "%g"|format(tr.stop_loss_pct) }}%を下回ったら全部売る合図を出します。{% if tr.take_profit_trail_pct %}利確は、取得単価から+{{ "%g"|format(tr.take_profit_pct) }}%を一度でも超えたら見張りを始め、買ってからの最高値から−{{ "%g"|format(tr.take_profit_trail_pct) }}%下がったら持っている分の{{ tr.share }}を売る合図を出します。{% else %}+{{ "%g"|format(tr.take_profit_pct) }}%を超えたら、持っている分の{{ tr.share }}を売る合図を出します。{% endif %}合図はそれぞれ1回だけです。AIの判定とは別に、株価だけで決めます。数字は、業種の代表銘柄318銘柄で2012〜2025年に試した結果から決めました（下がったら買い増す決まりは入れていません）。投資信託と、1回だけの売却合図を設定した銘柄は対象外です（設定は <code>config/portfolio.yaml</code> の <code>trade_rules</code>）。</p>
+      </details>
     </div>
     {% endif %}
 
@@ -2897,6 +2912,45 @@
       apply(mode);
     });
     if (switches.length) apply(MODES.some(function (m) { return m[0] === saved; }) ? saved : "score");
+  })();
+  (function () {
+    // 長いリストをたたむ。カードは9件目から、売買サマリーは6件目から隠し、ボタンで全部を出す。
+    // 並べ替えで順番が変わっても、CSSの nth-of-type で「上から何件」を見せ続ける。
+    var RULES = [
+      { sel: ".card-list", item: "details.card", min: 11, shown: 8 },
+      { sel: ".summary-list", item: "li", min: 8, shown: 5 }
+    ];
+    RULES.forEach(function (rule) {
+      document.querySelectorAll(rule.sel).forEach(function (list) {
+        var n = Array.prototype.filter.call(list.children, function (c) { return c.matches(rule.item); }).length;
+        if (n < rule.min) return;
+        list.classList.add("folded");
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "show-more";
+        b.textContent = "残り" + (n - rule.shown) + "件を表示";
+        b.addEventListener("click", function () { list.classList.remove("folded"); b.remove(); });
+        list.parentNode.insertBefore(b, list.nextSibling);
+      });
+    });
+    // 検索・お気に入り・サマリーから隠れたカードへ飛ぶときは、そのリストを開く
+    function unfold(hash) {
+      if (!hash || hash.length < 2) return;
+      var el = document.getElementById(decodeURIComponent(hash.slice(1)));
+      for (var node = el; node; node = node.parentElement) {
+        if (node.classList && node.classList.contains("folded")) {
+          node.classList.remove("folded");
+          var b = node.nextSibling;
+          if (b && b.classList && b.classList.contains("show-more")) b.remove();
+        }
+      }
+    }
+    document.addEventListener("click", function (e) {
+      var link = e.target.closest('a[href^="#"]');
+      if (link) unfold(link.getAttribute("href"));
+    }, true);
+    window.addEventListener("hashchange", function () { unfold(location.hash); });
+    unfold(location.hash);
   })();
 </script>
 </body>
