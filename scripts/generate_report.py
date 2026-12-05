@@ -132,6 +132,36 @@ def _stale_note(result: dict) -> str | None:
     return f"{d.month}/{d.day}の判定"
 
 
+def _build_key_metrics(price_stats: dict | None) -> list[dict]:
+    """カードに出す主な指標（PER・PBR・配当利回り・次回決算）。証券アプリの銘柄詳細を参考にした。
+
+    提供元（yfinance）の値には分割直後の予想PERなどの誤りが混じるため、ありえない値は出さない。
+    """
+    f = (price_stats or {}).get("fundamentals") or {}
+    metrics = []
+
+    def ok(value, lo, hi):
+        return isinstance(value, (int, float)) and lo < value < hi
+
+    per_key = "forwardPE" if ok(f.get("forwardPE"), 0, 1000) else "trailingPE"
+    if ok(f.get(per_key), 0, 1000):
+        label = "PER（予想）" if per_key == "forwardPE" else "PER（実績）"
+        metrics.append({"label": label, "value": f"{f[per_key]:.1f}倍", "term": "term-per"})
+    if ok(f.get("priceToBook"), 0, 100):
+        metrics.append({"label": "PBR", "value": f"{f['priceToBook']:.2f}倍", "term": "term-pbr"})
+    dividend = f.get("trailingAnnualDividendYield")
+    if isinstance(dividend, (int, float)) and 0 <= dividend < 0.2:
+        metrics.append({"label": "配当利回り", "value": f"{dividend * 100:.2f}%", "term": "term-haito"})
+    earnings = f.get("next_earnings_date")
+    if earnings:
+        try:
+            day = dt.date.fromisoformat(str(earnings)[:10])
+            metrics.append({"label": "次の決算", "value": f"{day.year}/{day.month}/{day.day}", "term": None})
+        except ValueError:
+            pass
+    return metrics
+
+
 def _build_view_model(result: dict, group: str = "") -> dict:
     price_stats = result.get("price_stats") or {}
     status = _STATUS_MAP.get(result.get("recommendation"), _STATUS_MAP["分析失敗"])
@@ -173,6 +203,7 @@ def _build_view_model(result: dict, group: str = "") -> dict:
         "change_1y": _fmt_pct(price_stats.get("change_1y_pct")),
         "price_available": bool(price_stats),
         "chart": _build_price_chart(price_stats),
+        "metrics": _build_key_metrics(price_stats),
         "news": result.get("news") or [],
         "nisa_tag": (
             "NISA成長投資枠 対象目安"
@@ -190,6 +221,132 @@ def _next_record_month(months: list[int], today: dt.date) -> dt.date | None:
     if upcoming:
         return dt.date(today.year, upcoming[0], 1)
     return dt.date(today.year + 1, min(months), 1)
+
+
+# 「今後の予定」に出す期間（日）と件数
+UPCOMING_WINDOW_DAYS = 60
+UPCOMING_MAX_ITEMS = 10
+_WEEKDAYS_JA = "月火水木金土日"
+
+
+def _tse_closed(day: dt.date) -> bool:
+    """東証の休場日の目安。土日・年末年始（12/31〜1/3）と、月末の権利日に関わる祝日（4/29、日曜なら振替の4/30）だけを見る。
+
+    権利付き最終日は月末から数営業日さかのぼるだけなので、月末近くにある休場日だけ分かれば足りる。
+    """
+    if day.weekday() >= 5:
+        return True
+    if (day.month, day.day) in {(12, 31), (1, 1), (1, 2), (1, 3), (4, 29)}:
+        return True
+    return day.month == 4 and day.day == 30 and dt.date(day.year, 4, 29).weekday() == 6
+
+
+def _prev_business_day(day: dt.date) -> dt.date:
+    day -= dt.timedelta(days=1)
+    while _tse_closed(day):
+        day -= dt.timedelta(days=1)
+    return day
+
+
+def _record_dates(year: int, month: int) -> tuple[dt.date, dt.date]:
+    """その月の権利確定日（月の最終営業日）と、権利付き最終日（その2営業日前）を返す。"""
+    first_next = dt.date(year + (month == 12), month % 12 + 1, 1)
+    record = _prev_business_day(first_next)
+    last_day = _prev_business_day(_prev_business_day(record))
+    return record, last_day
+
+
+def _fmt_md(day: dt.date) -> str:
+    return f"{day.month}/{day.day}({_WEEKDAYS_JA[day.weekday()]})"
+
+
+def _build_upcoming_events(
+    yutai_results: list[dict], portfolio_results: list[dict], today: dt.date
+) -> list[dict]:
+    """ホームの「今後の予定」。優待の権利付き最終日、保有銘柄の決算発表日と売却期限を日付順に並べる（証券アプリの権利・決算カレンダーを参考）。"""
+    end = today + dt.timedelta(days=UPCOMING_WINDOW_DAYS)
+    events = []
+    for r in yutai_results:
+        months = (r.get("yutai") or {}).get("months") or []
+        for year in (today.year, today.year + 1):
+            for month in months:
+                record, last_day = _record_dates(year, month)
+                if today <= last_day <= end:
+                    events.append({
+                        "date": last_day,
+                        "kind": "優待",
+                        "title": f"{r['name']}の権利付き最終日",
+                        "note": f"この日の取引終了までに100株以上を買うと、{month}月末（{record.month}/{record.day}）の優待の対象",
+                        "symbol": r["symbol"],
+                        "anchor": f"ticker-{r['symbol']}",
+                    })
+    # 決算発表日は yfinance の予定日（fetch_prices.fetch_fundamentals）。同じ銘柄を何回かに分けて買っていても1件にする
+    seen_earnings = set()
+    for r in portfolio_results:
+        raw = ((r.get("price_stats") or {}).get("fundamentals") or {}).get("next_earnings_date")
+        if not raw or r["symbol"] in seen_earnings:
+            continue
+        try:
+            day = dt.date.fromisoformat(str(raw)[:10])
+        except ValueError:
+            continue
+        if today <= day <= end:
+            seen_earnings.add(r["symbol"])
+            events.append({
+                "date": day,
+                "kind": "決算",
+                "title": f"{r['name']}の決算発表（予定）",
+                "note": "決算の前後は株価が大きく動きやすい日です。日付は予定で、変わることがあります",
+                "symbol": r["symbol"],
+                "anchor": f"holding-{r['symbol']}-{r.get('purchase_date')}",
+            })
+    for r in portfolio_results:
+        state = r.get("sell_once_state") or {}
+        if state.get("status") == "signaled" or not state.get("deadline"):
+            continue
+        deadline = dt.date.fromisoformat(state["deadline"])
+        if today <= deadline <= end:
+            events.append({
+                "date": deadline,
+                "kind": "売却期限",
+                "title": f"{r['name']}の売却期限",
+                "note": "この日までの値上がりの見込みで「売却の合図」を判定しています",
+                "symbol": r["symbol"],
+                "anchor": None,
+            })
+    events.sort(key=lambda e: (e["date"], e["title"]))
+    for e in events:
+        days = (e["date"] - today).days
+        e["date_display"] = _fmt_md(e["date"])
+        e["days_left_display"] = "今日" if days == 0 else f"あと{days}日"
+        e["soon"] = days <= 7
+        e["date"] = e["date"].isoformat()
+    return events[:UPCOMING_MAX_ITEMS]
+
+
+_MARKET_BUY_TIPS = {
+    "up": "相場全体は上昇基調です。上がっている時期でも、買う日を2〜3回に分けると、高値でまとめて買うことを避けられます。",
+    "down": "相場全体が下落基調です。スコアの高い銘柄もつられて下がりやすいので、急いで買わず、1回の金額を小さくして回数を分けましょう。",
+    "mixed": "相場全体の方向がはっきりしない時期です。値動きが荒くなりやすいので、一度に買わず、何回かに分けるのが無難です。",
+}
+
+
+def _build_buy_guide(trade_rules: dict | None, market_state: dict | None, buy_count: int) -> dict:
+    """「買い方ガイド」に差し込む、その日の相場と自分の売買の決まりに合わせた値。"""
+    tip = _MARKET_BUY_TIPS.get((market_state or {}).get("overall"))
+    rules = None
+    if trade_rules:
+        fraction = trade_rules.get("take_profit_fraction") or 1.0
+        trail = trade_rules.get("take_profit_trail_pct") or 0
+        take_profit = f"+{trade_rules['take_profit_pct']:g}%" + (
+            f"を超えたあと、買ってからの最高値から−{trail:g}%下がったら" if trail else "上がったら"
+        )
+        rules = {
+            "stop_loss": f"−{trade_rules['stop_loss_pct']:g}%",
+            "take_profit": take_profit,
+            "fraction": "全部" if fraction >= 1 else f"{fraction * 100:g}%",
+        }
+    return {"market_tip": tip, "rules": rules, "buy_count": buy_count}
 
 
 def _build_yutai_info(result: dict, budget_jpy: float | None, today: dt.date) -> dict:
@@ -381,6 +538,7 @@ def _build_holding_view_model(result: dict) -> dict:
         "change_1y": _fmt_pct(price_stats.get("change_1y_pct")),
         "price_available": bool(price_stats),
         "chart": _build_price_chart(price_stats, result.get("purchase_price"), result.get("purchase_date")),
+        "metrics": _build_key_metrics(price_stats),
         "news": result.get("news") or [],
     }
 
@@ -692,6 +850,7 @@ def generate_report(
     market_state: dict | None = None,
     group_performance: list[dict] | None = None,
     nikkei: dict | None = None,
+    trade_rules: dict | None = None,
 ) -> None:
     low_themes = (accuracy_summary or {}).get("low_reliability_themes") or {}
     watchlist_results = _apply_low_reliability(watchlist_results, low_themes)
@@ -743,7 +902,9 @@ def generate_report(
         crypto=crypto_view,
         holdings=holding_view,
         holding_groups=holding_groups,
-        portfolio_total=_build_portfolio_total(portfolio_results),
+        # 2026-12-05: ユーザーの希望で、ホームの「保有資産の評価額（目安）」を一旦出さない。
+        # 戻すときは _build_portfolio_total(portfolio_results) を渡す。
+        portfolio_total=None,
         sell_once_holdings=[h for h in holding_view if h["sell_once"]],
         sell_once_any_signal=any(h["sell_once"]["signaled"] for h in holding_view if h["sell_once"]),
         trade_rule_holdings=[h for h in holding_view if h["trade_rules"]],
@@ -769,6 +930,12 @@ def generate_report(
         accuracy=accuracy_summary,
         theme_split=_build_theme_split(accuracy_summary),
         nikkei=nikkei,
+        buy_guide=_build_buy_guide(
+            trade_rules, market_state,
+            sum(len(sec["buy"]) for sec in summary_sections),
+        ),
+        upcoming_events=_build_upcoming_events(yutai_results or [], portfolio_results, now.date()),
+        upcoming_window_days=UPCOMING_WINDOW_DAYS,
         generated_at=generated_at,
     )
 

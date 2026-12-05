@@ -785,7 +785,13 @@ def low_reliability_themes(record: dict, today: dt.date | None = None) -> dict[s
     return themes
 
 
-_GUARD_LABELS = {"hot": "急騰の直後（1か月で+20%超）", "falling": "急落の途中（52週高値から-30%以下）"}
+_GUARD_LABELS = {
+    "hot": "急騰の直後（1か月で+20%超）",
+    "falling": "急落の途中（52週高値から-30%以下）",
+    "short": "短期（1〜3か月）の買い候補",
+    "member": "業種の代表銘柄の買い候補",
+    "weak_news": "ニュースのスコアが20未満",
+}
 
 
 def _guarded_breakdown(record: dict) -> list[dict]:

@@ -212,7 +212,7 @@
     text-align: center;
     vertical-align: 1px;
   }
-  section[id], .card[id], .summary-horizon[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
+  section[id], .card[id], .summary-horizon[id], .term[id] { scroll-margin-top: calc(var(--header-h) + 12px); }
 
   .wrap {
     max-width: var(--maxw);
@@ -571,6 +571,7 @@
   .fav-item { display: flex; align-items: center; }
   .fav-item + .fav-item { border-top: 1px solid var(--gridline); }
   .fav-item > .fav-btn { position: static; flex: none; margin-left: 6px; }
+  .fav-item.term-hit .fav-link { padding-left: 14px; }
   .fav-link {
     flex: 1;
     min-width: 0;
@@ -592,6 +593,82 @@
   .fav-item.is-missing .fav-name { color: var(--text-muted); }
   .fav-note { font-size: 0.75rem; color: var(--text-muted); margin: 6px 2px 0; }
   @media (max-width: 360px) { .fav-link .spark { display: none; } }
+  /* 今後の予定（優待の権利付き最終日・売却期限） */
+  .upcoming { margin: 0 0 18px; }
+  .upcoming-title { font-size: 1rem; margin: 0 2px 8px; }
+  .upcoming-list {
+    list-style: none; margin: 0; padding: 0;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  .upcoming-item { display: flex; gap: 12px; padding: 10px 14px; align-items: flex-start; }
+  .upcoming-item + .upcoming-item { border-top: 1px solid var(--gridline); }
+  .upcoming-date {
+    flex: none; width: 5.4em; white-space: nowrap; display: flex; flex-direction: column; gap: 2px;
+    font-weight: 700; font-size: 0.85rem; font-variant-numeric: tabular-nums;
+  }
+  .upcoming-left { font-weight: 400; font-size: 0.72rem; color: var(--text-muted); }
+  .upcoming-item.soon .upcoming-left { color: var(--accent); font-weight: 700; }
+  .upcoming-main { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; }
+  .upcoming-name { font-weight: 700; font-size: 0.9rem; color: var(--text-primary); }
+  a.upcoming-name { text-decoration: none; }
+  a.upcoming-name:hover { text-decoration: underline; }
+  .upcoming-note { flex-basis: 100%; font-size: 0.75rem; color: var(--text-muted); }
+  .upcoming-kind { font-size: 0.7rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--surface-3); color: var(--text-secondary); }
+  /* リストの並べ替え（スコア順・値上がり順・値下がり順） */
+  .sort-switch { margin-bottom: 10px; }
+  .sort-switch button { font-size: 0.8rem; padding: 6px 8px; }
+  .card-list.by-chg .rank-badge { visibility: hidden; }
+  /* 買い方ガイド */
+  .guide-lead { font-size: 0.85rem; color: var(--text-secondary); margin: 0 2px 12px; }
+  .guide-today strong { display: block; margin-bottom: 4px; }
+  .guide-steps {
+    margin: 0; padding: 0; list-style: none; counter-reset: guide;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+  .guide-steps > li { counter-increment: guide; position: relative; padding: 12px 14px 12px 50px; }
+  .guide-steps > li + li { border-top: 1px solid var(--gridline); }
+  .guide-steps > li::before {
+    content: counter(guide); position: absolute; left: 14px; top: 12px;
+    width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--accent); color: #fff; font-weight: 700; font-size: 0.8rem;
+  }
+  .guide-steps > li > strong { font-size: 0.95rem; }
+  .guide-steps p { margin: 4px 0 0; font-size: 0.84rem; color: var(--text-secondary); line-height: 1.65; }
+  .glossary { margin-top: 12px; background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); }
+  .glossary > summary { cursor: pointer; padding: 12px 14px; font-weight: 700; }
+  .glossary dl { margin: 0; padding: 0 14px 6px; }
+  .glossary .term { padding: 10px 0; border-top: 1px solid var(--gridline); }
+  .glossary .term:target { background: color-mix(in srgb, var(--accent) 10%, transparent); margin: 0 -14px; padding: 10px 14px; }
+  .glossary dt { font-weight: 700; font-size: 0.9rem; }
+  .glossary dd { margin: 4px 0 0; font-size: 0.84rem; color: var(--text-secondary); line-height: 1.65; }
+  /* カードの主な指標（PER・PBR・配当利回り・次の決算）。値動きの表に続けて並べる */
+  .price-grid a.label { color: var(--text-muted); text-decoration: underline dotted; }
+  /* 長いリストは最初の数件だけ見せ、「残りを表示」で開く（JSが動くときだけ） */
+  .card-list.folded > details.card:nth-of-type(n+9) { display: none; }
+  .summary-list.folded > li:nth-child(n+6) { display: none; }
+  .show-more {
+    display: block; width: 100%; margin: 8px 0 4px; padding: 10px;
+    border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1);
+    color: var(--accent); font: inherit; font-weight: 700; font-size: 0.88rem; cursor: pointer;
+  }
+  .show-more:hover { background: var(--surface-2); }
+  .show-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* 銘柄検索。結果の行はお気に入りと同じ見た目 */
+  .stock-search { margin: 0 0 18px; }
+  .search-field {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 999px;
+    padding: 8px 14px; color: var(--text-muted);
+  }
+  .search-field:focus-within { border-color: var(--accent); }
+  .search-field svg { width: 18px; height: 18px; flex: none; }
+  .search-field input {
+    flex: 1; min-width: 0; border: 0; background: transparent; outline: none;
+    font: inherit; font-size: 16px; color: var(--text-primary);
+  }
+  .search-status { font-size: 0.78rem; color: var(--text-muted); margin: 6px 4px; }
+  .search-status:empty { display: none; }
   .summary-list li.is-fav .summary-name::after { content: " ★"; color: var(--fav); }
 
   .status-chip {
@@ -702,7 +779,7 @@
     border-radius: 9px;
     cursor: pointer;
   }
-  .segmented button[aria-selected="true"] { background: var(--surface-1); color: var(--text-primary); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+  .segmented button[aria-selected="true"], .segmented button[aria-pressed="true"] { background: var(--surface-1); color: var(--text-primary); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
   .segmented button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .segmented[hidden], .summary-horizon.is-hidden { display: none; }
   /* 切り替えボタンが出ているときは、期間の見出しはボタンと同じなので省く */
@@ -1227,6 +1304,7 @@
   </div>
   <nav class="section-nav" id="section-nav" aria-label="セクションへ移動">
     <a href="#summary">サマリー</a>
+    <a href="#guide">買い方</a>
     <a href="#favorites">お気に入り</a>
     <a href="#holdings">保有銘柄{% if holding_sell_count %} <span class="nav-badge">売却検討{{ holding_sell_count }}</span>{% endif %}</a>
     <a href="#tsumitate">つみたて枠</a>
@@ -1350,6 +1428,10 @@
           <span><span class="label">1年</span><span class="{{ chg_class(t.change_1y) }}">{{ t.change_1y }}</span></span>
   {% endmacro %}
 
+  {% macro metric_cells(t) %}{% for m in t.metrics %}
+          <span class="metric">{% if m.term %}<a class="label" href="#{{ m.term }}">{{ m.label }}</a>{% else %}<span class="label">{{ m.label }}</span>{% endif %}{{ m.value }}</span>{% endfor %}
+  {% endmacro %}
+
   {% macro analysis_details(t) %}
       {{ price_chart(t.chart, t.name, t.gain_loss_pct) }}
 
@@ -1439,7 +1521,7 @@
         <div class="price-grid">
           <span><span class="label">現在値</span>{{ t.latest_close_display }}</span>
           <span><span class="label">前日比</span><span class="{{ chg_class(t.change_1d) }}">{{ t.change_1d }}</span></span>
-          {{ period_grid(t) }}
+          {{ period_grid(t) }}{{ metric_cells(t) }}
         </div>
         {% endif %}
 
@@ -1568,7 +1650,7 @@
           <span><span class="label">購入日</span>{{ h.purchase_date or "—" }}</span>
           {% if h.units_display %}<span><span class="label">保有口数</span>{{ h.units_display }}</span>{% endif %}
           <span><span class="label">前日比</span><span class="{{ chg_class(h.change_1d) }}">{{ h.change_1d }}</span></span>
-          {{ period_grid(h) }}
+          {{ period_grid(h) }}{{ metric_cells(h) }}
         </div>
         {% if h.trade_rules %}<p class="sell-once-msg">{{ h.trade_rules.lines }}</p>{% endif %}
 
@@ -1608,6 +1690,34 @@
     <p class="summary-empty">本日は該当する銘柄がありません。</p>
     {% endif %}
   {% endmacro %}
+
+  <div class="stock-search" id="stock-search" role="search" hidden>
+    <label class="search-field">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input type="search" id="search-input" placeholder="銘柄名・コード・テーマ・用語で探す" aria-label="銘柄名・コード・テーマ・用語で探す" autocomplete="off" enterkeyhint="search">
+    </label>
+    <p class="search-status" id="search-status" aria-live="polite"></p>
+    <ul class="fav-list" id="search-list" hidden></ul>
+  </div>
+
+  {% if upcoming_events %}
+  <div class="upcoming" id="upcoming">
+    <h3 class="upcoming-title">今後の予定 <span class="h2-count">{{ upcoming_window_days }}日以内</span></h3>
+    <ul class="upcoming-list">
+      {% for e in upcoming_events %}
+      <li class="upcoming-item{% if e.soon %} soon{% endif %}">
+        <time class="upcoming-date" datetime="{{ e.date }}"><span>{{ e.date_display }}</span><span class="upcoming-left">{{ e.days_left_display }}</span></time>
+        <div class="upcoming-main">
+          <span class="upcoming-kind">{{ e.kind }}</span>
+          {% if e.anchor %}<a href="#{{ e.anchor }}" class="upcoming-name">{{ e.title }}</a>{% else %}<span class="upcoming-name">{{ e.title }}</span>{% endif %}
+          <span class="upcoming-note">{{ e.note }}</span>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="fav-note">権利付き最終日は、土日・年末年始などを除いて数えた目安です。正確な日付は証券会社の画面で確認してください。</p>
+  </div>
+  {% endif %}
 
   <p class="cards-hint">各銘柄のカードは押すと開き、チャート・判定の理由・ニュースが表示されます。</p>
 
@@ -1673,6 +1783,71 @@
     <p class="summary-note">ウォッチリスト・注目テーマ銘柄・株主優待銘柄・業種の代表銘柄の中から（暗号資産は除く）、スコアが±{{ summary_min_abs_score }}以上のものを、期間ごとに買い候補は上位{{ summary_max_buy_items }}件、売り候補は上位{{ summary_max_sell_items }}件まで載せています（業種別ETFと保有銘柄は除く）。同じ業種から載せるのは{{ summary_max_per_theme }}件までです（1つの業種に偏ると、相場の流れが変わったときにそろって外れるため）。そのほかの銘柄は各セクションで見られます。銘柄名を押すと、その銘柄のカードが開きます。</p>
   </section>
 
+  <section id="guide">
+    <h2>買い方ガイド</h2>
+    <p class="guide-lead">証券アプリの「はじめての方へ」を参考に、このアプリの判定を使って買うときの手順をまとめました。投資助言ではなく、一般的な考え方と、このアプリの決まりの説明です。</p>
+    {% if buy_guide.market_tip %}
+    <div class="section-note {{ 'warn' if market_state and market_state.overall == 'down' else 'info' }} guide-today">
+      <strong>今日のポイント</strong>
+      {{ buy_guide.market_tip }}
+      {% if buy_guide.buy_count %}今日の買い候補は<a href="#summary">売買サマリー</a>に{{ buy_guide.buy_count }}件あります。{% endif %}
+    </div>
+    {% endif %}
+    <ol class="guide-steps">
+      <li>
+        <strong>土台は「つみたて」で</strong>
+        <p>まずNISAのつみたて投資枠で、全世界株やS&amp;P500などの指数に連動する投資信託を、毎月同じ金額ずつ買うのが基本です。値段が高い月は少なく、安い月は多く買えるので、買う時期に悩まずにすみます（<a href="#term-dca">ドル・コスト平均法</a>）。<a href="#tsumitate">指数の比較</a>も参考にしてください。</p>
+      </li>
+      <li>
+        <strong>個別株は余裕資金で、少しずつ・いろいろに</strong>
+        <p>個別株は、生活費や近いうちに使うお金とは分けた余裕資金で買います。1つの銘柄やテーマに大きく偏らないようにし、保有銘柄の「テーマ別配分」で偏りを確かめましょう。1株から買える<a href="#term-tangen">単元未満株</a>（楽天証券のかぶミニ、PayPay証券など）は少額で分散しやすい一方、株主優待はほぼ対象外です。</p>
+      </li>
+      <li>
+        <strong>一度に買わず、2〜3回に分ける</strong>
+        <p>買い候補が出ても、全額を1日で買わず、日を分けて買うと高値づかみを避けやすくなります。このアプリでは、急騰の直後（1か月で+20%超）・急落の途中（52週高値から−30%以下）・短期（1〜3か月）の見込み・業種の代表銘柄・ニュースの裏付けが弱いものの買い候補は、過去の結果が悪かったため「様子見」に下げて表示しています。</p>
+      </li>
+      <li>
+        <strong>注文は「指値」で値段を決めて</strong>
+        <p>「<a href="#term-nariyuki">成行</a>」は値段を指定しないので、朝の取引開始直後などに思ったより高く買えてしまうことがあります。「この値段までなら買う」と決めて<a href="#term-sashine">指値</a>で注文すると安心です。単元未満株は、約定する時刻や値段の決まり方が証券会社ごとに違うので、注文画面で確かめてください。</p>
+      </li>
+      <li>
+        <strong>買う前に「売る基準」を決めておく</strong>
+        {% if buy_guide.rules %}
+        <p>このアプリの個別株の決まりでは、取得単価から<strong>{{ buy_guide.rules.stop_loss }}</strong>で全部売る合図（損切り）、<strong>{{ buy_guide.rules.take_profit }}</strong>、持っている分の<strong>{{ buy_guide.rules.fraction }}</strong>を売る合図（利確）を出します。買う金額は、{{ buy_guide.rules.stop_loss }}になっても困らない額にしておきましょう。</p>
+        {% else %}
+        <p>「どこまで下がったら売るか」「どこまで上がったら一部を売るか」を買う前に決めておくと、値動きに振り回されにくくなります。</p>
+        {% endif %}
+      </li>
+      <li>
+        <strong>優待株は、権利付き最終日の直前を避ける</strong>
+        <p>優待は原則100株以上が対象で、<a href="#term-kenri">権利付き最終日</a>までに買う必要があります。直前は優待目当ての買いで上がりやすく、翌日（権利落ち日）に下がりやすい傾向があります。<a href="#upcoming">今後の予定</a>で日付を確かめ、早めに買うか、権利落ちで下がった後に次の回を狙う方法があります。</p>
+      </li>
+      <li>
+        <strong>AIの判定は「参考の1つ」</strong>
+        <p>AIの買い候補が指数より上がった割合は、これまでおおむね5割前後です（<a href="#accuracy">的中率</a>）。1回の判定に大きな金額をかけず、ニュースや会社の決算も自分で確かめてから決めてください。</p>
+      </li>
+    </ol>
+    <details class="glossary" id="glossary">
+      <summary>用語集（13語）</summary>
+      <dl>
+        <div class="term" id="term-sashine"><dt>指値（さしね）</dt><dd>「この値段で買う（売る）」と値段を決めて出す注文。買いなら決めた値段以下、売りなら決めた値段以上にならないと成立しない。高く買いすぎるのを防げるが、買いそびれることもある。</dd></div>
+        <div class="term" id="term-nariyuki"><dt>成行（なりゆき）</dt><dd>値段を決めずに出す注文。ほぼ確実にすぐ成立するが、取引開始直後や値動きが激しいときは、思ったより高く買ったり安く売ったりすることがある。</dd></div>
+        <div class="term" id="term-tangen"><dt>単元株・単元未満株</dt><dd>日本株は100株を1単位（単元）として売買するのが基本。1株から買えるのが単元未満株（楽天証券のかぶミニ、PayPay証券など）で、少額で買えるが、株主優待はほぼ対象外で、注文の時刻や値段の決まり方に制限がある。</dd></div>
+        <div class="term" id="term-kenri"><dt>権利付き最終日・権利落ち日</dt><dd>株主優待や配当をもらうには、権利確定日（多くは月末の最終営業日）に株主名簿に載る必要がある。そのために買っておく最後の日が権利付き最終日（権利確定日の2営業日前）。その翌日が権利落ち日で、優待目当ての売りで下がりやすい。</dd></div>
+        <div class="term" id="term-songiri"><dt>損切り</dt><dd>買った値段より下がった株を、損が大きくなる前に売ること。このアプリでは、取得単価から決まった割合下がったら合図を出す。</dd></div>
+        <div class="term" id="term-rikaku"><dt>利確（利益確定）</dt><dd>値上がりした株を売って、利益を実際に手に入れること。売るまでは「含み益」で、株価が下がれば減る。</dd></div>
+        <div class="term" id="term-fukumi"><dt>含み損益</dt><dd>持っている株の、今の値段で売ったと仮定したときの損や得。売るまでは確定しない。</dd></div>
+        <div class="term" id="term-nisa"><dt>NISA（つみたて投資枠・成長投資枠）</dt><dd>値上がり益や配当に税金（約20%）がかからない口座。つみたて投資枠は国が選んだ投資信託を積み立てる枠（年120万円まで）、成長投資枠は個別株なども買える枠（年240万円まで）。生涯の上限は合わせて1,800万円。</dd></div>
+        <div class="term" id="term-dca"><dt>ドル・コスト平均法</dt><dd>毎月など決まった時期に、同じ金額ずつ買う方法。値段が高いときは少なく、安いときは多く買えるので、買う時期を悩まずにすむ。</dd></div>
+        <div class="term" id="term-per"><dt>PER（株価収益率）</dt><dd>株価が1株あたりの利益の何年分かを表す数字。高いほど期待が大きく割高、低いほど割安とされるが、業種によって普通の水準が違う。</dd></div>
+        <div class="term" id="term-pbr"><dt>PBR（株価純資産倍率）</dt><dd>株価が1株あたりの純資産（会社の持ち物から借金を引いたもの）の何倍かを表す数字。1倍を下回ると、会社を解散したときの価値より安いとされる。</dd></div>
+        <div class="term" id="term-haito"><dt>配当利回り</dt><dd>1年間にもらえる配当が株価の何%かを表す数字。株主優待の金額を足したものを「総合利回り」と呼ぶこともある。</dd></div>
+        <div class="term" id="term-high52"><dt>52週高値・安値</dt><dd>過去1年（52週）でいちばん高い値段と安い値段。このアプリでは、52週高値から大きく下がった途中の買い候補を「様子見」に下げている。</dd></div>
+      </dl>
+    </details>
+    <p class="fav-note">投資の最終判断は、ご自身の責任で行ってください。NISAの枠や手数料、注文の決まりは証券会社によって違います。</p>
+  </section>
+
   <section id="favorites">
     <h2>お気に入り <span class="h2-count" id="fav-count"></span></h2>
     <ul class="fav-list" id="fav-list" hidden></ul>
@@ -1684,15 +1859,18 @@
     <h2>保有銘柄の売却タイミング <span class="h2-count">{{ holdings|length }}件</span></h2>
 
     {% if sell_once_holdings %}
-    <div class="section-note {{ 'warn' if sell_once_any_signal else 'info' }}" id="sell-once">
-      <strong>{% if sell_once_any_signal %}🔔 売却の条件を満たした銘柄があります{% else %}⏳ 1回だけの売却合図を待っている銘柄{% endif %}</strong>
+    {# 合図が出ていない日は、1行にたたんで保有銘柄のカードをすぐ見られるようにする #}
+    <details class="section-note {{ 'warn' if sell_once_any_signal else 'info' }}" id="sell-once"{% if sell_once_any_signal %} open{% endif %}>
+      <summary><strong>{% if sell_once_any_signal %}🔔 売却の条件を満たした銘柄があります{% else %}⏳ 1回だけの売却合図を待っている銘柄（{{ sell_once_holdings|length }}件）{% endif %}</strong></summary>
       <ul class="sell-once-list">
         {% for h in sell_once_holdings %}
         <li><a href="#holding-{{ h.symbol }}-{{ h.purchase_date }}"><strong>{{ h.name }}</strong></a>（{{ h.sell_once.label }}）<br>{{ h.sell_once.message }}</li>
         {% endfor %}
       </ul>
+      <details class="note-detail"><summary>合図の決まり</summary>
       <p class="sell-once-msg">含み益が設定した割合以上あり、AIが期限までにこれ以上の値上がりは見込めないと判定した日に、1回だけ合図を出します。まだ値上がりが見込めるあいだは、含み益があっても出しません。含み損のときは出しません（損切りしない設定）。投資信託は注文した日の夕方に値段が決まるため、実際に売れる値段は合図の日の値動きで変わります（設定は <code>config/portfolio.yaml</code> の <code>sell_once</code>）。</p>
-    </div>
+      </details>
+    </details>
     {% endif %}
 
     {% if trade_rule_holdings %}
@@ -1716,7 +1894,9 @@
           {% endfor %}
         </ul>
       </details>
+      <details class="note-detail"><summary>決まりの説明</summary>
       <p class="sell-once-msg">個別株は、前の営業日の終値が取得単価から−{{ "%g"|format(tr.stop_loss_pct) }}%を下回ったら全部売る合図を出します。{% if tr.take_profit_trail_pct %}利確は、取得単価から+{{ "%g"|format(tr.take_profit_pct) }}%を一度でも超えたら見張りを始め、買ってからの最高値から−{{ "%g"|format(tr.take_profit_trail_pct) }}%下がったら持っている分の{{ tr.share }}を売る合図を出します。{% else %}+{{ "%g"|format(tr.take_profit_pct) }}%を超えたら、持っている分の{{ tr.share }}を売る合図を出します。{% endif %}合図はそれぞれ1回だけです。AIの判定とは別に、株価だけで決めます。数字は、業種の代表銘柄318銘柄で2012〜2025年に試した結果から決めました（下がったら買い増す決まりは入れていません）。投資信託と、1回だけの売却合図を設定した銘柄は対象外です（設定は <code>config/portfolio.yaml</code> の <code>trade_rules</code>）。</p>
+      </details>
     </div>
     {% endif %}
 
@@ -1917,7 +2097,7 @@
   </section>
 
   <section id="watchlist">
-    <h2>ウォッチリスト（スコア順） <span class="h2-count">{{ tickers|length }}件</span></h2>
+    <h2>ウォッチリスト <span class="h2-count">{{ tickers|length }}件</span></h2>
     {{ card_list(tickers, "ウォッチリストに銘柄が登録されていません。") }}
   </section>
 
@@ -2042,7 +2222,7 @@
       {% endif %}
 
       {% if accuracy.guarded_breakdown %}
-      <h3>急騰・急落で様子見に下げた買い候補のその後</h3>
+      <h3>様子見に下げた買い候補のその後</h3>
       {% for g in accuracy.guarded_breakdown %}
       <div class="allocation-row">
         <span class="allocation-label">{{ g.label }}</span>
@@ -2050,7 +2230,7 @@
         <span class="allocation-amount">{% if g.relative_accuracy_pct is not none %}市場平均比 {{ "%.0f"|format(g.relative_accuracy_pct) }}%（{{ g.relative_sample_size }}件）{% elif g.accuracy_pct is not none %}{{ "%.0f"|format(g.accuracy_pct) }}%（{{ g.sample_size }}件）{% else %}データなし{% endif %}</span>
       </div>
       {% endfor %}
-      <p class="allocation-note">AIが買い候補とした判定のうち、急騰の直後（1か月で+20%超）・急落の途中（52週高値から-30%以下）だったため様子見として表示したものが、もし買っていたら当たっていたかの割合です。通常の買い候補の的中率より低ければ、下げたのは正しかったことになります。</p>
+      <p class="allocation-note">AIが買い候補とした判定のうち、過去の検証で外れやすかった形（急騰の直後・急落の途中・短期・業種の代表銘柄・ニュースのスコアが低い）だったため様子見として表示したものが、もし買っていたら当たっていたかの割合です。通常の買い候補の的中率より低ければ、下げたのは正しかったことになります。</p>
       {% endif %}
 
       {% if accuracy.subscore_breakdown %}
@@ -2580,6 +2760,70 @@
       list.hidden = favs.length === 0;
       empty.hidden = favs.length > 0;
       count.textContent = favs.length + "件";
+      renderSearch();
+    }
+
+    // 銘柄検索。名前・コード・テーマの一部で、ページ内のどのリストのカードにも飛べる（全角・半角、大文字・小文字、ひらがな・カタカナは区別しない）
+    var searchBox = document.getElementById("stock-search");
+    var searchInput = document.getElementById("search-input");
+    var searchList = document.getElementById("search-list");
+    var searchStatus = document.getElementById("search-status");
+    var SEARCH_MAX = 20;
+    function norm(text) {
+      // ひらがなはカタカナにそろえる（「とよた」でも「トヨタ」が見つかる）
+      return (text || "").normalize("NFKC").toLowerCase().replace(/\s+/g, "")
+        .replace(/[\u3041-\u3096]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) + 0x60); });
+    }
+    var searchIndex = Object.keys(cardsBySymbol).map(function (s) {
+      var card = cardsBySymbol[s][0];
+      var title = card.querySelector(":scope > .card-summary .cs-title");
+      return { s: s, n: cardName(card), text: norm(s + " " + (title ? title.textContent : "")) };
+    });
+    // 用語集の言葉も探せるようにする（「指値」と入れると用語の説明に飛べる）
+    var termIndex = Array.prototype.map.call(document.querySelectorAll(".glossary .term[id]"), function (t) {
+      var dt = t.querySelector("dt");
+      return { id: t.id, label: dt.textContent, text: norm(dt.textContent) };
+    });
+    function termRow(t) {
+      var li = document.createElement("li");
+      li.className = "fav-item term-hit";
+      var a = document.createElement("a");
+      a.className = "fav-link";
+      a.href = "#" + t.id;
+      var main = document.createElement("span");
+      main.className = "fav-main";
+      var name = document.createElement("span");
+      name.className = "fav-name";
+      name.textContent = t.label;
+      var sub = document.createElement("span");
+      sub.className = "fav-sub";
+      sub.textContent = "用語集";
+      main.appendChild(name);
+      main.appendChild(sub);
+      a.appendChild(main);
+      li.appendChild(a);
+      return li;
+    }
+    function renderSearch() {
+      if (!searchInput) return;
+      var q = norm(searchInput.value);
+      searchList.textContent = "";
+      if (!q) { searchList.hidden = true; searchStatus.textContent = ""; return; }
+      var hits = searchIndex.filter(function (e) { return e.text.indexOf(q) >= 0; });
+      var terms = termIndex.filter(function (t) { return t.text.indexOf(q) >= 0; });
+      terms.forEach(function (t) { searchList.appendChild(termRow(t)); });
+      hits.slice(0, SEARCH_MAX).forEach(function (e) { searchList.appendChild(row(e)); });
+      searchList.hidden = hits.length + terms.length === 0;
+      var parts = [];
+      if (hits.length) parts.push("銘柄" + hits.length + "件" + (hits.length > SEARCH_MAX ? "（上から" + SEARCH_MAX + "件を表示）" : ""));
+      if (terms.length) parts.push("用語" + terms.length + "件");
+      searchStatus.textContent = parts.length
+        ? parts.join("・")
+        : "「" + searchInput.value.trim() + "」に当てはまる銘柄・用語は今日のページにありません。";
+    }
+    if (searchBox && searchIndex.length) {
+      searchBox.hidden = false;
+      searchInput.addEventListener("input", renderSearch);
     }
 
     Object.keys(cardsBySymbol).forEach(function (s) {
@@ -2609,6 +2853,104 @@
       if (e.key === KEY) { favs = load(); refresh(); }
     });
     refresh();
+  })();
+  (function () {
+    // ウォッチリスト・注目テーマ・暗号資産のカードを、前日比で並べ替えられるようにする（証券アプリのランキング画面を参考）。
+    // 選んだ並べ方はこの端末に保存し、次に開いたときも同じにする。
+    var KEY = "invest-dashboard-sort";
+    var MODES = [["score", "スコア順"], ["up", "値上がり順"], ["down", "値下がり順"]];
+    var saved = "score";
+    try { saved = localStorage.getItem(KEY) || "score"; } catch (e) {}
+    function chg(card) {
+      var v = parseFloat((card.getAttribute("data-chg") || "").slice(2));
+      return isNaN(v) ? null : v;
+    }
+    var switches = [];
+    ["watchlist", "candidates", "crypto"].forEach(function (id) {
+      var list = document.querySelector("#" + id + " > .card-list");
+      if (!list) return;
+      var cards = Array.prototype.filter.call(list.children, function (c) { return c.matches("details.card"); });
+      if (cards.length < 3) return;
+      var bar = document.createElement("div");
+      bar.className = "segmented sort-switch";
+      bar.setAttribute("role", "group");
+      bar.setAttribute("aria-label", "並べ方");
+      MODES.forEach(function (m) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.textContent = m[1];
+        b.setAttribute("data-sort", m[0]);
+        bar.appendChild(b);
+      });
+      list.parentNode.insertBefore(bar, list);
+      switches.push({ bar: bar, list: list, cards: cards });
+    });
+    function apply(mode) {
+      switches.forEach(function (sw) {
+        var order = sw.cards.slice();
+        if (mode !== "score") {
+          var sign = mode === "up" ? -1 : 1;
+          // 前日比が無いカードは最後。同じ値ならスコア順のまま
+          order.sort(function (a, b) {
+            var x = chg(a), y = chg(b);
+            if (x === null || y === null) return (x === null) - (y === null);
+            return sign * (x - y);
+          });
+        }
+        order.forEach(function (c) { sw.list.appendChild(c); });
+        sw.list.classList.toggle("by-chg", mode !== "score");
+        sw.bar.querySelectorAll("button").forEach(function (b) {
+          b.setAttribute("aria-pressed", String(b.getAttribute("data-sort") === mode));
+        });
+      });
+    }
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest(".sort-switch button");
+      if (!b) return;
+      var mode = b.getAttribute("data-sort");
+      try { localStorage.setItem(KEY, mode); } catch (err) {}
+      apply(mode);
+    });
+    if (switches.length) apply(MODES.some(function (m) { return m[0] === saved; }) ? saved : "score");
+  })();
+  (function () {
+    // 長いリストをたたむ。カードは9件目から、売買サマリーは6件目から隠し、ボタンで全部を出す。
+    // 並べ替えで順番が変わっても、CSSの nth-of-type で「上から何件」を見せ続ける。
+    var RULES = [
+      { sel: ".card-list", item: "details.card", min: 11, shown: 8 },
+      { sel: ".summary-list", item: "li", min: 8, shown: 5 }
+    ];
+    RULES.forEach(function (rule) {
+      document.querySelectorAll(rule.sel).forEach(function (list) {
+        var n = Array.prototype.filter.call(list.children, function (c) { return c.matches(rule.item); }).length;
+        if (n < rule.min) return;
+        list.classList.add("folded");
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "show-more";
+        b.textContent = "残り" + (n - rule.shown) + "件を表示";
+        b.addEventListener("click", function () { list.classList.remove("folded"); b.remove(); });
+        list.parentNode.insertBefore(b, list.nextSibling);
+      });
+    });
+    // 検索・お気に入り・サマリーから隠れたカードへ飛ぶときは、そのリストを開く
+    function unfold(hash) {
+      if (!hash || hash.length < 2) return;
+      var el = document.getElementById(decodeURIComponent(hash.slice(1)));
+      for (var node = el; node; node = node.parentElement) {
+        if (node.classList && node.classList.contains("folded")) {
+          node.classList.remove("folded");
+          var b = node.nextSibling;
+          if (b && b.classList && b.classList.contains("show-more")) b.remove();
+        }
+      }
+    }
+    document.addEventListener("click", function (e) {
+      var link = e.target.closest('a[href^="#"]');
+      if (link) unfold(link.getAttribute("href"));
+    }, true);
+    window.addEventListener("hashchange", function () { unfold(location.hash); });
+    unfold(location.hash);
   })();
 </script>
 </body>

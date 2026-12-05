@@ -687,3 +687,128 @@ def test_build_portfolio_total_sums_value_and_gain():
 def test_build_portfolio_total_none_without_amounts():
     assert gr._build_portfolio_total([{"symbol": "X", "gain_loss_pct": 1.0}]) is None
     assert gr._build_portfolio_total([]) is None
+
+
+def test_generate_report_has_stock_search_box(tmp_path):
+    from pathlib import Path
+
+    import track_record
+
+    output = tmp_path / "index.html"
+    gr.generate_report(
+        [_analysis("7203.T", "トヨタ自動車", 30, "買い候補")], [], [], [],
+        track_record.build_accuracy_summary(track_record.load_track_record(tmp_path / "none.json")),
+        Path(__file__).resolve().parent.parent / "templates",
+        output,
+    )
+    html = output.read_text(encoding="utf-8")
+    # 検索欄はJSが動くときだけ出す（hidden で始め、カードがあればJSが表示する）
+    assert 'id="stock-search"' in html and 'id="search-input"' in html
+    assert 'data-symbol="7203.T"' in html
+
+
+def test_record_dates_skip_weekends_and_year_end():
+    # 2026年12月は12/31が休場なので権利確定日は12/30、権利付き最終日はその2営業日前の12/28
+    assert gr._record_dates(2026, 12) == (dt.date(2026, 12, 30), dt.date(2026, 12, 28))
+    # 2026年8月末は月曜。権利付き最終日は木曜の8/27
+    assert gr._record_dates(2026, 8) == (dt.date(2026, 8, 31), dt.date(2026, 8, 27))
+    # 2026年4月は4/29（昭和の日）が休場なので、4/30の2営業日前は4/27
+    assert gr._record_dates(2026, 4) == (dt.date(2026, 4, 30), dt.date(2026, 4, 27))
+
+
+def test_build_upcoming_events_lists_yutai_last_days_and_sell_deadlines():
+    today = dt.date(2026, 12, 5)
+    yutai = [
+        {"symbol": "4344.T", "name": "ソースネクスト", "yutai": {"months": [12]}},
+        {"symbol": "8783.T", "name": "abc", "yutai": {"months": [8]}},  # 60日より先なので出さない
+    ]
+    holdings = [
+        {"symbol": "A", "name": "待ち", "sell_once_state": {"status": "waiting", "deadline": "2026-12-30"}},
+        {"symbol": "B", "name": "合図済み", "sell_once_state": {"status": "signaled", "deadline": "2026-12-30"}},
+    ]
+    events = gr._build_upcoming_events(yutai, holdings, today)
+    assert [(e["date"], e["kind"], e["symbol"]) for e in events] == [
+        ("2026-12-28", "優待", "4344.T"),
+        ("2026-12-30", "売却期限", "A"),
+    ]
+    assert events[0]["date_display"] == "12/28(月)" and events[0]["days_left_display"] == "あと23日"
+
+
+def test_build_buy_guide_uses_trade_rules_and_market_state():
+    rules = {"stop_loss_pct": 20.0, "take_profit_pct": 30.0, "take_profit_trail_pct": 8.0, "take_profit_fraction": 0.5}
+    guide = gr._build_buy_guide(rules, {"overall": "down"}, 3)
+    assert guide["rules"] == {
+        "stop_loss": "−20%",
+        "take_profit": "+30%を超えたあと、買ってからの最高値から−8%下がったら",
+        "fraction": "50%",
+    }
+    assert "下落基調" in guide["market_tip"] and guide["buy_count"] == 3
+    # 決まりも相場の状態も無いときは、一般的な説明だけにする
+    assert gr._build_buy_guide(None, None, 0) == {"market_tip": None, "rules": None, "buy_count": 0}
+
+
+def test_generate_report_renders_buy_guide(tmp_path):
+    from pathlib import Path
+
+    import track_record
+
+    output = tmp_path / "index.html"
+    gr.generate_report(
+        [], [], [], [],
+        track_record.build_accuracy_summary(track_record.load_track_record(tmp_path / "none.json")),
+        Path(__file__).resolve().parent.parent / "templates",
+        output,
+        trade_rules={"stop_loss_pct": 15.0, "take_profit_pct": 30.0, "take_profit_trail_pct": 0, "take_profit_fraction": 1.0},
+    )
+    html = output.read_text(encoding="utf-8")
+    assert 'id="guide"' in html and 'href="#guide"' in html
+    assert "−15%" in html and "+30%上がったら" in html and "持っている分の<strong>全部</strong>" in html
+
+
+def test_build_upcoming_events_lists_holding_earnings_once_per_symbol():
+    today = dt.date(2026, 12, 5)
+    earnings = {"fundamentals": {"next_earnings_date": "2027-01-15"}}
+    holdings = [
+        {"symbol": "7203.T", "name": "トヨタ", "purchase_date": "2026-01-01", "price_stats": earnings},
+        {"symbol": "7203.T", "name": "トヨタ", "purchase_date": "2026-03-01", "price_stats": earnings},
+        {"symbol": "X", "name": "先の決算", "price_stats": {"fundamentals": {"next_earnings_date": "2027-05-01"}}},
+    ]
+    events = gr._build_upcoming_events([], holdings, today)
+    assert [(e["date"], e["kind"], e["anchor"]) for e in events] == [
+        ("2027-01-15", "決算", "holding-7203.T-2026-01-01"),
+    ]
+
+
+def test_generate_report_has_glossary_linked_from_guide(tmp_path):
+    from pathlib import Path
+
+    import track_record
+
+    output = tmp_path / "index.html"
+    gr.generate_report(
+        [], [], [], [],
+        track_record.build_accuracy_summary(track_record.load_track_record(tmp_path / "none.json")),
+        Path(__file__).resolve().parent.parent / "templates",
+        output,
+    )
+    html = output.read_text(encoding="utf-8")
+    assert 'id="glossary"' in html and 'id="term-sashine"' in html
+    # ガイドの文中の用語リンクは、用語集の項目を指す
+    for anchor in ("term-sashine", "term-nariyuki", "term-tangen", "term-dca", "term-kenri"):
+        assert f'href="#{anchor}"' in html and f'id="{anchor}"' in html
+
+
+def test_build_key_metrics_skips_implausible_values():
+    stats = {"fundamentals": {
+        "forwardPE": 5000.0, "trailingPE": 14.26, "priceToBook": 1.234,
+        "trailingAnnualDividendYield": 0.0312, "next_earnings_date": "2027-01-28",
+    }}
+    assert gr._build_key_metrics(stats) == [
+        {"label": "PER（実績）", "value": "14.3倍", "term": "term-per"},
+        {"label": "PBR", "value": "1.23倍", "term": "term-pbr"},
+        {"label": "配当利回り", "value": "3.12%", "term": "term-haito"},
+        {"label": "次の決算", "value": "2027/1/28", "term": None},
+    ]
+    # 配当利回り20%以上のような誤りらしい値や、財務データが無い銘柄は出さない
+    assert gr._build_key_metrics({"fundamentals": {"trailingAnnualDividendYield": 3.5}}) == []
+    assert gr._build_key_metrics({}) == []

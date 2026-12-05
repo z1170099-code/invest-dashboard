@@ -132,7 +132,7 @@ def test_report_shows_guard_note_tag_and_guarded_breakdown(tmp_path):
     summary = html.split('id="summary"')[1].split("</section>")[0]
     assert "AMD" not in summary  # 様子見なので売買サマリーに載らない
     accuracy = html.split('id="accuracy"')[1].split("</section>")[0]
-    assert "急騰・急落で様子見に下げた買い候補のその後" in accuracy and "市場平均比 30%（10件）" in accuracy
+    assert "様子見に下げた買い候補のその後" in accuracy and "市場平均比 30%（10件）" in accuracy
 
 
 def test_accuracy_section_uses_relative_when_enough():
@@ -179,3 +179,23 @@ def test_accuracy_section_includes_interim_results():
 
     only_interim = analyze._build_accuracy_section({**summary, "relative_breakdown": []}, {"買い候補"})
     assert "途中経過" in only_interim and "あなたの過去の判定的中率" not in only_interim
+
+
+def test_apply_buy_guard_downgrades_short_member_and_weak_news_buys():
+    short = {**_buy("A"), "horizon": "短期", "subscores": {"trend": 40, "news": 50, "macro": 10}}
+    weak = {**_buy("B"), "horizon": "中長期", "subscores": {"trend": 60, "news": 10, "macro": 20}}
+    ok = {**_buy("C"), "horizon": "中長期", "subscores": {"trend": 30, "news": 20, "macro": 10}}
+    no_sub = _buy("D")  # 観点の内訳が無い古い判定は、ニュースの決まりをかけない
+    assert buy_guard.apply_buy_guard([short, weak, ok, no_sub], "watchlist") == 2
+    assert short["guard"]["reason"] == "short" and "短期（1〜3か月）を見込んだ買い候補" in short["guard_note"]
+    assert weak["guard"]["reason"] == "weak_news" and "ニュースの観点のスコアが+10と低い" in weak["guard_note"]
+    assert ok["recommendation"] == no_sub["recommendation"] == "買い候補"
+
+    # 業種の代表銘柄は、スコアやニュースに関係なく様子見に下げる。ほかのリストでは下げない
+    member = {**_buy("E"), "horizon": "中長期", "subscores": {"trend": 30, "news": 60, "macro": 10}}
+    assert buy_guard.apply_buy_guard([member], "sector_member") == 1
+    assert member["guard"] == {"reason": "member", "ai_recommendation": "買い候補"}
+    # 急騰の直後は、株価の理由を先に記録する
+    hot_short = {**_buy("F", change_1m=30.0), "horizon": "短期"}
+    buy_guard.apply_buy_guard([hot_short], "candidate")
+    assert hot_short["guard"]["reason"] == "hot"
