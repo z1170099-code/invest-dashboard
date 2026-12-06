@@ -619,6 +619,7 @@
   .sort-switch { margin-bottom: 10px; }
   .sort-switch button { font-size: 0.8rem; padding: 6px 8px; }
   .card-list.by-chg .rank-badge { visibility: hidden; }
+  .cs-yield { font-weight: 700; color: var(--text-secondary); }
   /* 買い方ガイド */
   .guide-lead { font-size: 0.85rem; color: var(--text-secondary); margin: 0 2px 12px; }
   .guide-today strong { display: block; margin-bottom: 4px; }
@@ -1310,6 +1311,7 @@
     <a href="#tsumitate">つみたて枠</a>
     <a href="#sectors">業種別</a>
     <a href="#yutai">株主優待</a>
+    <a href="#dividend">高配当株</a>
     <a href="#watchlist">ウォッチリスト</a>
     <a href="#candidates">注目テーマ</a>
     <a href="#crypto">暗号資産</a>
@@ -1485,7 +1487,7 @@
           <span class="avatar rank-badge{% if rank is number and rank <= 3 %} top{% endif %}" aria-label="{{ rank }}位">{{ rank }}</span>
           <div class="cs-title">
             <div class="cs-name"><span class="name">{{ t.name }}</span></div>
-            <div class="cs-sub"><span class="symbol">{{ t.symbol }}</span>{% if t.theme %}<span>{{ t.theme }}</span>{% endif %}</div>
+            <div class="cs-sub"><span class="symbol">{{ t.symbol }}</span>{% if t.dividend and t.dividend.yield_display %}<span class="cs-yield">{{ t.dividend.yield_display }}</span>{% elif t.theme %}<span>{{ t.theme }}</span>{% endif %}</div>
           </div>
           {{ spark(t.chart) }}
           <div class="cs-quote">
@@ -1569,6 +1571,13 @@
             {% if t.yutai.link %}<a href="{{ t.yutai.link }}" target="_blank" rel="noopener">優待の詳細を見る</a>{% endif %}
           </p>
           {% endif %}
+        </div>
+        {% endif %}
+
+        {% if t.dividend %}
+        <div class="yutai-box">
+          <div class="yutai-content"><span class="label">💴 配当の方針:</span>{{ t.dividend.policy or "未登録" }}</div>
+          {% if t.dividend.source %}<p class="yutai-source">出典: {{ t.dividend.source }}</p>{% endif %}
         </div>
         {% endif %}
 
@@ -1828,7 +1837,7 @@
       </li>
     </ol>
     <details class="glossary" id="glossary">
-      <summary>用語集（13語）</summary>
+      <summary>用語集（14語）</summary>
       <dl>
         <div class="term" id="term-sashine"><dt>指値（さしね）</dt><dd>「この値段で買う（売る）」と値段を決めて出す注文。買いなら決めた値段以下、売りなら決めた値段以上にならないと成立しない。高く買いすぎるのを防げるが、買いそびれることもある。</dd></div>
         <div class="term" id="term-nariyuki"><dt>成行（なりゆき）</dt><dd>値段を決めずに出す注文。ほぼ確実にすぐ成立するが、取引開始直後や値動きが激しいときは、思ったより高く買ったり安く売ったりすることがある。</dd></div>
@@ -1841,6 +1850,7 @@
         <div class="term" id="term-dca"><dt>ドル・コスト平均法</dt><dd>毎月など決まった時期に、同じ金額ずつ買う方法。値段が高いときは少なく、安いときは多く買えるので、買う時期を悩まずにすむ。</dd></div>
         <div class="term" id="term-per"><dt>PER（株価収益率）</dt><dd>株価が1株あたりの利益の何年分かを表す数字。高いほど期待が大きく割高、低いほど割安とされるが、業種によって普通の水準が違う。</dd></div>
         <div class="term" id="term-pbr"><dt>PBR（株価純資産倍率）</dt><dd>株価が1株あたりの純資産（会社の持ち物から借金を引いたもの）の何倍かを表す数字。1倍を下回ると、会社を解散したときの価値より安いとされる。</dd></div>
+        <div class="term" id="term-payout"><dt>配当性向</dt><dd>会社の利益のうち、何%を配当に回しているか。高いほど株主に多く返しているが、100%を超えると利益より多く配当していて、減配の心配がある。日本の会社はおおむね30〜50%が多い。</dd></div>
         <div class="term" id="term-haito"><dt>配当利回り</dt><dd>1年間にもらえる配当が株価の何%かを表す数字。株主優待の金額を足したものを「総合利回り」と呼ぶこともある。</dd></div>
         <div class="term" id="term-high52"><dt>52週高値・安値</dt><dd>過去1年（52週）でいちばん高い値段と安い値段。このアプリでは、52週高値から大きく下がった途中の買い候補を「様子見」に下げている。</dd></div>
       </dl>
@@ -2094,6 +2104,21 @@
     {% else %}
     <p class="empty-note">株主優待銘柄が登録されていません。config/yutai.yaml に銘柄を登録すると、ここに表示されます。</p>
     {% endif %}
+  </section>
+
+  <section id="dividend" data-base-order="利回り順">
+    <h2>高配当株 <span class="h2-count">{{ dividend|length }}件</span></h2>
+    <details class="section-note info">
+      <summary>💴 配当を受け取りながら長く持つ候補です（配当利回りの高い順）</summary>
+      累進配当（減配しない方針）や連続増配を掲げる会社から、業種が偏らないように選んでいます。AIには配当の方針も渡し、配当を続けられるか（配当性向・業績）と、株価が指数に負けずにいられるかで判定させています。
+      <ul>
+        <li>配当利回り・配当性向は yfinance の値で、誤りが混じることがあります。開いたカードの指標で確かめてください。</li>
+        <li>利回りが急に高くなったときは、株価が大きく下がった結果のことがあります。配当性向が100%を超えると、利益より多く配当していて減配の心配があります。</li>
+        <li>配当をもらうには、権利付き最終日までに買って持っている必要があります（多くは3月末・9月末）。</li>
+        <li>配当の方針は{{ dividend_checked_on or "登録時" }}時点で確認した内容です。会社の判断で変わることがあるので、買う前に各社のIRで確かめてください。</li>
+      </ul>
+    </details>
+    {{ card_list(dividend, "高配当株が登録されていません。config/high_dividend.yaml に銘柄を登録すると、ここに表示されます。") }}
   </section>
 
   <section id="watchlist">
@@ -2614,7 +2639,7 @@
     var empty = document.getElementById("fav-empty");
     var count = document.getElementById("fav-count");
     var SECTION_LABELS = {
-      holdings: "保有", tsumitate: "つみたて枠", sectors: "業種別", yutai: "株主優待",
+      holdings: "保有", tsumitate: "つみたて枠", sectors: "業種別", yutai: "株主優待", dividend: "高配当株",
       watchlist: "ウォッチリスト", candidates: "注目テーマ", crypto: "暗号資産"
     };
     var STAR = "M12 3.2l2.7 5.5 6 .9-4.35 4.25 1.03 6L12 17.02l-5.38 2.83 1.03-6L3.3 9.6l6-.9z";
@@ -2866,7 +2891,7 @@
       return isNaN(v) ? null : v;
     }
     var switches = [];
-    ["watchlist", "candidates", "crypto"].forEach(function (id) {
+    ["dividend", "watchlist", "candidates", "crypto"].forEach(function (id) {
       var list = document.querySelector("#" + id + " > .card-list");
       if (!list) return;
       var cards = Array.prototype.filter.call(list.children, function (c) { return c.matches("details.card"); });
@@ -2875,10 +2900,12 @@
       bar.className = "segmented sort-switch";
       bar.setAttribute("role", "group");
       bar.setAttribute("aria-label", "並べ方");
+      // 元の並びがスコア順でないリスト（高配当株は利回り順）は、そのボタン名を section の data-base-order から取る
+      var baseLabel = list.parentNode.getAttribute("data-base-order");
       MODES.forEach(function (m) {
         var b = document.createElement("button");
         b.type = "button";
-        b.textContent = m[1];
+        b.textContent = m[0] === "score" && baseLabel ? baseLabel : m[1];
         b.setAttribute("data-sort", m[0]);
         bar.appendChild(b);
       });

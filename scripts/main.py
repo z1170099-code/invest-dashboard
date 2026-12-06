@@ -181,6 +181,8 @@ def main() -> None:
     sell_policy = _load_yaml(sell_policy_path) if sell_policy_path.exists() else None
     yutai_path = _CONFIG_DIR / "yutai.yaml"
     yutai_config = (_load_yaml(yutai_path) if yutai_path.exists() else None) or {}
+    dividend_path = _CONFIG_DIR / "high_dividend.yaml"
+    dividend_config = (_load_yaml(dividend_path) if dividend_path.exists() else None) or {}
     sectors_path = _CONFIG_DIR / "sectors.yaml"
     sectors_config = (_load_yaml(sectors_path) if sectors_path.exists() else None) or {}
     tsumitate_funds_path = _CONFIG_DIR / "tsumitate_funds.yaml"
@@ -190,6 +192,7 @@ def main() -> None:
     candidates = candidate_pool.get("candidates", [])
     holdings = portfolio.get("holdings", []) if portfolio else []
     yutai_stocks = yutai_config.get("stocks") or []
+    dividend_stocks = dividend_config.get("stocks") or []
     sector_etfs = sectors_config.get("sectors") or []
     tsumitate_funds = tsumitate_funds_config.get("funds") or []
     tsumitate_entries = (tsumitate_config or {}).get("tsumitate", [])
@@ -262,6 +265,16 @@ def main() -> None:
         accuracy_summary_for_prompt,
         benchmarks,
     )
+    dividend_results = _analyze_group(
+        "高配当株",
+        _with_theme_situation(dividend_stocks, theme_situations),
+        max_per_ticker,
+        macro_news,
+        history,
+        "dividend",
+        accuracy_summary_for_prompt,
+        benchmarks,
+    )
     sector_results = _analyze_group(
         "業種別ETF",
         sector_etfs,
@@ -297,7 +310,7 @@ def main() -> None:
     # 業種内の代表銘柄。ほかのリスト（保有銘柄を除く）で判定済みの銘柄はその判定を使い回し、
     # 無い銘柄だけ追加で分析する（保有銘柄は「保有継続/売却検討」という別の物差しなので使い回さない）。
     member_tickers = _sector_member_tickers(
-        sector_etfs, {r["symbol"] for r in watchlist_results + candidate_results + yutai_results}
+        sector_etfs, {r["symbol"] for r in watchlist_results + candidate_results + yutai_results + dividend_results}
     )
     sector_member_results = _analyze_group(
         "業種内の代表銘柄",
@@ -316,6 +329,7 @@ def main() -> None:
         (watchlist_results, "watchlist"),
         (candidate_results, "candidate"),
         (yutai_results, "yutai"),
+        (dividend_results, "dividend"),
         (sector_member_results, "sector_member"),
     )
     guarded = sum(apply_buy_guard(results, group) for results, group in guard_groups)
@@ -323,8 +337,8 @@ def main() -> None:
         logger.info("過去の検証で外れやすかった買い候補%d件を、様子見として表示します。", guarded)
 
     all_results = (
-        watchlist_results + candidate_results + yutai_results + sector_results + sector_member_results
-        + tsumitate_fund_results + portfolio_results
+        watchlist_results + candidate_results + yutai_results + dividend_results + sector_results
+        + sector_member_results + tsumitate_fund_results + portfolio_results
     )
     current_prices = {
         r["symbol"]: r["price_stats"]["latest_close"]
@@ -362,6 +376,7 @@ def main() -> None:
         ("watchlist", watchlist_results),
         ("candidate", candidate_results),
         ("yutai", yutai_results),
+        ("dividend", dividend_results),
         ("sector", sector_results),
         ("sector_member", sector_member_results),
         ("tsumitate_fund", tsumitate_fund_results),
@@ -379,6 +394,7 @@ def main() -> None:
             ("watchlist", watchlist_results),
             ("candidate", candidate_results),
             ("yutai", yutai_results),
+            ("dividend", dividend_results),
             ("sector", sector_results),
             ("sector_member", sector_member_results),
             ("tsumitate_fund", tsumitate_fund_results),
@@ -429,6 +445,8 @@ def main() -> None:
         group_performance=group_performance,
         nikkei=quote_view(nikkei),
         trade_rules=trade_rules,
+        dividend_results=dividend_results,
+        dividend_config=dividend_config,
     )
     # ページが開いたときに読む日経平均の値。夕方に update_market_quote.py がその日の終値で書き直す。
     write_market_json(_OUTPUT_PATH.parent / "market.json", nikkei)
@@ -441,6 +459,7 @@ def main() -> None:
         find_newly_strong_buy(watchlist_results, history, "watchlist")
         + find_newly_strong_buy(candidate_results, history, "candidate")
         + find_newly_strong_buy(yutai_results, history, "yutai")
+        + find_newly_strong_buy(dividend_results, history, "dividend")
         + find_newly_strong_buy(sector_results, history, "sector")
         + find_newly_strong_buy(sector_member_results, history, "sector_member")
         + find_newly_strong_buy(tsumitate_fund_results, history, "tsumitate_fund")
@@ -461,6 +480,7 @@ def main() -> None:
         apply_group_results(history, "watchlist", watchlist_results)
         apply_group_results(history, "candidate", candidate_results)
         apply_group_results(history, "yutai", yutai_results)
+        apply_group_results(history, "dividend", dividend_results)
         apply_group_results(history, "sector", sector_results)
         apply_group_results(history, "sector_member", sector_member_results)
         apply_group_results(history, "tsumitate_fund", tsumitate_fund_results)

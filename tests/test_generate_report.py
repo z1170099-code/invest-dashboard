@@ -812,3 +812,30 @@ def test_build_key_metrics_skips_implausible_values():
     # 配当利回り20%以上のような誤りらしい値や、財務データが無い銘柄は出さない
     assert gr._build_key_metrics({"fundamentals": {"trailingAnnualDividendYield": 3.5}}) == []
     assert gr._build_key_metrics({}) == []
+
+
+def test_generate_report_renders_dividend_section_sorted_by_yield(tmp_path):
+    from pathlib import Path
+
+    import track_record
+
+    low = _analysis("9433.T", "KDDI", 10, "様子見", dividend={"policy": "連続増配", "source": "記事"})
+    low["price_stats"]["fundamentals"] = {"trailingAnnualDividendYield": 0.031, "payoutRatio": 0.42}
+    high = _analysis("8593.T", "三菱HCキャピタル", 20, "買い候補", dividend={"policy": "累進配当"})
+    high["price_stats"]["fundamentals"] = {"trailingAnnualDividendYield": 0.039}
+    missing = _analysis("7164.T", "全国保証", 5, "様子見", dividend={"policy": "連続増配"})
+    output = tmp_path / "index.html"
+    gr.generate_report(
+        [], [], [], [],
+        track_record.build_accuracy_summary(track_record.load_track_record(tmp_path / "none.json")),
+        Path(__file__).resolve().parent.parent / "templates",
+        output,
+        dividend_results=[low, missing, high],
+        dividend_config={"checked_on": "2026-12-06"},
+    )
+    html = output.read_text(encoding="utf-8")
+    section = html.split('<section id="dividend"')[1].split("</section>")[0]
+    # 配当利回りの高い順。利回りが無い銘柄は最後
+    assert section.index("三菱HCキャピタル") < section.index("KDDI") < section.index("全国保証")
+    assert "累進配当" in section and "配当性向" in section and "42%" in section
+    assert 'href="#dividend"' in html and "2026-12-06時点" in section
