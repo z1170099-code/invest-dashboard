@@ -131070,6 +131070,52 @@
       "date": "2026-12-06",
       "price_at_prediction": 910.2999877929688,
       "resolve_after": "2027-06-04"
+    },
+    {
+      "benchmark_symbol": "1306.T",
+      "benchmark_price_at_prediction": 411.20001220703125,
+      "subscores": {
+        "trend": 45,
+        "news": 35,
+        "macro": -35
+      },
+      "model": "gemini-3.5-flash",
+      "id": "watchlist:7203.T:2026-12-06",
+      "group": "watchlist",
+      "symbol": "7203.T",
+      "name": "トヨタ自動車",
+      "recommendation": "買い候補",
+      "theme": null,
+      "score": 18,
+      "horizon": "中長期",
+      "purchase_date": null,
+      "date": "2026-12-06",
+      "price_at_prediction": 3474.0,
+      "resolve_after": "2027-06-04"
+    },
+    {
+      "benchmark_symbol": "1306.T",
+      "benchmark_price_at_prediction": 411.20001220703125,
+      "subscores": {
+        "trend": -45,
+        "news": -15,
+        "macro": -30
+      },
+      "model": "gemini-flash-lite-latest",
+      "sector_symbol": "200A.T",
+      "sector_price_at_prediction": 3193.0,
+      "id": "candidate:6920.T:2026-12-06",
+      "group": "candidate",
+      "symbol": "6920.T",
+      "name": "レーザーテック",
+      "recommendation": "売り候補",
+      "theme": "半導体",
+      "score": -32,
+      "horizon": "短期",
+      "purchase_date": null,
+      "date": "2026-12-06",
+      "price_at_prediction": 36940.0,
+      "resolve_after": "2027-01-05"
     }
   ],
   "summary": {
