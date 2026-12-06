@@ -544,3 +544,15 @@ def test_get_client_pins_v1beta(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "dummy")
     client = analyze._get_client()
     assert client._api_client._http_options.api_version == "v1beta"
+
+
+def test_dividend_section_only_for_high_dividend_list():
+    assert analyze._build_dividend_section(None) == ""
+    text = analyze._build_dividend_section({"policy": "累進配当"})
+    assert "【高配当株】" in text and "累進配当" in text and "配当性向" in text
+    assert "dividend" in analyze._PASSTHROUGH_FIELDS
+
+
+def test_fundamentals_section_shows_payout_ratio():
+    text = analyze._build_fundamentals_section({"trailingAnnualDividendYield": 0.04, "payoutRatio": 0.45})
+    assert "配当利回り（実績）: +4.0% / 配当性向: +45.0%" in text

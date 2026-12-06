@@ -152,6 +152,9 @@ def _build_key_metrics(price_stats: dict | None) -> list[dict]:
     dividend = f.get("trailingAnnualDividendYield")
     if isinstance(dividend, (int, float)) and 0 <= dividend < 0.2:
         metrics.append({"label": "配当利回り", "value": f"{dividend * 100:.2f}%", "term": "term-haito"})
+    payout = f.get("payoutRatio")
+    if isinstance(payout, (int, float)) and 0 < payout < 3:
+        metrics.append({"label": "配当性向", "value": f"{payout * 100:.0f}%", "term": "term-payout"})
     earnings = f.get("next_earnings_date")
     if earnings:
         try:
@@ -406,6 +409,27 @@ def _build_yutai_view(results: list[dict], budget_jpy: float | None, today: dt.d
     return views
 
 
+def _dividend_yield(result: dict) -> float | None:
+    value = (((result.get("price_stats") or {}).get("fundamentals") or {}).get("trailingAnnualDividendYield"))
+    return value if isinstance(value, (int, float)) and 0 <= value < 0.2 else None
+
+
+def _build_dividend_view(results: list[dict]) -> list[dict]:
+    """高配当株のカード。配当利回りの高い順に並べ（無い銘柄は最後）、配当の方針を添える。"""
+    views = []
+    for r in sorted(results, key=lambda r: -(_dividend_yield(r) if _dividend_yield(r) is not None else -1)):
+        view = _build_view_model(r, group="高配当株")
+        dividend = r.get("dividend") or {}
+        y = _dividend_yield(r)
+        view["dividend"] = {
+            "policy": dividend.get("policy"),
+            "source": dividend.get("source"),
+            "yield_display": f"利回り{y * 100:.2f}%" if y is not None else None,
+        }
+        views.append(view)
+    return views
+
+
 def _build_sector_view(sector_results: list[dict], member_results: list[dict]) -> list[dict]:
     """業種別ETFのカードに、その業種の代表銘柄の判定（スコア順）と、業種内の注目銘柄を添える。
 
@@ -467,7 +491,11 @@ def _build_tsumitate_fund_view(results: list[dict]) -> list[dict]:
 
 
 def _build_summary_sources(
-    watchlist_view: list[dict], candidate_view: list[dict], yutai_view: list[dict], sector_member_results: list[dict]
+    watchlist_view: list[dict],
+    candidate_view: list[dict],
+    yutai_view: list[dict],
+    sector_member_results: list[dict],
+    dividend_view: list[dict] | None = None,
 ) -> list[dict]:
     """売買サマリーに載せる銘柄。業種別ETFは業種の物差しなので載せない。
 
@@ -479,7 +507,7 @@ def _build_summary_sources(
         for r in sector_member_results
     ]
     seen, combined = set(), []
-    for v in watchlist_view + candidate_view + yutai_view + members:
+    for v in watchlist_view + candidate_view + yutai_view + (dividend_view or []) + members:
         # 暗号資産は、スコアに関係なく大きく下がっていて判定が役に立っていなかったため載せない（2026-11-16）。
         if v["symbol"] in seen or v["market"] == "暗号資産":
             continue
@@ -851,6 +879,8 @@ def generate_report(
     group_performance: list[dict] | None = None,
     nikkei: dict | None = None,
     trade_rules: dict | None = None,
+    dividend_results: list[dict] | None = None,
+    dividend_config: dict | None = None,
 ) -> None:
     low_themes = (accuracy_summary or {}).get("low_reliability_themes") or {}
     watchlist_results = _apply_low_reliability(watchlist_results, low_themes)
@@ -859,6 +889,8 @@ def generate_report(
     sector_results = _apply_low_reliability(sector_results or [], low_themes)
     sector_member_results = _apply_low_reliability(sector_member_results or [], low_themes)
     tsumitate_fund_results = _apply_low_reliability(tsumitate_fund_results or [], low_themes)
+    dividend_results = _apply_low_reliability(dividend_results or [], low_themes)
+    dividend_view = _build_dividend_view(dividend_results)
     watchlist_view = [
         _build_view_model(r, group="ウォッチリスト") for r in _sort_by_score(watchlist_results)
     ]
@@ -875,7 +907,7 @@ def generate_report(
     yutai_budget = yutai_config.get("max_min_investment_jpy")
     yutai_view = _build_yutai_view(yutai_results or [], yutai_budget, now.date())
     summary_sections = _build_summary_by_horizon(
-        _build_summary_sources(watchlist_view, candidate_view, yutai_view, sector_member_results or [])
+        _build_summary_sources(watchlist_view, candidate_view, yutai_view, sector_member_results or [], dividend_view)
     )
     theme_allocation, theme_allocation_excluded_count = _build_theme_allocation(portfolio_results)
     nisa_usage = _build_nisa_usage(portfolio_results)
@@ -893,7 +925,7 @@ def generate_report(
     # 代表銘柄の判定は、ほかのリスト（保有銘柄を除く）の判定を使い回し、無い銘柄は追加分析の結果を使う
     sector_view = _build_sector_view(
         sector_results or [],
-        watchlist_results + candidate_results + (yutai_results or []) + (sector_member_results or []),
+        watchlist_results + candidate_results + (yutai_results or []) + dividend_results + (sector_member_results or []),
     )
 
     html = template.render(
@@ -923,6 +955,8 @@ def generate_report(
         tsumitate_usage=tsumitate_usage,
         profit_taking=profit_taking,
         yutai=yutai_view,
+        dividend=dividend_view,
+        dividend_checked_on=(dividend_config or {}).get("checked_on"),
         sectors=sector_view,
         tsumitate_funds=_build_tsumitate_fund_view(tsumitate_fund_results or []),
         yutai_budget_display=f"{yutai_budget:,.0f}円" if yutai_budget else None,

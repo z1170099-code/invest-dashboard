@@ -155,7 +155,7 @@ def fetch_all_price_stats(tickers: list[dict]) -> dict[str, dict | None]:
 
 # AIに渡す財務・バリュエーションの項目（yfinanceのinfoのキー）。比率の項目は小数（0.12=12%）。
 _FUNDAMENTAL_KEYS = (
-    "trailingPE", "forwardPE", "priceToBook", "trailingAnnualDividendYield", "revenueGrowth",
+    "trailingPE", "forwardPE", "priceToBook", "trailingAnnualDividendYield", "payoutRatio", "revenueGrowth",
     "earningsGrowth", "profitMargins", "returnOnEquity", "recommendationMean", "numberOfAnalystOpinions",
 )
 

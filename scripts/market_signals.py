@@ -25,6 +25,7 @@ SUMMARY_GROUPS = (
     ("watchlist", "ウォッチリスト"),
     ("candidate", "ハイリスク候補"),
     ("yutai", "株主優待"),
+    ("dividend", "高配当株"),
 )
 
 MIN_SCORE = 20

@@ -515,7 +515,7 @@ def _build_fundamentals_section(fundamentals: dict | None, today: dt.date | None
 
     lines = [
         f"PER（実績）: {num('trailingPE', '{:.1f}倍')} / PER（予想）: {num('forwardPE', '{:.1f}倍')} / PBR: {num('priceToBook', '{:.2f}倍')}",
-        f"配当利回り（実績）: {pct('trailingAnnualDividendYield')}",
+        f"配当利回り（実績）: {pct('trailingAnnualDividendYield')} / 配当性向: {pct('payoutRatio')}",
         f"売上成長率（前年同期比）: {pct('revenueGrowth')} / 利益成長率: {pct('earningsGrowth')}",
         f"純利益率: {pct('profitMargins')} / ROE: {pct('returnOnEquity')}",
     ]
@@ -541,6 +541,19 @@ def _build_fundamentals_section(fundamentals: dict | None, today: dt.date | None
 ※ データ提供元の値で、株式分割の直後などに誤った値が混じることがあります。極端な値（予想PERが1倍台など）は参考程度にしてください。
 PERやPBRは同じ業種の水準と比べて割高・割安を判断し、成長率や利益率は業績の勢いとしてnewsの採点に反映してください。
 決算発表が近い銘柄は、決算の内容次第で株価が大きく動きやすい点も考慮してください。
+"""
+
+
+def _build_dividend_section(dividend: dict | None) -> str:
+    """高配当株リストの銘柄に、配当の方針と判定の観点を添える。リストの銘柄でなければ空文字。"""
+    if not dividend:
+        return ""
+    return f"""
+【高配当株】
+この銘柄は、配当を受け取りながら長く持つ候補として登録しています。配当の方針: {dividend.get("policy", "不明")}
+配当利回りだけで判定せず、配当を続けられるか（配当性向が高すぎないか・業績や本業の利益が落ちていないか・
+方針が守られそうか）と、株価そのものが指数に負けずにいられるかを踏まえて判定してください。
+利回りが急に高くなっている場合は、株価の下落によるものではないかも確かめてください。
 """
 
 
@@ -664,6 +677,7 @@ def _build_prompt(
     theme_line = f"\n注目テーマ: {theme}\n" if theme else ""
     theme_line += _build_fundamentals_section((price_stats or {}).get("fundamentals"))
     theme_line += _build_yutai_section(ticker.get("yutai"))
+    theme_line += _build_dividend_section(ticker.get("dividend"))
     theme_line += _build_sector_section(ticker.get("sector"), ticker.get("sector_peers"), ticker.get("market", "JP"))
     theme_line += _build_theme_situation_section(ticker.get("theme_situation"), market)
     theme_line += _build_tsumitate_section(ticker.get("tsumitate"), ticker.get("tsumitate_peers"))
@@ -1133,7 +1147,7 @@ def _get_client() -> genai.Client:
 
 
 _PASSTHROUGH_FIELDS = (
-    "theme", "risk_level", "nisa_growth_eligible", "amount_invested_jpy", "yutai", "sector", "members", "account",
+    "theme", "risk_level", "nisa_growth_eligible", "amount_invested_jpy", "yutai", "dividend", "sector", "members", "account",
     "account_type", "tsumitate", "units", "sell_once",
 )
 

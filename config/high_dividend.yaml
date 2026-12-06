@@ -1,0 +1,96 @@
+# 「配当をもらいながら長く持てるか」を見るための高配当株のリストです（2026-12-06〜）。
+#
+# ここに登録した銘柄は毎日Gemini APIで分析され、レポートの「高配当株」セクションに
+# 買い/売りスコア付きで表示されます。カードには配当利回り・配当性向（yfinance の値）も出ます。
+# AIには配当の方針（累進配当・連続増配など）も渡し、配当が続きそうかも判断材料にさせます。
+#
+# ⚠ 配当利回りは株価で毎日変わります。配当の方針は会社の判断で変わることがあり、
+#   checked_on の日付時点でWebで確認した内容です。買う前に各社のIRで最新の内容を確かめてください。
+# ⚠ 利回りが高すぎる銘柄は、株価が大きく下がった結果や、一時的な特別配当のこともあります。
+#
+# 選び方（2026-12-06、ユーザーの「高配当株をチェックして追加して」による）:
+#   1. 累進配当（減配しない方針）または10期以上の連続増配を掲げている
+#   2. 高配当株のランキング記事で、配当利回り3.5%前後以上として挙がっている
+#   3. 業種を分ける（リース・銀行・商社・住宅・通信・保証）
+#   4. すでにほかのリストで毎日分析している銘柄は入れない（JT・武田薬品・INPEX・三菱UFJ・NTT・
+#      ソフトバンク・東京海上・信越化学。分析が二重になるため）
+# 各項目の意味:
+#   symbol / name / market / theme / nisa_growth_eligible: candidate_pool.yaml と同じ
+#   dividend:
+#     policy: 配当の方針（AIへの入力とレポート表示に使う）
+#     source: 確認した情報源
+
+checked_on: "2026-12-06"
+
+stocks:
+  - symbol: "8593.T"
+    name: "三菱HCキャピタル"
+    market: "JP"
+    theme: "リース"
+    nisa_growth_eligible: true
+    dividend:
+      policy: "連続増配（2026年3月期の予想で28期連続）。累進配当の方針"
+      source: "野村證券「連続増配期間が長い高配当株ランキング」（2026-08-19時点）"
+
+  - symbol: "8424.T"
+    name: "芙蓉総合リース"
+    market: "JP"
+    theme: "リース"
+    nisa_growth_eligible: true
+    dividend:
+      policy: "連続増配（20期前後）"
+      source: "野村證券「連続増配期間が長い高配当株ランキング」（2026-08-19時点）"
+
+  - symbol: "8316.T"
+    name: "三井住友フィナンシャルグループ"
+    market: "JP"
+    theme: "銀行"
+    nisa_growth_eligible: true
+    dividend:
+      policy: "累進的な配当（減配しない方針）。業績に応じて増配"
+      source: "高配当株の解説記事（2026年）。会社IRで要確認"
+
+  - symbol: "8058.T"
+    name: "三菱商事"
+    market: "JP"
+    theme: "商社"
+    nisa_growth_eligible: true
+    dividend:
+      policy: "累進配当（減配しない方針）"
+      source: "高配当株の解説記事（2026年）。会社IRで要確認"
+
+  - symbol: "8053.T"
+    name: "住友商事"
+    market: "JP"
+    theme: "商社"
+    nisa_growth_eligible: true
+    dividend:
+      policy: "累進配当（減配しない方針）"
+      source: "高配当株の解説記事（2026年）。会社IRで要確認"
+
+  - symbol: "1928.T"
+    name: "積水ハウス"
+    market: "JP"
+    theme: "住宅"
+    nisa_growth_eligible: true
+    dividend:
+      policy: "連続増配（14〜15期。サイトにより異なる）"
+      source: "高配当株の解説記事（2026年）。会社IRで要確認"
+
+  - symbol: "9433.T"
+    name: "KDDI"
+    market: "JP"
+    theme: "通信"
+    nisa_growth_eligible: true
+    dividend:
+      policy: "連続増配（20期以上）"
+      source: "高配当株の解説記事（2026年）。会社IRで要確認"
+
+  - symbol: "7164.T"
+    name: "全国保証"
+    market: "JP"
+    theme: "金融（保証）"
+    nisa_growth_eligible: true
+    dividend:
+      policy: "連続増配（10期以上）"
+      source: "高配当株の解説記事（2026年）。会社IRで要確認"
