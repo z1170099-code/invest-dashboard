@@ -130,20 +130,6 @@ holdings:
       deadline: "2026-12-30"
       min_gain_pct: 3
 
-  - symbol: "64315091"
-    name: "世界経済インデックスファンド"
-    market: "投信"
-    nav_csv: "https://www.smtam.jp/chart_data/140844/140844.csv"
-    units: 11899
-    purchase_price: 43702.8  # 1万口あたり。11/15にアプリの評価額57,965円・損益+5,963円から逆算（取得額52,002円）
-    amount_invested_jpy: 52002
-    theme: "バランス（株式・債券）"
-    news_query: "世界株 債券 市場"
-    sell_once:
-      deadline: "2026-12-30"
-      min_gain_pct: 3
-
-  # --- 楽天証券で購入した銘柄 ---
   - symbol: "6857.T"
     name: "アドバンテスト"
     market: "JP"
