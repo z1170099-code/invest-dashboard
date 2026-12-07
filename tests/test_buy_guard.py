@@ -199,3 +199,53 @@ def test_apply_buy_guard_downgrades_short_member_and_weak_news_buys():
     hot_short = {**_buy("F", change_1m=30.0), "horizon": "短期"}
     buy_guard.apply_buy_guard([hot_short], "candidate")
     assert hot_short["guard"]["reason"] == "hot"
+
+
+def test_price_stats_has_60_day_annual_volatility():
+    import numpy as np
+    import pandas as pd
+
+    import fetch_prices
+
+    days = pd.bdate_range("2026-01-01", periods=120)
+    # 1日おきに +2% と -2% をくり返す株価。1日の騰落率の標準偏差は約2%、年率で約32%
+    closes = pd.Series(100 * np.cumprod([1.0] + [1.02 if i % 2 else 1 / 1.02 for i in range(119)]), index=days)
+    stats = fetch_prices._stats_from_closes("TEST", closes)
+    expected = closes.pct_change().dropna().tail(60).std() * (252 ** 0.5) * 100
+    assert abs(stats["volatility_60d_annual_pct"] - expected) < 1e-9 and 30 < expected < 34
+    # 40日分の値動きが無ければ出さない
+    assert fetch_prices._stats_from_closes("TEST", closes.tail(30))["volatility_60d_annual_pct"] is None
+
+
+def test_volatile_buys_are_downgraded_after_the_other_reasons():
+    assert buy_guard.volatility_reason({"volatility_60d_annual_pct": 34.9}) is None
+    assert buy_guard.volatility_reason({"volatility_60d_annual_pct": 35.0})[0] == "volatile"
+    assert buy_guard.volatility_reason(None) is None
+
+    def buy(symbol, vol, **extra):
+        r = {**_buy(symbol), "horizon": "中長期", "subscores": {"trend": 30, "news": 30, "macro": 10}, **extra}
+        r["price_stats"]["volatility_60d_annual_pct"] = vol
+        return r
+
+    rough, calm = buy("A", 48.2), buy("B", 22.0)
+    crypto = buy("BTC-USD", 80.0, market="暗号資産")
+    assert buy_guard.apply_buy_guard([rough, calm, crypto], "candidate") == 1
+    assert rough["recommendation"] == "様子見" and rough["guard"] == {"reason": "volatile", "ai_recommendation": "買い候補"}
+    assert "直近3か月の値動きの荒さが年率48%と大きい銘柄のため" in rough["guard_note"]
+    assert calm["recommendation"] == crypto["recommendation"] == "買い候補"
+
+    # ほかの理由にも当てはまるときは、そちらを記録する（値動きの決まりで増えた分だけを別に数えるため）
+    hot = buy("C", 60.0, price_stats={"latest_close": 1.0, "change_1m_pct": 30.0, "volatility_60d_annual_pct": 60.0})
+    member = buy("D", 60.0)
+    buy_guard.apply_buy_guard([hot], "candidate")
+    buy_guard.apply_buy_guard([member], "sector_member")
+    assert hot["guard"]["reason"] == "hot" and member["guard"]["reason"] == "member"
+
+    # AIへの注意書きには入れない（AIの判定を変えずに、決まりで下げた分を答え合わせする）
+    assert buy_guard.prompt_caution({"change_1m_pct": 5.0, "volatility_60d_annual_pct": 60.0}, "JP") == ""
+
+    label = buy_guard.REASON_LABELS["volatile"]
+    record = track_record._empty_record()
+    record["summary_guarded_relative"] = {"volatile": {"correct": 1, "incorrect": 3, "neutral": 0}}
+    rows = track_record.build_accuracy_summary(record)["guarded_breakdown"]
+    assert label == "値動きの荒い銘柄" and rows[0]["label"].startswith("値動きの荒い銘柄（") and rows[0]["relative_accuracy_pct"] == 25

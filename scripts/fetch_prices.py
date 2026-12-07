@@ -108,6 +108,10 @@ def _stats_from_closes(symbol: str, closes: pd.Series) -> dict | None:
     daily_returns = closes.pct_change().dropna()
     recent_returns = daily_returns.tail(20)
     volatility = float(recent_returns.std() * 100) if not recent_returns.empty else None
+    # 直近60営業日の値動きの荒さを年率に直したもの（buy_guard の「値動きの荒い銘柄」に使う）。
+    # 1日の騰落率の標準偏差 × √252。40日分そろわなければ出さない。
+    returns_60d = daily_returns.tail(60)
+    volatility_60d_annual = float(returns_60d.std() * (252 ** 0.5) * 100) if len(returns_60d) >= 40 else None
 
     one_year = closes.tail(252) if len(closes) >= 2 else closes
     high_52w = float(one_year.max())
@@ -130,6 +134,7 @@ def _stats_from_closes(symbol: str, closes: pd.Series) -> dict | None:
         "change_6m_pct": pct_change_over(126),
         "change_1y_pct": pct_change_over(252),
         "volatility_20d_pct": volatility,
+        "volatility_60d_annual_pct": volatility_60d_annual,
         "high_52w": high_52w,
         "low_52w": low_52w,
         "off_52w_high_pct": off_high_pct,

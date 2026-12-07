@@ -20,10 +20,30 @@ AIの判定そのもの（ai_recommendation）は残し、track_record では通
   3観点のうち、その後の指数比の値動きといちばん連動していたのがニュース（相関0.13。値動き0.06、マクロ0.02）
 
 3つを除いた残りの買い候補（428件）は59%・+0.1%。
+
+2026-12-07 に「値動きの荒い銘柄」を足した（ユーザーの「もっと買い候補の的中率をあげてほしい」）。8/12〜11/23 の
+買い候補（暗号資産・投資信託を除く）を、判定前の株価から計算した特徴と、判定から10・20営業日後の指数比で
+突き合わせたところ、いちばんはっきり分かれたのが直近60営業日の値動きの荒さ（1日の騰落率の標準偏差を年率に
+直したもの）だった。上の5つの決まりで残る買い候補（10営業日後962件・20営業日後838件）では次のとおり。
+
+- 年率35%以上（220件・212件）: 10営業日後 24%・指数との差の平均−3.8%、20営業日後 24%・−7.2%
+- 年率35%未満（742件・626件）: 10営業日後 64%・+2.1%、20営業日後 58%・+1.7%
+  （決まりの後の全体は 55%・+0.7%、20営業日後 49%・−0.5%）
+
+期間で分けても（決まりをかける前の買い候補全部、10営業日後）、35%以上は 8/12〜10/19 が22%（35%未満は60%）、
+10/20〜11/9 が24%（69%）、11/10〜 が33%（52%）で、どの期間も低かった。ただし 11/10〜 は指数との差の平均では
+ほとんど差が無かった（−0.6% と +0.3%）。決まりの後では日本株28%（35%未満68%）・米国株21%（59%）、
+注目テーマ26%（62%）・ウォッチリスト14%（86%）で、スコアの高い低いでも変わらなかった。値動きの荒い株ほど
+その後の成績が悪いことは、長い期間の研究でも知られている（低ボラティリティ効果。Ang ほか 2006、Baker ほか 2011）。
+11/10〜 の弱まりがこの時期だけのものかは、様子見に下げた分の答え合わせ（summary_guarded の volatile）で確かめる。
+
+ほかの決まりと区別して効き目を確かめられるよう、理由はほかの5つに当てはまらないときだけ付ける。AIへの
+注意書き（prompt_caution）には入れない。AIの判定を変えずに、決まりだけで下げた分を答え合わせするため。
 """
 
 HOT_1M_PCT = 20.0
 FALLING_OFF_HIGH_PCT = -30.0
+VOLATILE_60D_ANNUAL_PCT = 35.0
 
 WEAK_NEWS_SCORE = 20
 
@@ -33,6 +53,7 @@ REASON_LABELS = {
     "short": "短期の買い候補",
     "member": "業種の代表銘柄の買い候補",
     "weak_news": "ニュースの裏付けが弱い買い候補",
+    "volatile": "値動きの荒い銘柄",
 }
 
 _REASON_NOTES = {
@@ -66,10 +87,19 @@ def judgment_reason(result: dict, group: str | None = None) -> tuple[str, str] |
     return None
 
 
+def volatility_reason(price_stats: dict | None) -> tuple[str, str] | None:
+    """直近60営業日の値動きが年率35%以上なら ("volatile", 説明)。当てはまらなければNone。"""
+    vol = (price_stats or {}).get("volatility_60d_annual_pct")
+    if isinstance(vol, (int, float)) and vol >= VOLATILE_60D_ANNUAL_PCT:
+        return "volatile", f"直近3か月の値動きの荒さが年率{vol:.0f}%と大きい銘柄"
+    return None
+
+
 def apply_buy_guard(results: list[dict], group: str | None = None) -> int:
     """当てはまる買い候補を様子見に下げる（in-place）。下げた件数を返す。
 
-    理由は株価の動き（急騰・急落）を先に見て、無ければ判定の中身（短期・業種の代表銘柄・ニュース）を見る。
+    理由は株価の動き（急騰・急落）を先に見て、無ければ判定の中身（短期・業種の代表銘柄・ニュース）、
+    最後に値動きの荒さを見る。
 
     暗号資産は値動きの幅が株と違い、この集計にも入れていないため対象にしない。
     すでに下げた結果にもう一度かけても変わらない（分析に失敗して前回の判定を埋めた後にもかけるため）。
@@ -78,7 +108,9 @@ def apply_buy_guard(results: list[dict], group: str | None = None) -> int:
     for r in results:
         if r.get("recommendation") != "買い候補" or r.get("market") == "暗号資産":
             continue
-        found = guard_reason(r.get("price_stats")) or judgment_reason(r, group)
+        found = (
+            guard_reason(r.get("price_stats")) or judgment_reason(r, group) or volatility_reason(r.get("price_stats"))
+        )
         if not found:
             continue
         key, text = found
