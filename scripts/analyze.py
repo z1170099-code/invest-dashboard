@@ -1092,9 +1092,34 @@ def _generate_json(
     各モデル2回まで試し、ダメなら予備のモデル（FALLBACK_MODEL）でも試す。1日の上限に
     達したモデルは_exhausted_modelsに入れ、この実行の残りの銘柄では呼ばない（上限切れの
     モデルを毎回呼んでリトライ待ちを繰り返すと、実行時間が何十分も延びるため）。
+
+    1本目のキーで、どのモデルも1日の上限に達して使えなくなったときだけ、2本目のキー
+    （環境変数 GEMINI_API_KEY_2、別のプロジェクトで作ったもの）で同じ順に試す（2026-12-08〜）。
+    上限はプロジェクトごとに数えられるため、同じプロジェクトのキーを入れても増えない。
     """
-    for current in dict.fromkeys([model, FALLBACK_MODEL]):
-        if current in _exhausted_models:
+    models = list(dict.fromkeys([model, FALLBACK_MODEL]))
+    result = _try_models(client, models, _exhausted_models, prompt, system_instruction, schema, symbol, "")
+    if result is not None or not all(m in _exhausted_models for m in models):
+        return result
+    spare = _spare_client()
+    if spare is None:
+        return None
+    return _try_models(spare, models, _spare_exhausted_models, prompt, system_instruction, schema, symbol, "（2本目のキー）")
+
+
+def _try_models(
+    client: genai.Client,
+    models: list[str],
+    exhausted: set[str],
+    prompt: str,
+    system_instruction: str,
+    schema: dict,
+    symbol: str,
+    key_label: str,
+) -> tuple[dict, str] | None:
+    """1つのキーで、models を順に試す。使えなくなったモデルは exhausted に入れる。"""
+    for current in models:
+        if current in exhausted:
             continue
         # 予備のモデルは最後の砦なので、混雑（503）でも待ち時間を延ばしながら3回まで試す。
         attempts = 3 if current == FALLBACK_MODEL else 2
@@ -1113,22 +1138,38 @@ def _generate_json(
                 return json.loads(response.text), current
             except Exception as exc:
                 if _is_daily_quota_error(exc):
-                    logger.warning("%s は1日の利用上限に達したため、以降の銘柄では使いません。", current)
-                    _exhausted_models.add(current)
+                    logger.warning("%s%s は1日の利用上限に達したため、以降の銘柄では使いません。", current, key_label)
+                    exhausted.add(current)
                     break
                 if _is_model_missing_error(exc):
                     # 名前の誤りや提供終了で、何度呼んでも結果は同じ。再試行の待ち時間で実行が
                     # 1時間以上延びたことがある（11/06）ため、すぐに使わないモデルとして扱う。
-                    logger.error("%s が見つからないため、以降の銘柄では使いません: %s", current, exc)
-                    _exhausted_models.add(current)
+                    logger.error("%s%s が見つからないため、以降の銘柄では使いません: %s", current, key_label, exc)
+                    exhausted.add(current)
                     break
                 if current != FALLBACK_MODEL and "503" in str(exc):
                     # 混雑による一時的な失敗。再試行も1日の回数に数えられるため、すぐ予備のモデルに切り替える。
                     logger.warning("%s が混雑しているため、%s は予備のモデルで分析します。", current, symbol)
                     break
-                logger.exception("Gemini分析に失敗しました（%s、試行%d回目）: %s", current, attempt + 1, symbol)
+                logger.exception(
+                    "Gemini分析に失敗しました（%s%s、試行%d回目）: %s", current, key_label, attempt + 1, symbol
+                )
                 time.sleep(8 * (attempt + 1))
     return None
+
+
+# 2本目のキー（GEMINI_API_KEY_2）のクライアントと、そのキーで使えなくなったモデル。未設定なら使わない。
+_spare_client_cache: list = []
+_spare_exhausted_models: set[str] = set()
+
+
+def _spare_client() -> genai.Client | None:
+    if not _spare_client_cache:
+        api_key = (os.environ.get("GEMINI_API_KEY_2") or "").strip()
+        _spare_client_cache.append(_make_client(api_key) if api_key else None)
+        if api_key:
+            logger.info("1本目のキーが1日の上限に達したため、2本目のキーに切り替えます。")
+    return _spare_client_cache[0]
 
 
 def _get_client() -> genai.Client:
@@ -1138,6 +1179,10 @@ def _get_client() -> genai.Client:
             "環境変数 GEMINI_API_KEY が設定されていません。"
             ".env またはGitHub Secretsを確認してください。"
         )
+    return _make_client(api_key)
+
+
+def _make_client(api_key: str) -> genai.Client:
     # 問い合わせ先は v1beta に固定する。v1 には gemini-flash-lite-latest のような「-latest」の
     # 呼び名がなく、google-genai 3.0.0 で既定が v1 に変わったときに予備のモデルが全滅した（11/06）。
     return genai.Client(

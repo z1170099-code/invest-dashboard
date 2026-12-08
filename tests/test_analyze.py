@@ -556,3 +556,39 @@ def test_dividend_section_only_for_high_dividend_list():
 def test_fundamentals_section_shows_payout_ratio():
     text = analyze._build_fundamentals_section({"trailingAnnualDividendYield": 0.04, "payoutRatio": 0.45})
     assert "配当利回り（実績）: +4.0% / 配当性向: +45.0%" in text
+
+
+def test_generate_json_switches_to_second_key_when_first_key_is_used_up(monkeypatch):
+    monkeypatch.setattr(analyze.time, "sleep", lambda s: None)
+    monkeypatch.setattr(analyze, "_exhausted_models", set())
+    monkeypatch.setattr(analyze, "_spare_exhausted_models", set())
+    daily = Exception("429 RESOURCE_EXHAUSTED quotaId: GenerateRequestsPerDayPerProjectPerModel-FreeTier")
+    first = _FakeClient({"primary": daily, analyze.FALLBACK_MODEL: daily})
+    second = _FakeClient({})
+    monkeypatch.setattr(analyze, "_spare_client_cache", [second])
+    assert analyze._generate_json(first, "primary", "p", "s", {}, "AAA") == ({"ok": True}, "primary")
+    assert first.models.calls == ["primary", analyze.FALLBACK_MODEL] and second.models.calls == ["primary"]
+    # 次の銘柄からは1本目を呼ばずに2本目へ
+    first.models.calls.clear()
+    analyze._generate_json(first, "primary", "p", "s", {}, "BBB")
+    assert first.models.calls == [] and second.models.calls == ["primary", "primary"]
+
+
+def test_generate_json_does_not_use_second_key_for_other_errors(monkeypatch):
+    monkeypatch.setattr(analyze.time, "sleep", lambda s: None)
+    monkeypatch.setattr(analyze, "_exhausted_models", set())
+    second = _FakeClient({})
+    monkeypatch.setattr(analyze, "_spare_client_cache", [second])
+    boom = Exception("500 internal")
+    first = _FakeClient({"primary": boom, analyze.FALLBACK_MODEL: boom})
+    assert analyze._generate_json(first, "primary", "p", "s", {}, "AAA") is None
+    assert second.models.calls == []
+
+
+def test_spare_client_is_none_without_second_key(monkeypatch):
+    monkeypatch.setattr(analyze, "_spare_client_cache", [])
+    monkeypatch.delenv("GEMINI_API_KEY_2", raising=False)
+    assert analyze._spare_client() is None
+    monkeypatch.setattr(analyze, "_spare_client_cache", [])
+    monkeypatch.setenv("GEMINI_API_KEY_2", "  ")
+    assert analyze._spare_client() is None

@@ -50,6 +50,8 @@ jobs:
         working-directory: scripts
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # 2本目のキー（別のプロジェクトで作ったもの）。1本目が1日の上限に達したら使う。未登録なら空で、使わない
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           NOTIFY_TO_EMAIL: ${{ secrets.NOTIFY_TO_EMAIL }}
