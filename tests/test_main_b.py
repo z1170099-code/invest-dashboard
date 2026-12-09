@@ -1,0 +1,178 @@
+import datetime as dt
+import json
+
+import main_b
+
+TODAY = dt.date(2026, 12, 9)
+
+
+def _pool():
+    return [
+        ("watchlist", {"symbol": "AAA", "name": "A社", "market": "US"}),
+        ("candidate", {"symbol": "BBB.T", "name": "B社", "market": "JP"}),
+        ("candidate", {"symbol": "CCC.T", "name": "C社", "market": "JP"}),
+        ("yutai", {"symbol": "DDD.T", "name": "D社", "market": "JP"}),
+    ]
+
+
+def test_load_pool_skips_crypto_etf_and_duplicates(tmp_path):
+    (tmp_path / "watchlist.yaml").write_text(
+        "tickers:\n- {symbol: AAA, name: A, market: US}\n- {symbol: ETF1, name: E, market: ETF}\n", encoding="utf-8"
+    )
+    (tmp_path / "candidate_pool.yaml").write_text(
+        "candidates:\n- {symbol: AAA, name: A, market: US}\n- {symbol: BTC-USD, name: B, market: 暗号資産}\n"
+        "- {symbol: BBB.T, name: B, market: JP}\n",
+        encoding="utf-8",
+    )
+    pool = main_b.load_pool(tmp_path)
+    assert [(g, t["symbol"]) for g, t in pool] == [("watchlist", "AAA"), ("candidate", "BBB.T")]
+
+
+def test_only_stocks_judged_by_app_a_today_are_selected_oldest_first():
+    a_history = {
+        "watchlist:AAA": {"date": "2026-12-09", "recommendation": "買い候補", "score": 30},
+        "candidate:BBB.T": {"date": "2026-12-08", "recommendation": "売り候補"},  # 今日ではない
+        "candidate:CCC.T": {"date": "2026-12-09", "recommendation": "様子見"},
+        "yutai:DDD.T": {"date": "2026-12-09", "recommendation": "買い候補"},
+    }
+    a_today = main_b.a_judgments_today(a_history, _pool(), TODAY)
+    assert set(a_today) == {"AAA", "CCC.T", "DDD.T"}
+    b_history = {"watchlist:AAA": {"date": "2026-12-08"}, "yutai:DDD.T": {"date": "2026-12-05"}}
+    selected = main_b.select_today(_pool(), a_today, b_history, 2)
+    # Bがまだ分析していない CCC.T → いちばん前に分析した DDD.T
+    assert [t["symbol"] for _, t in selected] == ["CCC.T", "DDD.T"]
+
+
+def _result(symbol, rec, price=100.0, failed=False):
+    return {
+        "symbol": symbol, "name": symbol, "market": "JP", "recommendation": rec, "score": 20,
+        "analysis_failed": failed, "reasoning": "理由", "model": "llama",
+        "price_stats": {"latest_close": price, "benchmark_symbol": "1306.T", "benchmark_price": 1000.0},
+    }
+
+
+def test_build_entries_pairs_a_and_b_and_skips_failed():
+    a_today = {"AAA": {"recommendation": "買い候補", "score": 30}, "BBB.T": {"recommendation": "様子見"}}
+    results = [_result("AAA", "売り候補"), _result("BBB.T", "買い候補", failed=True)]
+    entries = main_b.build_entries(results, {"AAA": "watchlist", "BBB.T": "candidate"}, a_today, TODAY)
+    assert len(entries) == 1
+    e = entries[0]
+    assert e["a"]["recommendation"] == "買い候補" and e["b"]["recommendation"] == "売り候補"
+    assert e["resolve_after"] == "2027-01-08" and e["benchmark_price"] == 1000.0
+
+
+def test_judge():
+    assert main_b.judge("買い候補", 3) == "hit"
+    assert main_b.judge("買い候補", -3) == "miss"
+    assert main_b.judge("売り候補", -3) == "hit"
+    assert main_b.judge("売り候補", 0.5) == "even"
+    assert main_b.judge("様子見", 10) == "none"
+
+
+def test_exactly_one_percent_is_not_scored():
+    entries = [_entry("AAA", "買い候補", "買い候補")]
+    main_b.resolve_entries(entries, {"AAA": 103.0, "1306.T": 1020.0}, TODAY)  # 3% − 2% = 1%
+    assert entries[0]["result"]["a"] == "even"
+
+
+def _entry(symbol, a_rec, b_rec, date="2026-11-01", resolve_after="2026-12-01"):
+    return {
+        "date": date, "group": "candidate", "symbol": symbol, "name": symbol, "market": "JP",
+        "price": 100.0, "benchmark_symbol": "1306.T", "benchmark_price": 1000.0, "resolve_after": resolve_after,
+        "a": {"recommendation": a_rec, "score": 20}, "b": {"recommendation": b_rec, "score": -20},
+    }
+
+
+def test_resolve_and_summarize():
+    entries = [
+        _entry("AAA", "買い候補", "売り候補"),  # 株価+10%・指数+2% → 指数より+8%: Aの勝ち
+        _entry("BBB", "買い候補", "買い候補"),  # 指数より−8%: 両方外れ
+        _entry("CCC", "様子見", "売り候補"),  # 指数より−8%: Bの勝ち
+        _entry("DDD", "買い候補", "買い候補", resolve_after="2026-12-20"),  # まだ
+        _entry("EEE", "買い候補", "様子見"),  # 今の値段が取れない → 次回
+    ]
+    prices = {"AAA": 110.0, "BBB": 94.0, "CCC": 94.0, "DDD": 120.0, "1306.T": 1020.0}
+    assert main_b.resolve_entries(entries, prices, TODAY) == 3
+    assert entries[0]["result"]["excess_pct"] == 8.0
+    assert "result" not in entries[3] and "result" not in entries[4]
+    s = main_b.summarize(entries)
+    assert s["resolved"] == 3 and s["pending"] == 2
+    assert s["per_ai"]["a"]["hit"] == 1 and s["per_ai"]["a"]["miss"] == 1 and s["per_ai"]["a"]["rate"] == 50
+    assert s["per_ai"]["b"]["hit"] == 1 and s["per_ai"]["b"]["miss"] == 2 and s["per_ai"]["b"]["rate"] == 33
+    assert s["split"] == {"count": 2, "a_wins": 1, "b_wins": 1}
+    assert s["agree"]["count"] == 1 and s["agree"]["miss"] == 1
+    # 一度答え合わせしたものはやり直さない
+    assert main_b.resolve_entries(entries, {"AAA": 50.0, "1306.T": 1000.0}, TODAY) == 0
+
+
+def test_update_b_history_keeps_stocks_not_analyzed_today():
+    history = {"yutai:DDD.T": {"date": "2026-12-05"}}
+    main_b.update_b_history(
+        history, [_result("AAA", "買い候補"), _result("BBB.T", "様子見", failed=True)],
+        {"AAA": "watchlist", "BBB.T": "candidate"}, TODAY,
+    )
+    assert set(history) == {"yutai:DDD.T", "watchlist:AAA"}
+    assert history["watchlist:AAA"]["date"] == "2026-12-09"
+
+
+def test_render_page_without_data_and_with_data(tmp_path):
+    out = tmp_path / "b" / "index.html"
+    main_b.render(main_b.build_view({"entries": []}, TODAY, "llama"), out)
+    html = out.read_text(encoding="utf-8")
+    assert "まだ答え合わせが済んだ判定はありません" in html and "GROQ_API_KEY" in html and 'href="../"' in html
+
+    entries = [_entry("AAA", "買い候補", "売り候補")]
+    main_b.resolve_entries(entries, {"AAA": 110.0, "1306.T": 1020.0}, TODAY)
+    entries.append(_entry("BBB", "買い候補", "買い候補", date="2026-12-09", resolve_after="2027-01-08"))
+    compare = {"entries": entries}
+    saved = json.dumps(compare, ensure_ascii=False)
+    main_b.render(main_b.build_view(compare, TODAY, "llama"), out)
+    html = out.read_text(encoding="utf-8")
+    assert "今日の判定のくらべ" in html and "同じ判定" in html
+    assert "最近の答え合わせ" in html and "+8.0%" in html and "◯" in html and "✕" in html
+    # 表示用の項目が記録（compare.json）に混ざらない
+    assert json.dumps(compare, ensure_ascii=False) == saved
+
+
+def test_main_without_key_only_renders(tmp_path, monkeypatch):
+    monkeypatch.setattr(main_b, "_COMPARE_PATH", tmp_path / "data" / "compare.json")
+    monkeypatch.setattr(main_b, "_B_HISTORY_PATH", tmp_path / "data" / "history.json")
+    monkeypatch.setattr(main_b, "_OUTPUT_PATH", tmp_path / "docs" / "index.html")
+    monkeypatch.setattr(main_b, "load_dotenv", lambda *a, **k: None)
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.setenv("AI_PROVIDER", "")  # main が groq に書き換えるのを、テストのあとで元に戻す
+    called = []
+    monkeypatch.setattr(main_b, "_analyze_today", lambda *a: called.append(1) or [])
+    main_b.main()
+    assert called == [] and (tmp_path / "docs" / "index.html").exists()
+
+
+def test_analyze_today_pairs_with_app_a(tmp_path, monkeypatch):
+    import fetch_news
+    import fetch_prices
+    import main
+
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "watchlist.yaml").write_text(
+        "tickers:\n- {symbol: AAA, name: A, market: US}\n- {symbol: BBB, name: B, market: US}\n", encoding="utf-8"
+    )
+    a_history = tmp_path / "a.json"
+    a_history.write_text(json.dumps({"watchlist:AAA": {"date": "2026-12-09", "recommendation": "様子見"}}), encoding="utf-8")
+    monkeypatch.setattr(main_b, "_CONFIG_DIR", tmp_path / "config")
+    monkeypatch.setattr(main_b, "_A_HISTORY_PATH", a_history)
+    monkeypatch.setattr(fetch_news, "fetch_macro_news", lambda *a: [])
+    monkeypatch.setattr(fetch_prices, "fetch_benchmarks", lambda: {"^GSPC": {"latest_close": 7000.0}})
+    seen = []
+
+    def fake_group(label, tickers, *args, **kwargs):
+        seen.extend(t["symbol"] for t in tickers)
+        return [{**_result(t["symbol"], "買い候補"), "price_stats": {"latest_close": 10.0, "benchmark_symbol": "^GSPC"}}
+                for t in tickers]
+
+    monkeypatch.setattr(main, "_analyze_group", fake_group)
+    b_history = {}
+    entries = main_b._analyze_today(TODAY, b_history)
+    assert seen == ["AAA"]  # Aが今日判定していない BBB は分析しない
+    assert entries[0]["a"]["recommendation"] == "様子見" and entries[0]["b"]["recommendation"] == "買い候補"
+    assert entries[0]["benchmark_price"] == 7000.0
+    assert "watchlist:AAA" in b_history

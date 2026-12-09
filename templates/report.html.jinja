@@ -306,6 +306,8 @@
   .disclaimer .note-detail { margin-top: 2px; }
 
   .cards-hint { font-size: 0.75rem; color: var(--text-muted); margin: 10px 2px 0; }
+  .section-hint { font-size: 0.875rem; margin: 0 0 10px; }
+  .section-hint a { color: var(--accent); text-decoration: none; }
   .empty-note { color: var(--text-muted); font-size: 0.88rem; background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin: 0; }
 
   section { margin: 30px 0 0; }
@@ -1317,6 +1319,7 @@
     <a href="#crypto">暗号資産</a>
     <a href="#news">ニュース</a>
     <a href="#accuracy">的中率</a>
+    <a href="b/">AIくらべ</a>
   </nav>
 </header>
 
@@ -2166,6 +2169,7 @@
 
   <section id="accuracy">
     <h2>AIの的中率（過去の判定の検証）</h2>
+    <p class="section-hint"><a href="b/">AIくらべ（Gemini と 別の会社のAI「Llama」の成績くらべ）を見る →</a></p>
     <details class="section-note">
       <summary>ℹ️ 検証方法</summary>
       「買い候補」「売り候補」「売却検討」の判定を、その後の株価と比較し、判定の方向（上昇/下落）と

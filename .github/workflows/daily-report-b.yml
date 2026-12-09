@@ -1,0 +1,52 @@
+name: AI Comparison (App B)
+
+# アプリB（docs/b/）: 別の会社のAI（Groq の Llama、無料枠）にも同じ銘柄を判定させ、Gemini と成績を比べる。
+# アプリA（Daily Investment Report）の更新が終わったら動く。Aの「今日の判定」と組にするため、Aより先には動かさない。
+# 1日に1回だけ分析する（同じ日に2回動いても、2回目は答え合わせとページの更新だけ）。
+on:
+  workflow_run:
+    workflows: ["Daily Investment Report"]
+    types: [completed]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: app-b
+  cancel-in-progress: false
+
+jobs:
+  build-report-b:
+    # Aが失敗した日も、それまでに分析できた分があれば比べられるので動かす（Aの判定が無ければ何もしない）
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Generate comparison page
+        working-directory: scripts
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          PYTHONUTF8: "1"
+        run: python main_b.py
+
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/b/ data/b/
+          git diff --cached --quiet || git commit -m "Update AI comparison $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git pull --rebase origin main
+          git push
