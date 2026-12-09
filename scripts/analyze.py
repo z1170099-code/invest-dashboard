@@ -43,8 +43,8 @@ def use_alt_ai() -> bool:
 
 
 def _fallback_model() -> str:
-    # アプリBでは予備のモデルを使わない（2つのAIの比較なので、別のモデルの判定を混ぜない）。
-    return alt_ai.model_name() if use_alt_ai() else FALLBACK_MODEL
+    # アプリBでは Gemini の予備のモデルは使わない。予備は alt_ai が選んだ2番目の無料モデル。
+    return alt_ai.fallback_model() if use_alt_ai() else FALLBACK_MODEL
 
 
 def model_for_group(group: str) -> str:

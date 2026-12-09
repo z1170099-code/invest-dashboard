@@ -31,13 +31,16 @@ PROVIDERS = {
         "models_url": "https://openrouter.ai/api/v1/models",
         "key_env": "OPENROUTER_API_KEY",
         "model_env": "OPENROUTER_MODEL",
-        # 無料モデルの顔ぶれはよく入れ替わるため、実行のたびに一覧から選ぶ（pick_free_model）。
-        # この順に探し、どれも無ければ Llama の無料モデルのうち一番大きいもの。
+        # 無料モデルの顔ぶれはよく入れ替わるため、実行のたびに一覧から選ぶ（rank_free_models）。
+        # 2026-12-09 の初回は Llama の無料モデルが一覧に無く、名前で選べなかった meta/muse-ember-1.1:free が
+        # 12銘柄すべてで JSON を返さなかった。そこで、文章の指示に従うのが得意な有名どころの系統を名前で優先する。
         "preferred_models": (
             "meta-llama/llama-3.3-70b-instruct:free",
             "meta-llama/llama-4-maverick:free",
             "meta-llama/llama-4-scout:free",
         ),
+        # この順に探す（Google の Gemma は Gemini と同じ会社なので使わない）
+        "preferred_families": ("llama", "deepseek", "qwen", "mistral", "gpt-oss", "kimi", "glm"),
         "default_model": "meta-llama/llama-3.3-70b-instruct:free",
         # 1分20回までなので、10秒あければ十分
         "min_interval_sec": 10,
@@ -58,7 +61,10 @@ PROVIDERS = {
 DEFAULT_PROVIDER = "openrouter"
 _TIMEOUT_SEC = 120
 _MAX_RATE_LIMIT_WAITS = 3
-_MAX_OUTPUT_TOKENS = 1500
+# 考える過程（reasoning）を出すモデルは、その分も出力の量に数えられる。少ないと答えの JSON まで届かない
+_MAX_OUTPUT_TOKENS = 4000
+# 続けてこの回数 JSON を返さなかったモデルは「使えないモデル」として、予備のモデルに切り替える
+_MAX_BAD_ANSWERS = 3
 _model_cache: dict[str, str] = {}
 
 
@@ -72,39 +78,68 @@ def api_key(name: str) -> str:
     return (os.environ.get(PROVIDERS[name]["key_env"]) or "").strip()
 
 
-def pick_free_model(models: list[dict], preferred: tuple[str, ...]) -> str | None:
-    """OpenRouter のモデル一覧から、使う無料モデルを選ぶ。"""
-    free = [m["id"] for m in models if str(m.get("id", "")).endswith(":free")]
-    for model_id in preferred:
-        if model_id in free:
-            return model_id
-    llamas = [m for m in free if "llama" in m.lower()]
+_SKIP_WORDS = ("gemma", "gemini", "vision", "-vl", "coder", "embed", "guard", "audio", "image")
+
+
+def rank_free_models(models: list[dict], preferred: tuple[str, ...], families: tuple[str, ...]) -> list[str]:
+    """OpenRouter のモデル一覧から、使う順に並べた無料モデル（名前が :free で終わるもの）。
+
+    名前を挙げたモデル → 系統（families）の順に、同じ系統の中では大きいもの（70b など）から。
+    文章以外向け（画像・プログラム専用など）と、Gemini と同じ Google のモデルは除く。どの系統でもないものは最後。
+    """
+    free = [str(m["id"]) for m in models if str(m.get("id", "")).endswith(":free")]
+    usable = [m for m in free if not any(w in m.lower() for w in _SKIP_WORDS)]
 
     def size(model_id: str) -> int:
         found = re.findall(r"(\d+)b", model_id.lower())
         return max((int(x) for x in found), default=0)
 
-    return max(llamas, key=size) if llamas else (free[0] if free else None)
+    def family(model_id: str) -> int:
+        lowered = model_id.lower()
+        return next((i for i, f in enumerate(families) if f in lowered), len(families))
+
+    named = [m for m in preferred if m in usable]
+    rest = sorted((m for m in usable if m not in named), key=lambda m: (family(m), -size(m)))
+    return named + rest
 
 
-def model_name() -> str:
+def pick_free_model(models: list[dict], preferred: tuple[str, ...], families: tuple[str, ...] = ()) -> str | None:
+    ranked = rank_free_models(models, preferred, families)
+    return ranked[0] if ranked else None
+
+
+def candidate_models() -> list[str]:
+    """使うモデルの候補（先頭が本命、2番目が予備）。"""
     name = provider() or DEFAULT_PROVIDER
     conf = PROVIDERS[name]
     override = (os.environ.get(conf["model_env"]) or "").strip()
     if override:
-        return override
+        return [override]
     if name not in _model_cache:
-        model = None
+        ranked = []
         if conf.get("models_url"):
             try:
                 resp = requests.get(conf["models_url"], timeout=30)
                 resp.raise_for_status()
-                model = pick_free_model(resp.json().get("data") or [], conf["preferred_models"])
+                data = resp.json().get("data") or []
+                free = sorted(str(m["id"]) for m in data if str(m.get("id", "")).endswith(":free"))
+                logger.info("%s の無料モデル（%d件）: %s", conf["label"], len(free), ", ".join(free))
+                ranked = rank_free_models(data, conf["preferred_models"], conf.get("preferred_families", ()))
             except Exception:
                 logger.exception("%s のモデル一覧を取れなかったため、既定のモデルを使います。", conf["label"])
-        _model_cache[name] = model or conf["default_model"]
-        logger.info("アプリBのAIは %s の %s を使います。", conf["label"], _model_cache[name])
+        _model_cache[name] = ranked[:2] or [conf["default_model"]]
+        logger.info("アプリBのAIは %s の %s を使います（予備: %s）。", conf["label"], _model_cache[name][0],
+                    _model_cache[name][-1])
     return _model_cache[name]
+
+
+def model_name() -> str:
+    return candidate_models()[0]
+
+
+def fallback_model() -> str:
+    """本命のモデルが使えない（JSONを返さない・提供終了など）ときに切り替えるモデル。"""
+    return candidate_models()[-1]
 
 
 def display_name(model: str) -> str:
@@ -182,6 +217,7 @@ class AltAIClient:
         self._sleep = sleep
         self._clock = clock
         self._last_call = None
+        self._bad_answers: dict[str, int] = {}
         self.models = _Models(self)
 
     def _wait_interval(self) -> None:
@@ -205,6 +241,9 @@ class AltAIClient:
         }
         if self.conf["json_mode"]:
             body["response_format"] = {"type": "json_object"}
+        else:
+            # 考える過程を出すモデルでも、考える量を少なめにして答えまで出させる（対応しないモデルは無視する）
+            body["reasoning"] = {"effort": "low"}
         label = self.conf["label"]
         for _ in range(_MAX_RATE_LIMIT_WAITS + 1):
             self._wait_interval()
@@ -232,12 +271,40 @@ class AltAIClient:
             if payload.get("error"):
                 # OpenRouter は、先のサービスで失敗したときに 200 のまま error を返すことがある
                 raise AltAIError(f"{label}: {payload['error']}")
-            data = extract_json(payload["choices"][0]["message"]["content"])
-            missing = missing_required(data, schema)
-            if missing:
-                raise AltAIError(f"応答に必要な項目がありません: {', '.join(missing)}")
+            try:
+                data = self._answer(payload, schema)
+            except AltAIError:
+                self._bad_answers[model] = self._bad_answers.get(model, 0) + 1
+                if self._bad_answers[model] >= _MAX_BAD_ANSWERS:
+                    # analyze._is_model_missing_error が拾い、以降はこのモデルを呼ばずに予備へ切り替える
+                    raise AltAIError(f"404 NOT_FOUND: {model} は続けて{_MAX_BAD_ANSWERS}回、使える答えを返さなかったため使いません")
+                raise
+            self._bad_answers[model] = 0
             return _Response(json.dumps(data, ensure_ascii=False))
         raise AltAIError(f"429: {label}の1分あたりの上限に当たり続けたため、この銘柄はあきらめます。")
+
+
+    @staticmethod
+    def _answer(payload: dict, schema: dict) -> dict:
+        choice = (payload.get("choices") or [{}])[0]
+        message = choice.get("message") or {}
+        content = message.get("content") or ""
+        try:
+            data = extract_json(content)
+        except AltAIError:
+            # 答えが本文ではなく、考える過程の欄に入ってしまうモデルがある
+            reasoning = message.get("reasoning") or ""
+            try:
+                data = extract_json(reasoning)
+            except AltAIError:
+                raise AltAIError(
+                    f"応答にJSONがありません（finish_reason={choice.get('finish_reason')}, "
+                    f"本文{len(content)}文字: {content[:200]!r}, 考える過程{len(reasoning)}文字）"
+                ) from None
+        missing = missing_required(data, schema)
+        if missing:
+            raise AltAIError(f"応答に必要な項目がありません: {', '.join(missing)}")
+        return data
 
 
 def _error_message(resp) -> str:

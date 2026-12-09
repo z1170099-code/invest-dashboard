@@ -127,16 +127,59 @@ def test_openrouter_error_inside_200_is_an_error():
         client.models.generate_content(model="m", contents="c", config=_config())
 
 
-def test_pick_free_model():
+def test_rank_free_models():
+    conf = alt_ai.PROVIDERS["openrouter"]
+    pref, fam = conf["preferred_models"], conf["preferred_families"]
     models = [{"id": "meta-llama/llama-3.3-70b-instruct"}, {"id": "qwen/qwen3-32b:free"},
               {"id": "meta-llama/llama-3.2-3b-instruct:free"}, {"id": "meta-llama/llama-4-scout:free"}]
-    pref = alt_ai.PROVIDERS["openrouter"]["preferred_models"]
-    assert alt_ai.pick_free_model(models, pref) == "meta-llama/llama-4-scout:free"
-    models = [{"id": "qwen/qwen3-32b:free"}, {"id": "meta-llama/llama-3.2-3b-instruct:free"},
-              {"id": "meta-llama/llama-3.1-8b-instruct:free"}]
-    assert alt_ai.pick_free_model(models, pref) == "meta-llama/llama-3.1-8b-instruct:free"
-    assert alt_ai.pick_free_model([{"id": "qwen/qwen3-32b:free"}], pref) == "qwen/qwen3-32b:free"
-    assert alt_ai.pick_free_model([{"id": "x/paid"}], pref) is None
+    assert alt_ai.pick_free_model(models, pref, fam) == "meta-llama/llama-4-scout:free"
+    # 2026-12-09 の一覧のように Llama が無く、名前の分からないモデルが先頭にある場合
+    models = [{"id": "meta/muse-ember-1.1:free"}, {"id": "google/gemma-3-27b-it:free"},
+              {"id": "qwen/qwen3-coder:free"}, {"id": "mistralai/mistral-small-3.2-24b-instruct:free"},
+              {"id": "qwen/qwen3-235b-a22b:free"}, {"id": "deepseek/deepseek-chat-v3.1:free"}]
+    assert alt_ai.rank_free_models(models, pref, fam) == [
+        "deepseek/deepseek-chat-v3.1:free", "qwen/qwen3-235b-a22b:free",
+        "mistralai/mistral-small-3.2-24b-instruct:free", "meta/muse-ember-1.1:free",
+    ]
+    assert alt_ai.pick_free_model([{"id": "x/paid"}], pref, fam) is None
+
+
+def test_candidates_and_fallback(monkeypatch):
+    monkeypatch.setenv("AI_PROVIDER", "openrouter")
+    monkeypatch.delenv("OPENROUTER_MODEL", raising=False)
+    monkeypatch.setattr(alt_ai, "_model_cache", {})
+
+    class _ListResp:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"data": [{"id": "meta/muse-ember-1.1:free"}, {"id": "qwen/qwen3-235b-a22b:free"},
+                             {"id": "deepseek/deepseek-chat-v3.1:free"}]}
+
+    monkeypatch.setattr(alt_ai.requests, "get", lambda *a, **k: _ListResp())
+    assert alt_ai.model_name() == "deepseek/deepseek-chat-v3.1:free"
+    assert analyze._fallback_model() == "qwen/qwen3-235b-a22b:free"
+
+
+def test_model_that_keeps_returning_no_json_is_dropped():
+    empty = _Resp(200, {"choices": [{"message": {"content": ""}, "finish_reason": "length"}]})
+    client, _ = _client([empty, empty, empty], name="openrouter")
+    for _ in range(2):
+        with pytest.raises(alt_ai.AltAIError, match="finish_reason=length") as info:
+            client.models.generate_content(model="m", contents="c", config=_config())
+        assert not analyze._is_model_missing_error(info.value)
+    with pytest.raises(alt_ai.AltAIError) as info:
+        client.models.generate_content(model="m", contents="c", config=_config())
+    assert analyze._is_model_missing_error(info.value)
+
+
+def test_answer_in_reasoning_field_is_used():
+    good = {"subscores": {"trend": 1}, "reasoning": "x"}
+    payload = {"choices": [{"message": {"content": None, "reasoning": "考え中… " + json.dumps(good)}}]}
+    client, session = _client([_Resp(200, payload)], name="openrouter")
+    assert json.loads(client.models.generate_content(model="m", contents="c", config=_config()).text) == good
+    assert session.bodies[0]["reasoning"] == {"effort": "low"}
 
 
 def test_display_name():
@@ -153,7 +196,7 @@ def test_analyze_uses_alt_ai_when_provider_is_set(monkeypatch):
     assert isinstance(client, alt_ai.AltAIClient) and client.conf["label"] == "OpenRouter"
     assert analyze.model_for_group("candidate") == "meta-llama/llama-3.3-70b-instruct:free"
     assert analyze.model_for_group("watchlist") == "meta-llama/llama-3.3-70b-instruct:free"
-    # 比較のため、Gemini の予備のモデルにも2本目のキーにも切り替えない
+    # Gemini の予備のモデルにも2本目のキーにも切り替えない（モデルを固定したときは予備も同じ）
     assert analyze._fallback_model() == "meta-llama/llama-3.3-70b-instruct:free"
     monkeypatch.setattr(analyze, "_spare_client_cache", [])
     monkeypatch.setenv("GEMINI_API_KEY_2", "x")
