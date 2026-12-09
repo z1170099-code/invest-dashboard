@@ -691,6 +691,47 @@ ETF・暗号資産など対応する指数が無い市場は対象外です。
 
 ---
 
+## アプリB: 別の会社のAIとの成績くらべ（2026-12-09〜）
+
+Gemini（Google）のほかに、別の会社のAI（[OpenRouter](https://openrouter.ai/) の無料モデル。Meta の Llama を優先）にも
+同じ銘柄を判定させ、どちらがよく当たるかを比べるページです。いつものページの「AIくらべ」から開けます（`docs/b/index.html`）。
+
+- 動くタイミング: 毎朝のアプリA（Daily Investment Report）が終わったあとに、`.github/workflows/daily-report-b.yml` が自動で動く。
+  分析は1日1回だけ（夕方の予備便のあとに動いても、2回目は答え合わせとページの更新だけ）
+- 対象: ウォッチリスト・買い候補・株主優待・高配当株のうち、日本株と米国株（暗号資産・ETFは指数と比べられないため除く）。
+  そのうちアプリAが**その日に判定した**銘柄だけを、Bがしばらく分析していない順に1日12銘柄まで（`B_MAX_STOCKS`）。
+  OpenRouter の無料モデルは、お金を払っていないアカウントだと1日50回まで（公式の説明）。失敗したときのやり直しも数えられるため、余裕を持たせている。
+  全部を一回りするのに数日かかる
+- 使うモデル: OpenRouter の無料モデル（名前が `:free` で終わるもの）の一覧を毎回取り、`meta-llama/llama-3.3-70b-instruct:free` →
+  Llama 4 → ほかの Llama の一番大きいもの、の順に選ぶ（無料モデルの顔ぶれはよく入れ替わるため）。`OPENROUTER_MODEL` で固定もできる
+- AIへの入力: アプリAと同じ指示文・株価データ・財務データ・ニュース（`analyze._build_prompt`）に、Bの前回の判断を添える。
+  量を節約するため、Aにだけある「過去の的中率」と「業種全体の状況」は渡していない
+- 採点: 同じ日・同じ銘柄の2つの判定を、Bが分析した時点の値段から30日後の値動きで、同じ指数（日本株はTOPIX、米国株はS&P500）と
+  比べて答え合わせする。買い候補は指数より上がれば的中、売り候補は下がれば的中、差が±1%以内と様子見は採点しない。
+  Aの判定は様子見に下げる前の、AI自身の判定を使う。記録は `data/b/compare.json`、Bの前回の判断は `data/b/analysis_history.json`
+- アプリAのページ・的中率の記録・メール通知には何も書かない。1日の上限に達したら、残りの銘柄はその日は分析しない
+- 呼び出しは `scripts/alt_ai.py`。`analyze.py` は環境変数 `AI_PROVIDER`（`openrouter` / `groq`）が付いているときだけそちらを使い、
+  予備のモデルや2本目のGeminiキーには切り替えない（2つのAIの比較なので、別のモデルの判定を混ぜない）。
+  Groq（`GROQ_API_KEY`）にも対応しているが、2026-12-09 に登録しようとしたら `signup_blocked` で登録できなかったため既定にしていない
+
+### 始め方（無料）
+
+1. [openrouter.ai](https://openrouter.ai/) で「Sign up」からアカウントを作る（Googleアカウントでも可）。お金の支払い（クレジットの購入）は不要
+2. 右上のメニューの「Keys」（または https://openrouter.ai/settings/keys ）→「Create API Key」でキーを作り、表示されたキーをコピーする
+   （あとから見られないので、すぐ次へ。上限額（Credit limit）を聞かれたら 0 か空欄のままでよい）
+3. スマホのブラウザ（GitHubアプリではなく）で `https://github.com/<ユーザー名>/<リポジトリ名>/settings/secrets/actions/new` を開き、
+   Name: `OPENROUTER_API_KEY`、Secret: コピーしたキー で「Add secret」
+4. 判定が「No endpoints found matching your data policy」で失敗するときは、OpenRouter の「Settings」→「Privacy」
+   （https://openrouter.ai/settings/privacy ）で、無料モデルを使う設定（free endpoints / model training の許可）をオンにする。
+   無料モデルの提供元が、送った文（株価・ニュースの見出しなど。個人の情報は送っていない）を学習に使う場合があるため
+5. 次の朝の更新のあとから判定が始まる。すぐ試すときは「Actions」→「AI Comparison (App B)」→「Run workflow」
+   （その日のアプリAの更新が終わっている必要がある）
+
+キーを登録するまでは、ページに「まだ判定がありません」と出るだけで、ほかには影響しません。
+最初の成績が出るのは、最初の判定から30日後です。
+
+---
+
 ## 売買サマリーの「相場全体の状態」と「リストごとの過去の成績」（2026-11-17〜）
 
 10/18〜11/06 の判定を集計したところ、買い候補は同じ日の平均より上がり、売り候補は下がっていて、

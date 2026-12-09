@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AIくらべ</title>
+<link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#f2f3f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0c10" media="(prefers-color-scheme: dark)">
+<style>
+  /* アプリA（docs/index.html）と同じ色の決まり。上がった＝緑・下がった＝赤、記号でも分かるようにする。 */
+  :root {
+    color-scheme: light;
+    --page: #f2f3f6; --surface-1: #ffffff; --surface-2: #f6f7f9;
+    --text-primary: #12141a; --text-secondary: #4a505c; --text-muted: #656c7a;
+    --border: rgba(18,20,26,0.08); --accent: #2457d6; --accent-soft: rgba(36,87,214,0.10);
+    --up-text: #08703b; --down-text: #c02626; --up-soft: rgba(10,127,67,0.12); --down-soft: rgba(204,43,43,0.10);
+    --a-color: #2457d6; --b-color: #8a4bd6;
+    --shadow: 0 1px 2px rgba(16,24,40,0.04), 0 2px 8px rgba(16,24,40,0.05);
+    --radius: 16px; --maxw: 920px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0a0c10; --surface-1: #14171e; --surface-2: #1b1f28;
+      --text-primary: #f2f4f7; --text-secondary: #b4bac6; --text-muted: #8d94a3;
+      --border: rgba(255,255,255,0.08); --accent: #6d95ff; --accent-soft: rgba(109,149,255,0.14);
+      --up-text: #3ccf83; --down-text: #ff6b6b; --up-soft: rgba(60,207,131,0.14); --down-soft: rgba(255,107,107,0.14);
+      --a-color: #6d95ff; --b-color: #b98cff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif;
+    line-height: 1.6; -webkit-text-size-adjust: 100%; }
+  main { max-width: var(--maxw); margin: 0 auto; padding: 16px 14px 48px; }
+  header { margin: 4px 0 14px; }
+  .back { display: inline-block; color: var(--accent); text-decoration: none; font-size: 14px; padding: 6px 0; }
+  h1 { font-size: 22px; margin: 4px 0 2px; }
+  h2 { font-size: 17px; margin: 0 0 8px; }
+  .meta, .note { color: var(--text-muted); font-size: 13px; }
+  .note { margin: 6px 0 0; }
+  section { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 14px 14px 12px; margin: 0 0 14px; }
+  .score-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .score-box { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; border-top: 4px solid var(--a-color); }
+  .score-box.b { border-top-color: var(--b-color); }
+  .score-box .who { font-size: 13px; color: var(--text-secondary); font-weight: 600; }
+  .score-box .big { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .score-box .small { font-size: 12px; color: var(--text-muted); }
+  .facts { margin: 10px 0 0; padding-left: 1.2em; font-size: 14px; }
+  .facts li { margin: 2px 0; }
+  .pair { border-top: 1px solid var(--border); padding: 10px 0; }
+  .pair:first-of-type { border-top: 0; }
+  .pair .head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .pair .name { font-weight: 600; }
+  .pair .sym { color: var(--text-muted); font-size: 12px; margin-left: 4px; }
+  .tag { font-size: 11px; color: var(--text-muted); background: var(--surface-2); border-radius: 6px; padding: 1px 6px; }
+  .verdicts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+  .verdict { background: var(--surface-2); border-radius: 10px; padding: 6px 8px; font-size: 13px;
+    border-left: 3px solid var(--a-color); }
+  .verdict.b { border-left-color: var(--b-color); }
+  .verdict .who { font-size: 11px; color: var(--text-muted); }
+  .rec { font-weight: 700; }
+  .rec.buy { color: var(--up-text); }
+  .rec.sell { color: var(--down-text); }
+  .agree { font-size: 12px; color: var(--text-muted); }
+  .agree.split { color: var(--accent); font-weight: 600; }
+  details.why { margin-top: 4px; font-size: 13px; color: var(--text-secondary); }
+  details.why summary { cursor: pointer; color: var(--accent); font-size: 12px; }
+  details.why p { margin: 4px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 4px; border-top: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--text-muted); font-weight: 600; font-size: 12px; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.mark { text-align: center; font-size: 15px; }
+  .empty { color: var(--text-muted); font-size: 14px; margin: 4px 0; }
+  @media (max-width: 420px) { .score-box .big { font-size: 24px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a class="back" href="../">← いつものページ（Gemini）へ戻る</a>
+    <h1>AIくらべ</h1>
+    <div class="meta">Gemini（Google）と別の会社のAI（{{ provider_label }}の無料枠で利用中{% if model %}: {{ model }}{% endif %}）に同じ銘柄を判定させ、{{ resolve_days }}日後の成績を比べるページ ・ 更新 {{ generated_at }}</div>
+  </header>
+
+  {% set s = summary %}
+  <section id="score">
+    <h2>どちらがよく当たっているか</h2>
+    {% if s.resolved %}
+    <div class="score-row">
+      {% for side in ["a", "b"] %}{% set x = s.per_ai[side] %}
+      <div class="score-box{% if side == 'b' %} b{% endif %}">
+        <div class="who">{{ x.name }}</div>
+        <div class="big">{% if x.rate is not none %}{{ x.rate }}%{% else %}—{% endif %}</div>
+        <div class="small">的中 {{ x.hit }} ／ 外れ {{ x.miss }}（様子見などで採点しなかった判定 {{ x.skipped }}）</div>
+      </div>
+      {% endfor %}
+    </div>
+    <ul class="facts">
+      <li>答え合わせが済んだ組: {{ s.resolved }}組（答え合わせ待ち {{ s.pending }}組）</li>
+      <li>2つのAIの判定が<strong>分かれた</strong>とき（{{ s.split.count }}組）: Geminiが正しかった {{ s.split.a_wins }}組 ／ {{ b_short }}が正しかった {{ s.split.b_wins }}組</li>
+      <li>2つのAIの判定が<strong>同じ</strong>だったとき（{{ s.agree.count }}組）{% if s.agree.rate is not none %}の的中率: {{ s.agree.rate }}%（的中 {{ s.agree.hit }} ／ 外れ {{ s.agree.miss }}）{% endif %}</li>
+    </ul>
+    {% if s.resolved < 30 %}<p class="note">まだ件数が少ないため、差は偶然の可能性が大きいです。30組を超えるまでは参考程度に見てください。</p>{% endif %}
+    {% else %}
+    <p class="empty">まだ答え合わせが済んだ判定はありません。最初の判定から{{ resolve_days }}日たつと、ここに成績が出ます（答え合わせ待ち {{ s.pending }}組）。</p>
+    {% endif %}
+    <p class="note">採点のしかた: 判定した日の値段から{{ resolve_days }}日後までの値動きを、同じ期間の指数（日本株はTOPIX、米国株はS&amp;P500）と比べます。買い候補は指数より上がれば的中、売り候補は指数より下がれば的中。差が±{{ even_band }}%以内と「様子見」は採点しません。2つのAIとも同じ値段・同じ日で比べます。Geminiの判定は、様子見に下げる前の、AI自身の判定です。</p>
+  </section>
+
+  <section id="today">
+    <h2>{% if list_date == today %}今日の判定のくらべ{% elif list_date %}{{ list_date }} の判定のくらべ{% else %}判定のくらべ{% endif %}</h2>
+    {% if todays %}
+    {% for e in todays %}
+    <div class="pair">
+      <div class="head">
+        <div><span class="name">{{ e.name }}</span><span class="sym">{{ e.symbol }}</span></div>
+        <div><span class="tag">{{ e.group_label }}</span> <span class="agree{% if not e.same %} split{% endif %}">{% if e.same %}同じ判定{% else %}判定が分かれた{% endif %}</span></div>
+      </div>
+      <div class="verdicts">
+        {% for side in ["a", "b"] %}{% set v = e[side] %}
+        <div class="verdict{% if side == 'b' %} b{% endif %}">
+          <div class="who">{{ ai_names[side] }}</div>
+          <span class="rec{% if v.recommendation == '買い候補' %} buy{% elif v.recommendation == '売り候補' %} sell{% endif %}">{% if v.recommendation == '買い候補' %}▲ {% elif v.recommendation == '売り候補' %}▼ {% endif %}{{ v.recommendation }}</span>{% if v.score is not none %} <span class="meta">スコア {{ v.score }}</span>{% endif %}
+          {% if v.reasoning %}<details class="why"><summary>理由</summary><p>{{ v.reasoning }}</p></details>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <p class="empty">まだ判定がありません。{{ provider_label }} の APIキー（{{ key_env }}）を登録すると、次の朝の更新のあとから始まります。</p>
+    {% endif %}
+    <p class="note">無料枠は1日に使える回数が少ないため、1日{{ max_stocks }}銘柄までを順番に判定しています（ウォッチリスト・買い候補・株主優待・高配当株の日本株と米国株）。</p>
+  </section>
+
+  {% if recent %}
+  <section id="recent">
+    <h2>最近の答え合わせ</h2>
+    <table>
+      <thead><tr><th>判定日・銘柄</th><th>Gemini</th><th>{{ b_short }}</th><th class="num">指数との差</th></tr></thead>
+      <tbody>
+      {% for e in recent %}
+      <tr>
+        <td>{{ e.date }}<br>{{ e.name }}</td>
+        <td>{{ e.a.recommendation }}<br><span class="mark">{{ e.result.a_mark }}</span></td>
+        <td>{{ e.b.recommendation }}<br><span class="mark">{{ e.result.b_mark }}</span></td>
+        <td class="num">{{ e.result.excess_display }}<br><span class="meta">株価 {{ e.result.change_display }}</span></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="note">◯＝的中、✕＝外れ、△＝指数との差が小さく採点しない、—＝様子見で採点しない。</p>
+  </section>
+  {% endif %}
+
+  <p class="note">このページはAIの判定をくらべるための参考情報で、投資助言ではありません。</p>
+</main>
+</body>
+</html>

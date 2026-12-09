@@ -13,6 +13,7 @@ import time
 from google import genai
 from google.genai import types
 
+import alt_ai
 from benchmarks import BENCHMARK_BY_MARKET, benchmark_name
 from buy_guard import REASON_LABELS, prompt_caution
 from history import build_key
@@ -36,7 +37,19 @@ PREMIUM_GROUPS = {"holding", "watchlist"}
 _exhausted_models: set[str] = set()
 
 
+def use_alt_ai() -> bool:
+    """比較用のアプリB（main_b.py）では、Gemini の代わりに別の会社のAI（alt_ai.py）で分析する（2026-12-09〜）。"""
+    return alt_ai.provider() is not None
+
+
+def _fallback_model() -> str:
+    # アプリBでは予備のモデルを使わない（2つのAIの比較なので、別のモデルの判定を混ぜない）。
+    return alt_ai.model_name() if use_alt_ai() else FALLBACK_MODEL
+
+
 def model_for_group(group: str) -> str:
+    if use_alt_ai():
+        return alt_ai.model_name()
     """グループに使うモデル。環境変数GEMINI_MODELがあれば全グループでそれを使う。"""
     if os.environ.get("GEMINI_MODEL"):
         return os.environ["GEMINI_MODEL"]
@@ -1097,7 +1110,7 @@ def _generate_json(
     （環境変数 GEMINI_API_KEY_2、別のプロジェクトで作ったもの）で同じ順に試す（2026-12-08〜）。
     上限はプロジェクトごとに数えられるため、同じプロジェクトのキーを入れても増えない。
     """
-    models = list(dict.fromkeys([model, FALLBACK_MODEL]))
+    models = list(dict.fromkeys([model, _fallback_model()]))
     result = _try_models(client, models, _exhausted_models, prompt, system_instruction, schema, symbol, "")
     if result is not None or not all(m in _exhausted_models for m in models):
         return result
@@ -1122,7 +1135,7 @@ def _try_models(
         if current in exhausted:
             continue
         # 予備のモデルは最後の砦なので、混雑（503）でも待ち時間を延ばしながら3回まで試す。
-        attempts = 3 if current == FALLBACK_MODEL else 2
+        attempts = 3 if current == _fallback_model() else 2
         for attempt in range(attempts):
             try:
                 response = client.models.generate_content(
@@ -1147,12 +1160,12 @@ def _try_models(
                     logger.error("%s%s が見つからないため、以降の銘柄では使いません: %s", current, key_label, exc)
                     exhausted.add(current)
                     break
-                if current != FALLBACK_MODEL and "503" in str(exc):
+                if current != _fallback_model() and "503" in str(exc):
                     # 混雑による一時的な失敗。再試行も1日の回数に数えられるため、すぐ予備のモデルに切り替える。
                     logger.warning("%s が混雑しているため、%s は予備のモデルで分析します。", current, symbol)
                     break
                 logger.exception(
-                    "Gemini分析に失敗しました（%s%s、試行%d回目）: %s", current, key_label, attempt + 1, symbol
+                    "AI分析に失敗しました（%s%s、試行%d回目）: %s", current, key_label, attempt + 1, symbol
                 )
                 time.sleep(8 * (attempt + 1))
     return None
@@ -1165,7 +1178,7 @@ _spare_exhausted_models: set[str] = set()
 
 def _spare_client() -> genai.Client | None:
     if not _spare_client_cache:
-        api_key = (os.environ.get("GEMINI_API_KEY_2") or "").strip()
+        api_key = "" if use_alt_ai() else (os.environ.get("GEMINI_API_KEY_2") or "").strip()
         _spare_client_cache.append(_make_client(api_key) if api_key else None)
         if api_key:
             logger.info("1本目のキーが1日の上限に達したため、2本目のキーに切り替えます。")
@@ -1173,6 +1186,12 @@ def _spare_client() -> genai.Client | None:
 
 
 def _get_client() -> genai.Client:
+    name = alt_ai.provider()
+    if name:
+        api_key = alt_ai.api_key(name)
+        if not api_key:
+            raise RuntimeError(f"環境変数 {alt_ai.PROVIDERS[name]['key_env']} が設定されていません。GitHub Secretsを確認してください。")
+        return alt_ai.AltAIClient(name, api_key)
     api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
         raise RuntimeError(
@@ -1267,7 +1286,9 @@ def analyze_all(
         if i > 0:
             # 無料枠のレート制限（1分あたり15リクエスト）に対し、4秒間隔だと
             # ちょうど15回/分で余裕が無くリトライ等で超過しやすいため、5秒に広げている。
-            time.sleep(5)
+            # アプリBのAIは問い合わせの間隔を alt_ai の中で空けるため、ここでは待たない。
+            if not use_alt_ai():
+                time.sleep(5)
         symbol = ticker["symbol"]
         previous = (history or {}).get(build_key(group, symbol))
         streak = get_streak(accuracy_summary, group, symbol)
