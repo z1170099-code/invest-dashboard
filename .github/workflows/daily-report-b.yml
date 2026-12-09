@@ -1,6 +1,6 @@
 name: AI Comparison (App B)
 
-# アプリB（docs/b/）: 別の会社のAI（Groq の Llama、無料枠）にも同じ銘柄を判定させ、Gemini と成績を比べる。
+# アプリB（docs/b/）: 別の会社のAI（OpenRouter の無料モデル。Llama を優先）にも同じ銘柄を判定させ、Gemini と成績を比べる。
 # アプリA（Daily Investment Report）の更新が終わったら動く。Aの「今日の判定」と組にするため、Aより先には動かさない。
 # 1日に1回だけ分析する（同じ日に2回動いても、2回目は答え合わせとページの更新だけ）。
 on:
@@ -38,7 +38,7 @@ jobs:
       - name: Generate comparison page
         working-directory: scripts
         env:
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           PYTHONUTF8: "1"
         run: python main_b.py
 

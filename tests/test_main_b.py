@@ -117,18 +117,19 @@ def test_update_b_history_keeps_stocks_not_analyzed_today():
 
 def test_render_page_without_data_and_with_data(tmp_path):
     out = tmp_path / "b" / "index.html"
-    main_b.render(main_b.build_view({"entries": []}, TODAY, "llama"), out)
+    main_b.render(main_b.build_view({"entries": []}, TODAY), out)
     html = out.read_text(encoding="utf-8")
-    assert "まだ答え合わせが済んだ判定はありません" in html and "GROQ_API_KEY" in html and 'href="../"' in html
+    assert "まだ答え合わせが済んだ判定はありません" in html and "OPENROUTER_API_KEY" in html and 'href="../"' in html
 
     entries = [_entry("AAA", "買い候補", "売り候補")]
     main_b.resolve_entries(entries, {"AAA": 110.0, "1306.T": 1020.0}, TODAY)
     entries.append(_entry("BBB", "買い候補", "買い候補", date="2026-12-09", resolve_after="2027-01-08"))
+    entries[-1]["b"]["model"] = "meta-llama/llama-3.3-70b-instruct:free"
     compare = {"entries": entries}
     saved = json.dumps(compare, ensure_ascii=False)
-    main_b.render(main_b.build_view(compare, TODAY, "llama"), out)
+    main_b.render(main_b.build_view(compare, TODAY), out)
     html = out.read_text(encoding="utf-8")
-    assert "今日の判定のくらべ" in html and "同じ判定" in html
+    assert "今日の判定のくらべ" in html and "同じ判定" in html and "Llama（アプリB）" in html
     assert "最近の答え合わせ" in html and "+8.0%" in html and "◯" in html and "✕" in html
     # 表示用の項目が記録（compare.json）に混ざらない
     assert json.dumps(compare, ensure_ascii=False) == saved
@@ -139,8 +140,8 @@ def test_main_without_key_only_renders(tmp_path, monkeypatch):
     monkeypatch.setattr(main_b, "_B_HISTORY_PATH", tmp_path / "data" / "history.json")
     monkeypatch.setattr(main_b, "_OUTPUT_PATH", tmp_path / "docs" / "index.html")
     monkeypatch.setattr(main_b, "load_dotenv", lambda *a, **k: None)
-    monkeypatch.delenv("GROQ_API_KEY", raising=False)
-    monkeypatch.setenv("AI_PROVIDER", "")  # main が groq に書き換えるのを、テストのあとで元に戻す
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    monkeypatch.setenv("AI_PROVIDER", "")  # main が書き換えるのを、テストのあとで元に戻す
     called = []
     monkeypatch.setattr(main_b, "_analyze_today", lambda *a: called.append(1) or [])
     main_b.main()
@@ -160,6 +161,7 @@ def test_analyze_today_pairs_with_app_a(tmp_path, monkeypatch):
     a_history.write_text(json.dumps({"watchlist:AAA": {"date": "2026-12-09", "recommendation": "様子見"}}), encoding="utf-8")
     monkeypatch.setattr(main_b, "_CONFIG_DIR", tmp_path / "config")
     monkeypatch.setattr(main_b, "_A_HISTORY_PATH", a_history)
+    monkeypatch.setenv("OPENROUTER_MODEL", "meta-llama/llama-3.3-70b-instruct:free")  # モデル一覧を取りに行かない
     monkeypatch.setattr(fetch_news, "fetch_macro_news", lambda *a: [])
     monkeypatch.setattr(fetch_prices, "fetch_benchmarks", lambda: {"^GSPC": {"latest_close": 7000.0}})
     seen = []

@@ -1,8 +1,8 @@
-"""アプリB: 別の会社のAI（Groq の Llama）にも同じ銘柄を判定させ、Gemini（アプリA）と成績を比べる（2026-12-09〜）。
+"""アプリB: 別の会社のAI（OpenRouter の無料モデル。Meta の Llama を優先）にも同じ銘柄を判定させ、Gemini（アプリA）と成績を比べる（2026-12-09〜）。
 
 毎朝のアプリA（main.py）の更新が終わったあとに動く（.github/workflows/daily-report-b.yml）。
 - 対象: ウォッチリスト・買い候補・株主優待・高配当株のうち、日本株と米国株（暗号資産・ETFは指数と比べられないため除く）。
-- 1日に分析するのは B_MAX_STOCKS 件（既定12件）まで。Groq の無料枠は1日に使えるトークン数が少ないため、
+- 1日に分析するのは B_MAX_STOCKS 件（既定12件）まで。無料枠は1日に使える回数が少ない（OpenRouter は1日50回）ため、
   しばらく分析していない銘柄から順に回す（全部を一回りするのに数日かかる）。
 - アプリAが「今日」判定した銘柄だけを選ぶ。同じ日に2つのAIが同じ銘柄へ出した判定を、
   30日後に同じ値段・同じ指数（日本株はTOPIX、米国株はS&P500）で答え合わせする。
@@ -24,7 +24,7 @@ import yaml
 from dotenv import load_dotenv
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-import groq_client
+import alt_ai
 from history import build_key, load_history, save_history
 
 for _stream in (sys.stdout, sys.stderr):
@@ -58,7 +58,7 @@ RESOLVE_AFTER_DAYS = 30
 # 指数との差がこの幅（%）以内なら、どちらとも言えないとして採点しない（アプリAと同じ）。
 EVEN_BAND_PCT = 1.0
 _DIRECTIONAL = ("買い候補", "売り候補")
-AI_NAMES = {"a": "Gemini（アプリA）", "b": "Llama（アプリB）"}
+AI_NAMES = {"a": "Gemini（アプリA）", "b": "別の会社のAI（アプリB）"}
 
 
 def _max_stocks() -> int:
@@ -256,8 +256,11 @@ def _fmt_pct(value) -> str:
 _OUTCOME_LABELS = {"hit": "◯", "miss": "✕", "even": "△", "none": "—"}
 
 
-def build_view(compare: dict, today: dt.date, model: str) -> dict:
+def build_view(compare: dict, today: dt.date, provider: str = alt_ai.DEFAULT_PROVIDER) -> dict:
     entries = compare["entries"]
+    # Bの呼び名は、いちばん新しい判定に使ったモデルから（まだ判定が無ければ「別の会社のAI」）
+    model = next((e["b"].get("model") for e in reversed(entries) if e["b"].get("model")), None)
+    b_short = alt_ai.display_name(model) if model else "別の会社のAI"
     # 表示用の項目を書き足すため、記録そのもの（compare.json に保存する）とは別の写しにする
     copies = [{**e, "result": dict(e["result"])} if e.get("result") else dict(e) for e in entries]
     # 今日の分析が無い日（キー未登録・上限など）は、いちばん新しい日の分を出す
@@ -272,17 +275,22 @@ def build_view(compare: dict, today: dt.date, model: str) -> dict:
             e["result"]["change_display"] = _fmt_pct(e["result"]["change_pct"])
             e["result"]["a_mark"] = _OUTCOME_LABELS[e["result"]["a"]]
             e["result"]["b_mark"] = _OUTCOME_LABELS[e["result"]["b"]]
+    summary = summarize(entries)
+    summary["per_ai"]["b"]["name"] = f"{b_short}（アプリB）"
     return {
         "today": today.isoformat(),
         "list_date": todays[0]["date"] if todays else None,
         "todays": todays,
         "recent": recent,
-        "summary": summarize(entries),
+        "summary": summary,
         "model": model,
+        "b_short": b_short,
+        "provider_label": alt_ai.PROVIDERS[provider]["label"],
+        "key_env": alt_ai.PROVIDERS[provider]["key_env"],
         "resolve_days": RESOLVE_AFTER_DAYS,
         "even_band": EVEN_BAND_PCT,
         "generated_at": dt.datetime.now(tz=_JST).strftime("%Y-%m-%d %H:%M"),
-        "ai_names": AI_NAMES,
+        "ai_names": {**AI_NAMES, "b": f"{b_short}（アプリB）"},
         "max_stocks": _max_stocks(),
     }
 
@@ -313,9 +321,12 @@ def _fetch_current_prices(entries: list[dict], today: dt.date) -> dict[str, floa
 
 def main() -> None:
     load_dotenv(_ROOT / ".env")
-    os.environ["AI_PROVIDER"] = "groq"
+    # 使うサービスは AI_PROVIDER で選べる（既定は OpenRouter。Groq は登録できなかったため）
+    if not alt_ai.provider():
+        os.environ["AI_PROVIDER"] = alt_ai.DEFAULT_PROVIDER
+    provider = alt_ai.provider()
+    key_env = alt_ai.PROVIDERS[provider]["key_env"]
     today = _today()
-    model = groq_client.model_name()
 
     compare = load_compare(_COMPARE_PATH)
     b_history = load_history(_B_HISTORY_PATH)
@@ -328,13 +339,13 @@ def main() -> None:
     ran_today: list[dict] = []
     if any(e["date"] == today.isoformat() for e in compare["entries"]):
         logger.info("今日はもう分析したため、分析はしません（答え合わせとページの更新だけします）。")
-    elif not (os.environ.get("GROQ_API_KEY") or "").strip():
-        logger.warning("GROQ_API_KEY が登録されていないため、分析はしません（README「アプリB」参照）。")
+    elif not alt_ai.api_key(provider):
+        logger.warning("%s が登録されていないため、分析はしません（README「アプリB」参照）。", key_env)
     else:
         ran_today = _analyze_today(today, b_history)
         compare["entries"].extend(ran_today)
 
-    render(build_view(compare, today, model), _OUTPUT_PATH)
+    render(build_view(compare, today, provider), _OUTPUT_PATH)
     save_compare(_COMPARE_PATH, compare)
     save_history(_B_HISTORY_PATH, b_history)
     logger.info("完了しました: %s", _OUTPUT_PATH)
@@ -353,7 +364,7 @@ def _analyze_today(today: dt.date, b_history: dict) -> list[dict]:
         logger.info("アプリAの今日の判定がまだ無いため、分析しません（アプリAの更新のあとに動かしてください）。")
         return []
     selected = select_today(pool, a_today, b_history, _max_stocks())
-    logger.info("アプリAが今日判定した%d銘柄のうち、%d銘柄をLlamaで分析します。", len(a_today), len(selected))
+    logger.info("アプリAが今日判定した%d銘柄のうち、%d銘柄を%sで分析します。", len(a_today), len(selected), alt_ai.model_name())
 
     news_config = _load_yaml(_CONFIG_DIR / "news_sources.yaml")
     macro_news = fetch_macro_news(news_config.get("macro_queries", []), news_config.get("max_articles_per_query", 3))
@@ -373,7 +384,7 @@ def _analyze_today(today: dt.date, b_history: dict) -> list[dict]:
             stats["benchmark_price"] = bench["latest_close"]
     failed = sum(1 for r in results if r.get("analysis_failed"))
     if failed:
-        logger.warning("%d銘柄は分析できませんでした（Groqの上限など）。", failed)
+        logger.warning("%d銘柄は分析できませんでした（無料枠の上限など）。", failed)
     update_b_history(b_history, results, groups, today)
     return build_entries(results, groups, a_today, today)
 

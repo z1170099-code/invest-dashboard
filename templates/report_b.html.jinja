@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AIくらべ（Gemini と Llama）</title>
+<title>AIくらべ</title>
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <meta name="theme-color" content="#f2f3f6" media="(prefers-color-scheme: light)">
@@ -84,7 +84,7 @@
   <header>
     <a class="back" href="../">← いつものページ（Gemini）へ戻る</a>
     <h1>AIくらべ</h1>
-    <div class="meta">Gemini（Google）と Llama（Meta、Groqの無料枠で利用中: {{ model }}）に同じ銘柄を判定させ、{{ resolve_days }}日後の成績を比べるページ ・ 更新 {{ generated_at }}</div>
+    <div class="meta">Gemini（Google）と別の会社のAI（{{ provider_label }}の無料枠で利用中{% if model %}: {{ model }}{% endif %}）に同じ銘柄を判定させ、{{ resolve_days }}日後の成績を比べるページ ・ 更新 {{ generated_at }}</div>
   </header>
 
   {% set s = summary %}
@@ -102,7 +102,7 @@
     </div>
     <ul class="facts">
       <li>答え合わせが済んだ組: {{ s.resolved }}組（答え合わせ待ち {{ s.pending }}組）</li>
-      <li>2つのAIの判定が<strong>分かれた</strong>とき（{{ s.split.count }}組）: Geminiが正しかった {{ s.split.a_wins }}組 ／ Llamaが正しかった {{ s.split.b_wins }}組</li>
+      <li>2つのAIの判定が<strong>分かれた</strong>とき（{{ s.split.count }}組）: Geminiが正しかった {{ s.split.a_wins }}組 ／ {{ b_short }}が正しかった {{ s.split.b_wins }}組</li>
       <li>2つのAIの判定が<strong>同じ</strong>だったとき（{{ s.agree.count }}組）{% if s.agree.rate is not none %}の的中率: {{ s.agree.rate }}%（的中 {{ s.agree.hit }} ／ 外れ {{ s.agree.miss }}）{% endif %}</li>
     </ul>
     {% if s.resolved < 30 %}<p class="note">まだ件数が少ないため、差は偶然の可能性が大きいです。30組を超えるまでは参考程度に見てください。</p>{% endif %}
@@ -133,16 +133,16 @@
     </div>
     {% endfor %}
     {% else %}
-    <p class="empty">まだ判定がありません。Groq の APIキー（GROQ_API_KEY）を登録すると、次の朝の更新のあとから始まります。</p>
+    <p class="empty">まだ判定がありません。{{ provider_label }} の APIキー（{{ key_env }}）を登録すると、次の朝の更新のあとから始まります。</p>
     {% endif %}
-    <p class="note">Groq の無料枠は1日に使える量が少ないため、1日{{ max_stocks }}銘柄までを順番に判定しています（ウォッチリスト・買い候補・株主優待・高配当株の日本株と米国株）。</p>
+    <p class="note">無料枠は1日に使える回数が少ないため、1日{{ max_stocks }}銘柄までを順番に判定しています（ウォッチリスト・買い候補・株主優待・高配当株の日本株と米国株）。</p>
   </section>
 
   {% if recent %}
   <section id="recent">
     <h2>最近の答え合わせ</h2>
     <table>
-      <thead><tr><th>判定日・銘柄</th><th>Gemini</th><th>Llama</th><th class="num">指数との差</th></tr></thead>
+      <thead><tr><th>判定日・銘柄</th><th>Gemini</th><th>{{ b_short }}</th><th class="num">指数との差</th></tr></thead>
       <tbody>
       {% for e in recent %}
       <tr>

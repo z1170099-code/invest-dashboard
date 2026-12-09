@@ -13,7 +13,7 @@ import time
 from google import genai
 from google.genai import types
 
-import groq_client
+import alt_ai
 from benchmarks import BENCHMARK_BY_MARKET, benchmark_name
 from buy_guard import REASON_LABELS, prompt_caution
 from history import build_key
@@ -37,19 +37,19 @@ PREMIUM_GROUPS = {"holding", "watchlist"}
 _exhausted_models: set[str] = set()
 
 
-def use_groq() -> bool:
-    """比較用のアプリB（main_b.py）では、Gemini の代わりに Groq（Llama）で分析する（2026-12-09〜）。"""
-    return (os.environ.get("AI_PROVIDER") or "").strip().lower() == "groq"
+def use_alt_ai() -> bool:
+    """比較用のアプリB（main_b.py）では、Gemini の代わりに別の会社のAI（alt_ai.py）で分析する（2026-12-09〜）。"""
+    return alt_ai.provider() is not None
 
 
 def _fallback_model() -> str:
-    # Groq では予備のモデルを使わない（2つのAIの比較なので、別のモデルの判定を混ぜない）。
-    return groq_client.model_name() if use_groq() else FALLBACK_MODEL
+    # アプリBでは予備のモデルを使わない（2つのAIの比較なので、別のモデルの判定を混ぜない）。
+    return alt_ai.model_name() if use_alt_ai() else FALLBACK_MODEL
 
 
 def model_for_group(group: str) -> str:
-    if use_groq():
-        return groq_client.model_name()
+    if use_alt_ai():
+        return alt_ai.model_name()
     """グループに使うモデル。環境変数GEMINI_MODELがあれば全グループでそれを使う。"""
     if os.environ.get("GEMINI_MODEL"):
         return os.environ["GEMINI_MODEL"]
@@ -1178,7 +1178,7 @@ _spare_exhausted_models: set[str] = set()
 
 def _spare_client() -> genai.Client | None:
     if not _spare_client_cache:
-        api_key = "" if use_groq() else (os.environ.get("GEMINI_API_KEY_2") or "").strip()
+        api_key = "" if use_alt_ai() else (os.environ.get("GEMINI_API_KEY_2") or "").strip()
         _spare_client_cache.append(_make_client(api_key) if api_key else None)
         if api_key:
             logger.info("1本目のキーが1日の上限に達したため、2本目のキーに切り替えます。")
@@ -1186,11 +1186,12 @@ def _spare_client() -> genai.Client | None:
 
 
 def _get_client() -> genai.Client:
-    if use_groq():
-        api_key = (os.environ.get("GROQ_API_KEY") or "").strip()
+    name = alt_ai.provider()
+    if name:
+        api_key = alt_ai.api_key(name)
         if not api_key:
-            raise RuntimeError("環境変数 GROQ_API_KEY が設定されていません。GitHub Secretsを確認してください。")
-        return groq_client.GroqClient(api_key)
+            raise RuntimeError(f"環境変数 {alt_ai.PROVIDERS[name]['key_env']} が設定されていません。GitHub Secretsを確認してください。")
+        return alt_ai.AltAIClient(name, api_key)
     api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
         raise RuntimeError(
@@ -1285,8 +1286,8 @@ def analyze_all(
         if i > 0:
             # 無料枠のレート制限（1分あたり15リクエスト）に対し、4秒間隔だと
             # ちょうど15回/分で余裕が無くリトライ等で超過しやすいため、5秒に広げている。
-            # Groq は問い合わせの間隔を groq_client の中で空けるため、ここでは待たない。
-            if not use_groq():
+            # アプリBのAIは問い合わせの間隔を alt_ai の中で空けるため、ここでは待たない。
+            if not use_alt_ai():
                 time.sleep(5)
         symbol = ticker["symbol"]
         previous = (history or {}).get(build_key(group, symbol))
