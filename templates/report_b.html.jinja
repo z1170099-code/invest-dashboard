@@ -135,7 +135,7 @@
     {% else %}
     <p class="empty">まだ判定がありません。{{ provider_label }} の APIキー（{{ key_env }}）を登録すると、次の朝の更新のあとから始まります。</p>
     {% endif %}
-    <p class="note">無料枠は1日に使える回数が少ないため、1日{{ max_stocks }}銘柄までを順番に判定しています（ウォッチリスト・買い候補・株主優待・高配当株の日本株と米国株）。</p>
+    <p class="note">無料枠は1日に使える回数が少ないため、1日{{ max_stocks }}銘柄までを判定しています。{% if daily_names %}{{ daily_names|join("・") }}は毎日、{% endif %}{% if daily_names %}残りの枠は{% endif %}ウォッチリスト・買い候補・株主優待・高配当株の日本株と米国株から順番に判定します。</p>
   </section>
 
   {% if recent %}
