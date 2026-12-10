@@ -64,7 +64,7 @@ def test_settings_file(tmp_path):
 def test_repository_settings_daily_stocks_are_in_the_pool():
     pool = {t["symbol"] for _, t in main_b.load_pool(main_b._CONFIG_DIR)}
     daily = main_b.daily_symbols(main_b.load_settings())
-    assert set(daily) == {"285A.T", "6857.T", "7203.T", "4502.T"}
+    assert set(daily) == {"285A.T", "6857.T", "7203.T", "4502.T", "9432.T", "9434.T"}
     assert set(daily) <= pool
 
 
