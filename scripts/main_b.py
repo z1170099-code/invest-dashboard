@@ -61,8 +61,23 @@ _DIRECTIONAL = ("買い候補", "売り候補")
 AI_NAMES = {"a": "Gemini（アプリA）", "b": "別の会社のAI（アプリB）"}
 
 
-def _max_stocks() -> int:
-    return int(os.environ.get("B_MAX_STOCKS") or DEFAULT_MAX_STOCKS)
+def load_settings(path: Path | None = None) -> dict:
+    """config/app_b.yaml（毎日必ず判定する銘柄と、1日の銘柄数）。無ければ空。"""
+    path = path or _CONFIG_DIR / "app_b.yaml"
+    try:
+        return _load_yaml(path)
+    except Exception:
+        logger.exception("アプリBの設定（%s）を読めなかったため、使わずに続けます。", path)
+        return {}
+
+
+def daily_symbols(settings: dict) -> list[str]:
+    return [str(d["symbol"]) for d in settings.get("daily") or [] if isinstance(d, dict) and d.get("symbol")]
+
+
+def _max_stocks(settings: dict | None = None) -> int:
+    settings = load_settings() if settings is None else settings
+    return int(os.environ.get("B_MAX_STOCKS") or settings.get("max_stocks") or DEFAULT_MAX_STOCKS)
 
 
 def _today() -> dt.date:
@@ -116,17 +131,28 @@ def a_judgments_today(a_history: dict, pool: list[tuple[str, dict]], today: dt.d
 
 
 def select_today(
-    pool: list[tuple[str, dict]], a_today: dict[str, dict], b_history: dict, max_stocks: int
+    pool: list[tuple[str, dict]], a_today: dict[str, dict], b_history: dict, max_stocks: int,
+    daily: list[str] | tuple[str, ...] = (),
 ) -> list[tuple[str, dict]]:
-    """アプリAが今日判定した銘柄のうち、Bがしばらく分析していないもの（初めての銘柄が先）から max_stocks 件。"""
-    candidates = [(g, t) for g, t in pool if t["symbol"] in a_today]
+    """アプリAが今日判定した銘柄から max_stocks 件。
+
+    毎日判定する銘柄（config/app_b.yaml の daily）を先に入れ、残りの枠は、Bがしばらく分析していないもの
+    （初めての銘柄が先）から。
+    """
+    by_symbol = {t["symbol"]: (g, t) for g, t in pool if t["symbol"] in a_today}
+    fixed = [by_symbol[s] for s in dict.fromkeys(daily) if s in by_symbol][:max_stocks]
+    missing = [s for s in daily if s not in by_symbol]
+    if missing:
+        logger.warning("毎日判定する銘柄のうち、アプリAの今日の判定が無いため外した銘柄: %s", ", ".join(missing))
+    fixed_symbols = {t["symbol"] for _, t in fixed}
+    candidates = [(g, t) for g, t in by_symbol.values() if t["symbol"] not in fixed_symbols]
 
     def last_date(item):
         group, ticker = item
         return (b_history.get(build_key(group, ticker["symbol"])) or {}).get("date") or ""
 
     # sorted は安定なので、同じ日付どうしは設定ファイルの順のまま
-    return sorted(candidates, key=last_date)[:max_stocks]
+    return fixed + sorted(candidates, key=last_date)[:max_stocks - len(fixed)]
 
 
 def build_entries(results: list[dict], groups: dict[str, str], a_today: dict[str, dict], today: dt.date) -> list[dict]:
@@ -276,6 +302,9 @@ def build_view(compare: dict, today: dt.date, provider: str = alt_ai.DEFAULT_PRO
             e["result"]["a_mark"] = _OUTCOME_LABELS[e["result"]["a"]]
             e["result"]["b_mark"] = _OUTCOME_LABELS[e["result"]["b"]]
     summary = summarize(entries)
+    settings = load_settings()
+    names = {t["symbol"]: t["name"] for _, t in load_pool(_CONFIG_DIR)}
+    daily_names = [names.get(s, s) for s in daily_symbols(settings)]
     summary["per_ai"]["b"]["name"] = f"{b_short}（アプリB）"
     return {
         "today": today.isoformat(),
@@ -291,7 +320,8 @@ def build_view(compare: dict, today: dt.date, provider: str = alt_ai.DEFAULT_PRO
         "even_band": EVEN_BAND_PCT,
         "generated_at": dt.datetime.now(tz=_JST).strftime("%Y-%m-%d %H:%M"),
         "ai_names": {**AI_NAMES, "b": f"{b_short}（アプリB）"},
-        "max_stocks": _max_stocks(),
+        "max_stocks": _max_stocks(settings),
+        "daily_names": daily_names,
     }
 
 
@@ -363,7 +393,8 @@ def _analyze_today(today: dt.date, b_history: dict) -> list[dict]:
     if not a_today:
         logger.info("アプリAの今日の判定がまだ無いため、分析しません（アプリAの更新のあとに動かしてください）。")
         return []
-    selected = select_today(pool, a_today, b_history, _max_stocks())
+    settings = load_settings()
+    selected = select_today(pool, a_today, b_history, _max_stocks(settings), daily_symbols(settings))
     logger.info("アプリAが今日判定した%d銘柄のうち、%d銘柄を%sで分析します。", len(a_today), len(selected), alt_ai.model_name())
 
     news_config = _load_yaml(_CONFIG_DIR / "news_sources.yaml")

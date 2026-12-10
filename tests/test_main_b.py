@@ -43,6 +43,31 @@ def test_only_stocks_judged_by_app_a_today_are_selected_oldest_first():
     assert [t["symbol"] for _, t in selected] == ["CCC.T", "DDD.T"]
 
 
+def test_daily_stocks_come_first_and_rest_rotates():
+    a_today = {s: {"recommendation": "様子見"} for s in ("AAA", "BBB.T", "CCC.T", "DDD.T")}
+    b_history = {"watchlist:AAA": {"date": "2026-12-08"}, "candidate:CCC.T": {"date": "2026-12-01"}}
+    selected = main_b.select_today(_pool(), a_today, b_history, 3, ["DDD.T", "ZZZ.T", "DDD.T"])
+    # 毎日の DDD.T → まだ判定していない BBB.T → いちばん前に判定した CCC.T（ZZZ.T はAの判定が無いので外す）
+    assert [t["symbol"] for _, t in selected] == ["DDD.T", "BBB.T", "CCC.T"]
+    assert [t["symbol"] for _, t in main_b.select_today(_pool(), a_today, {}, 1, ["DDD.T", "AAA"])] == ["DDD.T"]
+
+
+def test_settings_file(tmp_path):
+    path = tmp_path / "app_b.yaml"
+    path.write_text("max_stocks: 8\ndaily:\n  - symbol: 7203.T\n  - symbol: 4502.T\n", encoding="utf-8")
+    settings = main_b.load_settings(path)
+    assert main_b.daily_symbols(settings) == ["7203.T", "4502.T"]
+    assert main_b._max_stocks(settings) == 8
+    assert main_b.load_settings(tmp_path / "none.yaml") == {}
+
+
+def test_repository_settings_daily_stocks_are_in_the_pool():
+    pool = {t["symbol"] for _, t in main_b.load_pool(main_b._CONFIG_DIR)}
+    daily = main_b.daily_symbols(main_b.load_settings())
+    assert set(daily) == {"285A.T", "6857.T", "7203.T", "4502.T", "9432.T", "9434.T"}
+    assert set(daily) <= pool
+
+
 def _result(symbol, rec, price=100.0, failed=False):
     return {
         "symbol": symbol, "name": symbol, "market": "JP", "recommendation": rec, "score": 20,
