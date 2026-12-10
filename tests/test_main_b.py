@@ -143,8 +143,12 @@ def test_update_b_history_keeps_stocks_not_analyzed_today():
 def test_render_page_without_data_and_with_data(tmp_path):
     out = tmp_path / "b" / "index.html"
     main_b.render(main_b.build_view({"entries": []}, TODAY), out)
-    html = out.read_text(encoding="utf-8")
-    assert "まだ答え合わせが済んだ判定はありません" in html and "OPENROUTER_API_KEY" in html and 'href="../"' in html
+    # 前のURL（docs/b/index.html）は、いつものページの「AIくらべ」の欄へ送る
+    assert 'url=../#compare' in out.read_text(encoding="utf-8")
+    fragment = tmp_path / "b" / "compare.html"
+    html = fragment.read_text(encoding="utf-8")
+    assert "まだ答え合わせが済んだ判定はありません" in html and "OPENROUTER_API_KEY" in html
+    assert "<html" not in html and "<style" not in html
 
     entries = [_entry("AAA", "買い候補", "売り候補")]
     main_b.resolve_entries(entries, {"AAA": 110.0, "1306.T": 1020.0}, TODAY)
@@ -153,7 +157,7 @@ def test_render_page_without_data_and_with_data(tmp_path):
     compare = {"entries": entries}
     saved = json.dumps(compare, ensure_ascii=False)
     main_b.render(main_b.build_view(compare, TODAY), out)
-    html = out.read_text(encoding="utf-8")
+    html = fragment.read_text(encoding="utf-8")
     assert "今日の判定のくらべ" in html and "同じ判定" in html and "Llama（アプリB）" in html
     assert "最近の答え合わせ" in html and "+8.0%" in html and "◯" in html and "✕" in html
     # 表示用の項目が記録（compare.json）に混ざらない

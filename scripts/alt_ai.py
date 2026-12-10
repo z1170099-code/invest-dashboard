@@ -146,7 +146,7 @@ def display_name(model: str) -> str:
     """ページに出すAIの呼び名（Llama など）。"""
     lowered = model.lower()
     for key, label in (("llama", "Llama"), ("mistral", "Mistral"), ("qwen", "Qwen"), ("deepseek", "DeepSeek"),
-                       ("gemma", "Gemma"), ("gpt", "GPT")):
+                       ("nemotron", "Nemotron"), ("gemma", "Gemma"), ("gpt", "GPT"), ("kimi", "Kimi"), ("glm", "GLM")):
         if key in lowered:
             return label
     return model.split("/")[-1].split(":")[0]

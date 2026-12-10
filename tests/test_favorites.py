@@ -68,5 +68,6 @@ def test_favorites_section_sits_below_the_summary_and_in_both_tab_bars(tmp_path)
     nav = body.split('id="section-nav"')[1].split("</nav>")[0]
     assert nav.index('href="#summary"') < nav.index('href="#favorites"') < nav.index('href="#holdings"')
     tabbar = body.split('id="tabbar"')[1].split("</nav>")[0]
-    assert 'href="#favorites"' in tabbar and tabbar.count("<a ") == 5  # 業種別と置きかえて5つのまま
+    # 業種別と置きかえて5つ、2026-12-10 にAIくらべを足して6つ
+    assert 'href="#favorites"' in tabbar and 'href="#compare"' in tabbar and tabbar.count("<a ") == 6
     assert 'var KEY = "invest-dashboard-favorites"' in html

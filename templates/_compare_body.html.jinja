@@ -1,0 +1,76 @@
+{# AIくらべ（アプリB）の中身。scripts/main_b.py が docs/b/compare.html に書き出し、
+   いつものページ（report.html.jinja）の「AIくらべ」の欄が開いたときに読み込んで差し込む。
+   アプリAの更新のあとにBが動くため、ページに埋め込まず、開くたびに最新のものを読む。 #}
+<p class="cmp-lead">Gemini（Google）と別の会社のAI（{{ provider_label }}の無料枠で利用中{% if model %}: {{ model }}{% endif %}）に同じ銘柄を判定させ、{{ resolve_days }}日後の成績を比べます。更新 {{ generated_at }}</p>
+  {% set s = summary %}
+  <div class="cmp-block" id="cmp-score">
+    <h3>どちらがよく当たっているか</h3>
+    {% if s.resolved %}
+    <div class="cmp-score-row">
+      {% for side in ["a", "b"] %}{% set x = s.per_ai[side] %}
+      <div class="cmp-score-box{% if side == 'b' %} cmp-b{% endif %}">
+        <div class="cmp-who">{{ x.name }}</div>
+        <div class="cmp-big">{% if x.rate is not none %}{{ x.rate }}%{% else %}—{% endif %}</div>
+        <div class="cmp-small">的中 {{ x.hit }} ／ 外れ {{ x.miss }}（様子見などで採点しなかった判定 {{ x.skipped }}）</div>
+      </div>
+      {% endfor %}
+    </div>
+    <ul class="cmp-facts">
+      <li>答え合わせが済んだ組: {{ s.resolved }}組（答え合わせ待ち {{ s.pending }}組）</li>
+      <li>2つのAIの判定が<strong>分かれた</strong>とき（{{ s.split.count }}組）: Geminiが正しかった {{ s.split.a_wins }}組 ／ {{ b_short }}が正しかった {{ s.split.b_wins }}組</li>
+      <li>2つのAIの判定が<strong>同じ</strong>だったとき（{{ s.agree.count }}組）{% if s.agree.rate is not none %}の的中率: {{ s.agree.rate }}%（的中 {{ s.agree.hit }} ／ 外れ {{ s.agree.miss }}）{% endif %}</li>
+    </ul>
+    {% if s.resolved < 30 %}<p class="cmp-note">まだ件数が少ないため、差は偶然の可能性が大きいです。30組を超えるまでは参考程度に見てください。</p>{% endif %}
+    {% else %}
+    <p class="cmp-empty">まだ答え合わせが済んだ判定はありません。最初の判定から{{ resolve_days }}日たつと、ここに成績が出ます（答え合わせ待ち {{ s.pending }}組）。</p>
+    {% endif %}
+    <p class="cmp-note">採点のしかた: 判定した日の値段から{{ resolve_days }}日後までの値動きを、同じ期間の指数（日本株はTOPIX、米国株はS&amp;P500）と比べます。買い候補は指数より上がれば的中、売り候補は指数より下がれば的中。差が±{{ even_band }}%以内と「様子見」は採点しません。2つのAIとも同じ値段・同じ日で比べます。Geminiの判定は、様子見に下げる前の、AI自身の判定です。</p>
+  </div>
+
+  <div class="cmp-block" id="cmp-today">
+    <h3>{% if list_date == today %}今日の判定のくらべ{% elif list_date %}{{ list_date }} の判定のくらべ{% else %}判定のくらべ{% endif %}</h3>
+    {% if todays %}
+    {% for e in todays %}
+    <div class="cmp-pair">
+      <div class="cmp-head">
+        <div><span class="cmp-name">{{ e.name }}</span><span class="cmp-sym">{{ e.symbol }}</span></div>
+        <div><span class="cmp-tag">{{ e.group_label }}</span> <span class="cmp-agree{% if not e.same %} cmp-split{% endif %}">{% if e.same %}同じ判定{% else %}判定が分かれた{% endif %}</span></div>
+      </div>
+      <div class="cmp-verdicts">
+        {% for side in ["a", "b"] %}{% set v = e[side] %}
+        <div class="cmp-verdict{% if side == 'b' %} cmp-b{% endif %}">
+          <div class="cmp-who">{{ ai_names[side] }}</div>
+          <span class="cmp-rec{% if v.recommendation == '買い候補' %} cmp-buy{% elif v.recommendation == '売り候補' %} cmp-sell{% endif %}">{% if v.recommendation == '買い候補' %}▲ {% elif v.recommendation == '売り候補' %}▼ {% endif %}{{ v.recommendation }}</span>{% if v.score is not none %} <span class="cmp-meta">スコア {{ v.score }}</span>{% endif %}
+          {% if v.reasoning %}<details class="cmp-why"><summary>理由</summary><p>{{ v.reasoning }}</p></details>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <p class="cmp-empty">まだ判定がありません。{{ provider_label }} の APIキー（{{ key_env }}）を登録すると、次の朝の更新のあとから始まります。</p>
+    {% endif %}
+    <p class="cmp-note">無料枠は1日に使える回数が少ないため、1日{{ max_stocks }}銘柄までを判定しています。{% if daily_names %}{{ daily_names|join("・") }}は毎日、{% endif %}{% if daily_names %}残りの枠は{% endif %}ウォッチリスト・買い候補・株主優待・高配当株の日本株と米国株から順番に判定します。</p>
+  </div>
+
+  {% if recent %}
+  <div class="cmp-block" id="cmp-recent">
+    <h3>最近の答え合わせ</h3>
+    <table>
+      <thead><tr><th>判定日・銘柄</th><th>Gemini</th><th>{{ b_short }}</th><th class="cmp-num">指数との差</th></tr></thead>
+      <tbody>
+      {% for e in recent %}
+      <tr>
+        <td>{{ e.date }}<br>{{ e.name }}</td>
+        <td>{{ e.a.recommendation }}<br><span class="cmp-mark">{{ e.result.a_mark }}</span></td>
+        <td>{{ e.b.recommendation }}<br><span class="cmp-mark">{{ e.result.b_mark }}</span></td>
+        <td class="cmp-num">{{ e.result.excess_display }}<br><span class="cmp-meta">株価 {{ e.result.change_display }}</span></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="cmp-note">◯＝的中、✕＝外れ、△＝指数との差が小さく採点しない、—＝様子見で採点しない。</p>
+  </div>
+  {% endif %}
+
+  <p class="cmp-note">この欄はAIの判定をくらべるための参考情報で、投資助言ではありません。</p>

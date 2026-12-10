@@ -326,10 +326,16 @@ def build_view(compare: dict, today: dt.date, provider: str = alt_ai.DEFAULT_PRO
 
 
 def render(view: dict, output_path: Path, templates_dir: Path = _TEMPLATES_DIR) -> None:
+    """AIくらべの中身（compare.html）を書く。いつものページの「AIくらべ」の欄が開いたときに読み込む（2026-12-10〜）。
+
+    output_path（docs/b/index.html）には、前のURLを開いた人をいつものページの欄へ送るページを書く。
+    """
     env = Environment(loader=FileSystemLoader(str(templates_dir)), autoescape=select_autoescape(["html", "jinja"]))
-    html = env.get_template("report_b.html.jinja").render(**view)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(html, encoding="utf-8")
+    (output_path.parent / "compare.html").write_text(
+        env.get_template("_compare_body.html.jinja").render(**view), encoding="utf-8"
+    )
+    output_path.write_text(env.get_template("report_b.html.jinja").render(), encoding="utf-8")
 
 
 def _fetch_current_prices(entries: list[dict], today: dt.date) -> dict[str, float]:

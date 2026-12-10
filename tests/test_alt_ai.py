@@ -186,6 +186,7 @@ def test_display_name():
     assert alt_ai.display_name("meta-llama/llama-3.3-70b-instruct:free") == "Llama"
     assert alt_ai.display_name("llama-3.3-70b-versatile") == "Llama"
     assert alt_ai.display_name("acme/foo-1:free") == "foo-1"
+    assert alt_ai.display_name("nvidia/nemotron-3-ultra-550b-a55b:free") == "Nemotron"
 
 
 def test_analyze_uses_alt_ai_when_provider_is_set(monkeypatch):
