@@ -41,6 +41,9 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           # Meta 自身の Llama API のキー。登録されていればこちらを使う（無ければ OpenRouter）
           LLAMA_API_KEY: ${{ secrets.LLAMA_API_KEY }}
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          NOTIFY_TO_EMAIL: ${{ secrets.NOTIFY_TO_EMAIL }}
           PYTHONUTF8: "1"
         run: python main_b.py
 
@@ -52,3 +55,13 @@ jobs:
           git diff --cached --quiet || git commit -m "Update AI comparison $(date -u +'%Y-%m-%d %H:%M UTC')"
           git pull --rebase origin main
           git push
+
+      - name: Email if this run failed
+        if: failure()
+        working-directory: scripts
+        env:
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          NOTIFY_TO_EMAIL: ${{ secrets.NOTIFY_TO_EMAIL }}
+          PYTHONUTF8: "1"
+        run: python notify_failure.py "AIくらべ"

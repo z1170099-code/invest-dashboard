@@ -12,6 +12,12 @@ on:
 permissions:
   contents: write
 
+# 同時に2つ動かさない（あとから来た方は、先の方が終わるまで待つ）。2026-12-10 に、15時間遅れた夕方の予備便と
+# 朝の更新が同時に動き、Geminiの1日の回数を2回分使ったうえ、あとの方は保存でぶつかって失敗した。
+concurrency:
+  group: daily-report
+  cancel-in-progress: false
+
 jobs:
   build-report:
     runs-on: ubuntu-latest
@@ -32,6 +38,12 @@ jobs:
           hours=$(( (now - ${last:-0}) / 3600 ))
           if [ "${{ github.event_name }}" = "schedule" ] && [ "$hours" -lt 20 ]; then
             echo "最後の更新から${hours}時間しかたっていないため、予備便はスキップします。"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+          # 予備便がGitHubの混雑で翌朝（日本時間の0時〜12時）までずれ込んだら、朝の更新（9:30）に任せて休む
+          jst_hour=$(TZ=Asia/Tokyo date +%-H)
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$jst_hour" -lt 12 ]; then
+            echo "予備便が日本時間${jst_hour}時に動き出したため、朝の更新に任せてスキップします。"
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -68,3 +80,13 @@ jobs:
           # 実行中に設定ファイル等の変更がpushされていても、その上に積み直してから保存する
           git pull --rebase origin main
           git push
+
+      - name: Email if this run failed
+        if: failure()
+        working-directory: scripts
+        env:
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          NOTIFY_TO_EMAIL: ${{ secrets.NOTIFY_TO_EMAIL }}
+          PYTHONUTF8: "1"
+        run: python notify_failure.py "毎朝のレポート"

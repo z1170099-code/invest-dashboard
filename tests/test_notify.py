@@ -162,3 +162,35 @@ def test_send_notification_email_skips_without_credentials(monkeypatch):
     alerts = [{"symbol": "AAA", "name": "テスト株A", "gain_loss_pct": -5.0, "reasoning": ""}]
     # 例外を送出しないことも確認する
     notify.send_notification_email(alerts, [])
+
+
+def test_failed_analysis_alert_only_when_many_failed():
+    import notify
+
+    ok = [{"analysis_failed": False}] * 90
+    few = [{"analysis_failed": True}] * 5
+    assert notify.failed_analysis_alert({"買い候補": ok + few}) is None
+    many = [{"analysis_failed": True}] * 30
+    subject, body = notify.failed_analysis_alert({"買い候補": ok, "業種の代表銘柄": many})
+    assert "30件" in subject and "120銘柄のうち30銘柄" in body and "- 業種の代表銘柄: 30件" in body
+    assert "- 買い候補" not in body
+    assert notify.failed_analysis_alert({}) is None
+
+
+def test_send_plain_email_without_settings_does_nothing(monkeypatch):
+    import notify
+
+    monkeypatch.delenv("GMAIL_ADDRESS", raising=False)
+    monkeypatch.delenv("GMAIL_APP_PASSWORD", raising=False)
+    assert notify.send_plain_email("s", "b") is False
+
+
+def test_failure_mail_links_to_the_run():
+    import notify_failure
+
+    subject, body = notify_failure.build_message(
+        "毎朝のレポート",
+        {"GITHUB_SERVER_URL": "https://github.com", "GITHUB_REPOSITORY": "o/r", "GITHUB_RUN_ID": "42"},
+    )
+    assert subject == "【投資ダッシュボード】毎朝のレポートの更新が失敗しました"
+    assert "https://github.com/o/r/actions/runs/42" in body

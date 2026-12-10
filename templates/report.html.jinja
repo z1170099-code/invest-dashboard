@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AI投資分析ダッシュボード</title>
 <link rel="manifest" href="manifest.webmanifest">
+<meta name="report-date" content="{{ report_date }}">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -348,6 +349,9 @@
   .cmp th { color: var(--text-muted); font-weight: 700; font-size: 0.72rem; }
   .cmp .cmp-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .cmp-mark { font-size: 0.95rem; }
+  .ai-agree-tag { font-size: 0.68rem; font-weight: 700; border-radius: 6px; padding: 1px 6px; background: var(--accent-soft); color: var(--accent); }
+  .ai-agree-tag.split { background: var(--surface-3); color: var(--text-secondary); }
+  .cmp-interim { font-size: 0.84rem; margin: 10px 0 0; padding: 8px 10px; background: var(--surface-2); border-radius: 10px; }
   .section-hint a { color: var(--accent); text-decoration: none; }
   .empty-note { color: var(--text-muted); font-size: 0.88rem; background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin: 0; }
 
@@ -548,6 +552,7 @@
   .card[open] > .card-summary .cs-toggle::before { transform: rotate(45deg); }
   .card-body { padding: 4px 14px 16px; }
   .card-body > :first-child { margin-top: 4px; }
+  .lazy-note { color: var(--text-muted); font-size: 0.8rem; margin: 6px 0; }
   .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; }
   .tag-row:empty { display: none; }
   .tag-row .market-tag, .tag-row .theme-tag, .tag-row .nisa-tag { margin-left: 0; }
@@ -2482,7 +2487,9 @@
         ? v.toLocaleString("ja-JP", { maximumFractionDigits: 0 })
         : v.toLocaleString("ja-JP", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
-    document.querySelectorAll(".price-chart").forEach(function (chart) {
+    function initChart(chart) {
+      if (chart.dataset.ready) return;
+      chart.dataset.ready = "1";
       var points = JSON.parse(chart.dataset.points);
       var viewHeight = Number(chart.dataset.height);
       var plot = chart.querySelector(".price-chart-plot");
@@ -2539,7 +2546,41 @@
         if (e.key === "ArrowLeft") { show(current - 1); e.preventDefault(); }
         if (e.key === "ArrowRight") { show(current + 1); e.preventDefault(); }
       });
-    });
+    }
+    document.querySelectorAll(".price-chart").forEach(initChart);
+
+    // 業種の代表銘柄のカードは、ページを軽くするため中身を別のファイル（member-bodies.json）に分けてある。
+    // カードを開いたときに1回だけ読み込み、中身を入れてチャートを描く（scripts/generate_report.split_lazy_bodies）。
+    var bodiesPromise = null;
+    function loadBodies() {
+      if (!bodiesPromise) {
+        bodiesPromise = fetch("member-bodies.json?v=__LAZY_BODIES_VERSION__")
+          .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+          .catch(function (e) { bodiesPromise = null; throw e; });
+      }
+      return bodiesPromise;
+    }
+    function fillLazy(card) {
+      var body = card.querySelector(":scope > .card-body[data-lazy-body]");
+      if (!body || body.dataset.loading) return;
+      body.dataset.loading = "1";
+      loadBodies().then(function (bodies) {
+        var html = bodies[card.id];
+        if (html == null) throw new Error("missing");
+        body.innerHTML = html;
+        body.removeAttribute("data-lazy-body");
+        body.querySelectorAll(".price-chart").forEach(initChart);
+      }).catch(function () {
+        delete body.dataset.loading;
+        body.innerHTML = '<p class="lazy-note">詳しい内容を読み込めませんでした。閉じて開き直してください。</p>';
+      });
+    }
+    // toggle はバブリングしないので、捕捉の段階で受け取る
+    document.addEventListener("toggle", function (e) {
+      var card = e.target;
+      if (card.tagName === "DETAILS" && card.open && card.classList.contains("card")) fillLazy(card);
+    }, true);
+    document.querySelectorAll("details.card[open]").forEach(fillLazy);
   })();
   (function () {
     // サマリーの銘柄名などから「#ticker-…」へ飛んだとき、折りたたまれたカードを開く。
@@ -2614,6 +2655,32 @@
     button.addEventListener("click", function () {
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
+  })();
+  (function () {
+    // 2つのAIの判定（AIくらべ）が今日のこの銘柄で一致したか、分かれたかを、カードの見出しに小さく出す（2026-12-10〜）。
+    // 別の会社のAIはこのページの更新のあとに動くので、ページを開いたときに b/agree.json を読み、日付が同じときだけ出す。
+    var reportDate = (document.querySelector('meta[name="report-date"]') || {}).content;
+    if (!reportDate || !window.fetch) return;
+    fetch("b/agree.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data || data.date !== reportDate || !data.stocks) return;
+        document.querySelectorAll("details.card[data-symbol]").forEach(function (card) {
+          var x = data.stocks[card.getAttribute("data-symbol")];
+          var meta = card.querySelector(":scope > .card-summary .cs-meta");
+          if (!x || !meta) return;
+          var dir = ["買い候補", "売り候補"];
+          var same = x.a === x.b && dir.indexOf(x.a) >= 0;
+          var split = x.a !== x.b && (dir.indexOf(x.a) >= 0 || dir.indexOf(x.b) >= 0);
+          if (!same && !split) return;
+          var tag = document.createElement("span");
+          tag.className = "ai-agree-tag" + (same ? "" : " split");
+          tag.textContent = same ? "2つのAIとも" + x.a : "AIの意見が分かれた";
+          tag.title = "Gemini: " + x.a + " ／ " + data.b_name + ": " + x.b + "（AIくらべ）";
+          meta.appendChild(tag);
+        });
+      })
+      .catch(function () {});
   })();
   (function () {
     // AIくらべの欄。別の会社のAIの更新（毎朝このページの更新のあとに動く）が書いた中身を読み込んで差し込む。
@@ -2736,6 +2803,13 @@
     document.querySelectorAll("details.card[data-symbol]").forEach(function (card) {
       var s = card.getAttribute("data-symbol");
       (cardsBySymbol[s] = cardsBySymbol[s] || []).push(card);
+    });
+    // 業種の代表銘柄のカードは中身をあとから読む（小さなチャートが描かれていない）ので、ほかの欄のカードを先にする
+    Object.keys(cardsBySymbol).forEach(function (s) {
+      cardsBySymbol[s].sort(function (a, b) {
+        return (a.querySelector(":scope > .card-body[data-lazy-body]") ? 1 : 0)
+          - (b.querySelector(":scope > .card-body[data-lazy-body]") ? 1 : 0);
+      });
     });
 
     var favs = load();

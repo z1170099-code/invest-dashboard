@@ -196,34 +196,71 @@ def judge(recommendation: str, excess_pct: float) -> str:
     return "hit" if up == (recommendation == "買い候補") else "miss"
 
 
+# 30日の答え合わせを待たずに、14日たった時点の途中成績も記録する（2026-12-10〜、アプリAの途中成績と同じ考え方）
+INTERIM_AFTER_DAYS = 14
+
+
+def _score_now(e: dict, current_prices: dict[str, float], today: dt.date) -> dict | None:
+    """今の値段で、判定した日からの値動きを指数と比べて採点する。今の値段が取れなければ None。"""
+    now = current_prices.get(e["symbol"])
+    bench_now = current_prices.get(e.get("benchmark_symbol"))
+    bench_then = e.get("benchmark_price")
+    if not isinstance(now, (int, float)) or not e.get("price"):
+        return None
+    change = (now / e["price"] - 1) * 100
+    bench_change = (bench_now / bench_then - 1) * 100 if bench_now and bench_then else 0.0
+    # 丸めてから採点する（+1.0000000001% のような計算の誤差で、採点しない幅の境目を越えないように）
+    excess = round(change - bench_change, 2)
+    return {
+        "date": today.isoformat(),
+        "change_pct": round(change, 2),
+        "excess_pct": excess,
+        "a": judge(e["a"]["recommendation"], excess),
+        "b": judge(e["b"]["recommendation"], excess),
+    }
+
+
+def _interim_due(e: dict, today: dt.date) -> bool:
+    return (not e.get("interim") and not e.get("result")
+            and dt.date.fromisoformat(e["date"]) + dt.timedelta(days=INTERIM_AFTER_DAYS) <= today)
+
+
+def _resolve_due(e: dict, today: dt.date) -> bool:
+    return not e.get("result") and e["resolve_after"] <= today.isoformat()
+
+
 def resolve_entries(entries: list[dict], current_prices: dict[str, float], today: dt.date) -> int:
-    """30日たった組を答え合わせする（in-place）。今の値段が取れないものは次の日にまわす。答え合わせした件数を返す。"""
+    """30日たった組を答え合わせし、14日たった組には途中成績を付ける（in-place）。
+
+    今の値段が取れないものは次の日にまわす。答え合わせ（30日）した件数を返す。
+    """
     resolved = 0
     for e in entries:
-        if e.get("result") or e["resolve_after"] > today.isoformat():
-            continue
-        now = current_prices.get(e["symbol"])
-        bench_now = current_prices.get(e.get("benchmark_symbol"))
-        bench_then = e.get("benchmark_price")
-        if not isinstance(now, (int, float)) or not e.get("price"):
-            continue
-        change = (now / e["price"] - 1) * 100
-        bench_change = (bench_now / bench_then - 1) * 100 if bench_now and bench_then else 0.0
-        # 丸めてから採点する（+1.0000000001% のような計算の誤差で、採点しない幅の境目を越えないように）
-        excess = round(change - bench_change, 2)
-        e["result"] = {
-            "date": today.isoformat(),
-            "change_pct": round(change, 2),
-            "excess_pct": excess,
-            "a": judge(e["a"]["recommendation"], excess),
-            "b": judge(e["b"]["recommendation"], excess),
-        }
-        resolved += 1
+        if _resolve_due(e, today):
+            scored = _score_now(e, current_prices, today)
+            if scored:
+                e["result"] = scored
+                resolved += 1
+        elif _interim_due(e, today):
+            scored = _score_now(e, current_prices, today)
+            if scored:
+                e["interim"] = scored
     return resolved
 
 
 def _rate(hit: int, miss: int) -> int | None:
     return round(hit * 100 / (hit + miss)) if hit + miss else None
+
+
+def summarize_interim(entries: list[dict]) -> dict:
+    """14日たった時点の途中成績（AIごとの的中・外れ）。答え合わせ前の早めの目安。"""
+    done = [e for e in entries if e.get("interim")]
+    out = {"count": len(done)}
+    for side in ("a", "b"):
+        outcomes = [e["interim"][side] for e in done]
+        hit, miss = outcomes.count("hit"), outcomes.count("miss")
+        out[side] = {"hit": hit, "miss": miss, "rate": _rate(hit, miss)}
+    return out
 
 
 def summarize(entries: list[dict]) -> dict:
@@ -306,6 +343,7 @@ def build_view(compare: dict, today: dt.date, provider: str = alt_ai.DEFAULT_PRO
     current = [e for e in entries if alt_ai.display_name(e["b"].get("model") or "") == b_short] if model else entries
     summary = summarize(current)
     summary["other_ai"] = len(entries) - len(current)
+    summary["interim"] = summarize_interim(current)
     settings = load_settings()
     names = {t["symbol"]: t["name"] for _, t in load_pool(_CONFIG_DIR)}
     daily_names = [names.get(s, s) for s in daily_symbols(settings)]
@@ -321,6 +359,7 @@ def build_view(compare: dict, today: dt.date, provider: str = alt_ai.DEFAULT_PRO
         "provider_label": alt_ai.PROVIDERS[provider]["label"],
         "key_env": alt_ai.PROVIDERS[provider]["key_env"],
         "resolve_days": RESOLVE_AFTER_DAYS,
+        "interim_days": INTERIM_AFTER_DAYS,
         "even_band": EVEN_BAND_PCT,
         "generated_at": dt.datetime.now(tz=_JST).strftime("%Y-%m-%d %H:%M"),
         "ai_names": {**AI_NAMES, "b": f"{b_short}（アプリB）"},
@@ -340,10 +379,18 @@ def render(view: dict, output_path: Path, templates_dir: Path = _TEMPLATES_DIR) 
         env.get_template("_compare_body.html.jinja").render(**view), encoding="utf-8"
     )
     output_path.write_text(env.get_template("report_b.html.jinja").render(), encoding="utf-8")
+    # いつものページのカードに「2つのAIとも買い候補」などを出すための、いちばん新しい日の2つの判定
+    agree = {
+        "date": view.get("list_date"),
+        "b_name": view.get("b_short"),
+        "stocks": {e["symbol"]: {"a": e["a"]["recommendation"], "b": e["b"]["recommendation"]}
+                   for e in view.get("todays") or []},
+    }
+    (output_path.parent / "agree.json").write_text(json.dumps(agree, ensure_ascii=False), encoding="utf-8")
 
 
 def _fetch_current_prices(entries: list[dict], today: dt.date) -> dict[str, float]:
-    due = {e["symbol"] for e in entries if not e.get("result") and e["resolve_after"] <= today.isoformat()}
+    due = {e["symbol"] for e in entries if _resolve_due(e, today) or _interim_due(e, today)}
     prices = {}
     if not due:
         return prices
@@ -426,6 +473,15 @@ def _analyze_today(today: dt.date, b_history: dict) -> list[dict]:
     failed = sum(1 for r in results if r.get("analysis_failed"))
     if failed:
         logger.warning("%d銘柄は分析できませんでした（無料枠の上限など）。", failed)
+    if results and failed * 2 > len(results):
+        # 半分より多く失敗した日は知らせる（2026-12-09 の初回は、選ばれたモデルが答えの形を守らず全部失敗した）
+        from notify import send_plain_email
+
+        send_plain_email(
+            f"【投資ダッシュボード】AIくらべで{failed}銘柄を判定できませんでした",
+            f"別の会社のAI（{alt_ai.model_name()}）で、{len(results)}銘柄のうち{failed}銘柄を判定できませんでした。\n"
+            "無料枠の上限か、使っているモデルの不調・入れ替わりが考えられます。続くようならお知らせください。",
+        )
     update_b_history(b_history, results, groups, today)
     return build_entries(results, groups, a_today, today)
 
