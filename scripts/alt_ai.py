@@ -46,6 +46,28 @@ PROVIDERS = {
         "min_interval_sec": 10,
         # JSON だけを返す指定（response_format）に対応していないモデルもあるため送らず、応答から JSON を取り出す
         "json_mode": False,
+        "free_only": True,
+        "reasoning_param": True,
+    },
+    # Meta 自身の Llama API（llama.developer.meta.com、2026-12-10〜）。OpenAI と同じ形の入り口（/compat/v1）を使う。
+    # モデル名は Meta の呼び方（Llama-4-Maverick-17B-128E-Instruct-FP8 など）で、一覧はキーを付けて取る。
+    # 料金・回数の上限は公式の説明で確かめられていない（無料で使えるかは Meta の画面で確かめること）。
+    "meta": {
+        "label": "Meta Llama API",
+        "url": "https://api.llama.com/compat/v1/chat/completions",
+        "models_url": "https://api.llama.com/compat/v1/models",
+        "models_need_key": True,
+        "key_env": "LLAMA_API_KEY",
+        "model_env": "LLAMA_MODEL",
+        "preferred_models": (
+            "Llama-4-Maverick-17B-128E-Instruct-FP8",
+            "Llama-3.3-70B-Instruct",
+            "Llama-4-Scout-17B-16E-Instruct-FP8",
+        ),
+        "preferred_families": ("maverick", "llama-3.3-70b", "scout", "llama"),
+        "default_model": "Llama-4-Maverick-17B-128E-Instruct-FP8",
+        "min_interval_sec": 10,
+        "json_mode": False,
     },
     "groq": {
         "label": "Groq",
@@ -59,6 +81,8 @@ PROVIDERS = {
     },
 }
 DEFAULT_PROVIDER = "openrouter"
+# AI_PROVIDER を指定しないときは、キーが登録されているサービスをこの順に使う（Meta 自身の Llama を最優先）
+PROVIDER_ORDER = ("meta", "openrouter", "groq")
 _TIMEOUT_SEC = 120
 _MAX_RATE_LIMIT_WAITS = 3
 # 考える過程（reasoning）を出すモデルは、その分も出力の量に数えられる。少ないと答えの JSON まで届かない
@@ -74,6 +98,11 @@ def provider() -> str | None:
     return name if name in PROVIDERS else None
 
 
+def choose_provider() -> str:
+    """AI_PROVIDER の指定があればそれ、なければキーが登録されている最初のサービス（PROVIDER_ORDER）。"""
+    return provider() or next((n for n in PROVIDER_ORDER if api_key(n)), DEFAULT_PROVIDER)
+
+
 def api_key(name: str) -> str:
     return (os.environ.get(PROVIDERS[name]["key_env"]) or "").strip()
 
@@ -81,13 +110,15 @@ def api_key(name: str) -> str:
 _SKIP_WORDS = ("gemma", "gemini", "vision", "-vl", "coder", "embed", "guard", "audio", "image")
 
 
-def rank_free_models(models: list[dict], preferred: tuple[str, ...], families: tuple[str, ...]) -> list[str]:
-    """OpenRouter のモデル一覧から、使う順に並べた無料モデル（名前が :free で終わるもの）。
+def rank_free_models(
+    models: list[dict], preferred: tuple[str, ...], families: tuple[str, ...], free_only: bool = True
+) -> list[str]:
+    """モデル一覧から、使う順に並べたモデル。free_only なら無料モデル（名前が :free で終わるもの、OpenRouter）だけ。
 
     名前を挙げたモデル → 系統（families）の順に、同じ系統の中では大きいもの（70b など）から。
     文章以外向け（画像・プログラム専用など）と、Gemini と同じ Google のモデルは除く。どの系統でもないものは最後。
     """
-    free = [str(m["id"]) for m in models if str(m.get("id", "")).endswith(":free")]
+    free = [str(m["id"]) for m in models if m.get("id") and (not free_only or str(m["id"]).endswith(":free"))]
     usable = [m for m in free if not any(w in m.lower() for w in _SKIP_WORDS)]
 
     def size(model_id: str) -> int:
@@ -119,12 +150,14 @@ def candidate_models() -> list[str]:
         ranked = []
         if conf.get("models_url"):
             try:
-                resp = requests.get(conf["models_url"], timeout=30)
+                headers = {"Authorization": f"Bearer {api_key(name)}"} if conf.get("models_need_key") else {}
+                resp = requests.get(conf["models_url"], headers=headers, timeout=30)
                 resp.raise_for_status()
                 data = resp.json().get("data") or []
-                free = sorted(str(m["id"]) for m in data if str(m.get("id", "")).endswith(":free"))
-                logger.info("%s の無料モデル（%d件）: %s", conf["label"], len(free), ", ".join(free))
-                ranked = rank_free_models(data, conf["preferred_models"], conf.get("preferred_families", ()))
+                free_only = conf.get("free_only", False)
+                listed = sorted(str(m["id"]) for m in data if m.get("id") and (not free_only or str(m["id"]).endswith(":free")))
+                logger.info("%s の使えるモデル（%d件）: %s", conf["label"], len(listed), ", ".join(listed))
+                ranked = rank_free_models(data, conf["preferred_models"], conf.get("preferred_families", ()), free_only)
             except Exception:
                 logger.exception("%s のモデル一覧を取れなかったため、既定のモデルを使います。", conf["label"])
         _model_cache[name] = ranked[:2] or [conf["default_model"]]
@@ -241,7 +274,7 @@ class AltAIClient:
         }
         if self.conf["json_mode"]:
             body["response_format"] = {"type": "json_object"}
-        else:
+        elif self.conf.get("reasoning_param"):
             # 考える過程を出すモデルでも、考える量を少なめにして答えまで出させる（対応しないモデルは無視する）
             body["reasoning"] = {"effort": "low"}
         label = self.conf["label"]

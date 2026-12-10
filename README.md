@@ -720,6 +720,15 @@ Gemini（Google）のほかに、別の会社のAI（[OpenRouter](https://openro
   予備のモデルや2本目のGeminiキーには切り替えない（2つのAIの比較なので、別のモデルの判定を混ぜない）。
   Groq（`GROQ_API_KEY`）にも対応しているが、2026-12-09 に登録しようとしたら `signup_blocked` で登録できなかったため既定にしていない
 
+### Meta 自身の Llama API を使う（2026-12-10〜）
+
+GitHub Secrets に `LLAMA_API_KEY`（[llama.developer.meta.com](https://llama.developer.meta.com/) で作ったキー）を登録すると、
+OpenRouter の代わりに Meta 自身の Llama API（OpenAI と同じ形の入り口 `https://api.llama.com/compat/v1`）を使う。
+モデルはキーを付けて取った一覧から Llama 4 Maverick → Llama 3.3 70B → Llama 4 Scout の順に選ぶ（`LLAMA_MODEL` で固定も可）。
+料金と回数の上限は公式の説明で確かめられていないため、無料で使えるか（支払い方法を登録していないか）は Meta の画面で確かめること。
+途中でBのAIが変わったら、成績は今のAIの判定だけで数える（前のAIの判定は件数だけ出す）。
+使うサービスは、`AI_PROVIDER` を指定しなければ、キーが登録されているもの（Meta → OpenRouter → Groq の順）。
+
 ### 始め方（無料）
 
 1. [openrouter.ai](https://openrouter.ai/) で「Sign up」からアカウントを作る（Googleアカウントでも可）。お金の支払い（クレジットの購入）は不要

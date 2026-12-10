@@ -39,6 +39,8 @@ jobs:
         working-directory: scripts
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          # Meta 自身の Llama API のキー。登録されていればこちらを使う（無ければ OpenRouter）
+          LLAMA_API_KEY: ${{ secrets.LLAMA_API_KEY }}
           PYTHONUTF8: "1"
         run: python main_b.py
 

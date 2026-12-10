@@ -207,3 +207,16 @@ def test_analyze_today_pairs_with_app_a(tmp_path, monkeypatch):
     assert entries[0]["a"]["recommendation"] == "様子見" and entries[0]["b"]["recommendation"] == "買い候補"
     assert entries[0]["benchmark_price"] == 7000.0
     assert "watchlist:AAA" in b_history
+
+
+def test_score_counts_only_the_current_ai():
+    old = _entry("AAA", "買い候補", "売り候補")
+    old["b"]["model"] = "nvidia/nemotron-3-ultra-550b-a55b:free"
+    new = _entry("BBB", "買い候補", "買い候補")
+    new["b"]["model"] = "Llama-4-Maverick-17B-128E-Instruct-FP8"
+    entries = [old, new]
+    main_b.resolve_entries(entries, {"AAA": 110.0, "BBB": 110.0, "1306.T": 1000.0}, TODAY)
+    view = main_b.build_view({"entries": entries}, TODAY)
+    assert view["b_short"] == "Llama"
+    assert view["summary"]["resolved"] == 1 and view["summary"]["other_ai"] == 1
+    assert view["summary"]["per_ai"]["b"]["hit"] == 1 and view["summary"]["per_ai"]["b"]["miss"] == 0

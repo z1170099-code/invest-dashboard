@@ -301,7 +301,11 @@ def build_view(compare: dict, today: dt.date, provider: str = alt_ai.DEFAULT_PRO
             e["result"]["change_display"] = _fmt_pct(e["result"]["change_pct"])
             e["result"]["a_mark"] = _OUTCOME_LABELS[e["result"]["a"]]
             e["result"]["b_mark"] = _OUTCOME_LABELS[e["result"]["b"]]
-    summary = summarize(entries)
+    # 途中でBのAIが変わったら（Nemotron → Meta の Llama など）、成績は今のAIの判定だけで数える。
+    # 別のAIの成績が混ざると、どちらのAIがよく当たるのか分からなくなるため。
+    current = [e for e in entries if alt_ai.display_name(e["b"].get("model") or "") == b_short] if model else entries
+    summary = summarize(current)
+    summary["other_ai"] = len(entries) - len(current)
     settings = load_settings()
     names = {t["symbol"]: t["name"] for _, t in load_pool(_CONFIG_DIR)}
     daily_names = [names.get(s, s) for s in daily_symbols(settings)]
@@ -357,9 +361,9 @@ def _fetch_current_prices(entries: list[dict], today: dt.date) -> dict[str, floa
 
 def main() -> None:
     load_dotenv(_ROOT / ".env")
-    # 使うサービスは AI_PROVIDER で選べる（既定は OpenRouter。Groq は登録できなかったため）
+    # 使うサービスは AI_PROVIDER で選べる。指定が無ければ、キーが登録されているサービス（Meta → OpenRouter → Groq）
     if not alt_ai.provider():
-        os.environ["AI_PROVIDER"] = alt_ai.DEFAULT_PROVIDER
+        os.environ["AI_PROVIDER"] = alt_ai.choose_provider()
     provider = alt_ai.provider()
     key_env = alt_ai.PROVIDERS[provider]["key_env"]
     today = _today()
