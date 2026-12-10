@@ -307,6 +307,47 @@
 
   .cards-hint { font-size: 0.75rem; color: var(--text-muted); margin: 10px 2px 0; }
   .section-hint { font-size: 0.875rem; margin: 0 0 10px; }
+
+  /* ── AIくらべ（docs/b/compare.html を差し込む。クラス名は cmp- で始まる） ── */
+  .cmp { --a-color: var(--accent); --b-color: #8a4bd6; }
+  @media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .cmp { --b-color: #b98cff; } }
+  .cmp-lead { font-size: 0.8rem; color: var(--text-muted); margin: 0 0 10px; }
+  .cmp-block { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 14px; margin: 0 0 12px; }
+  .cmp-block h3 { font-size: 1rem; margin: 0 0 8px; }
+  .cmp-score-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cmp-score-box { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; border-top: 4px solid var(--a-color); }
+  .cmp-score-box.cmp-b { border-top-color: var(--b-color); }
+  .cmp-who { font-size: 0.75rem; color: var(--text-secondary); font-weight: 700; }
+  .cmp-big { font-size: 1.7rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .cmp-small { font-size: 0.72rem; color: var(--text-muted); }
+  .cmp-facts { margin: 10px 0 0; padding-left: 1.2em; font-size: 0.86rem; }
+  .cmp-note { color: var(--text-muted); font-size: 0.78rem; margin: 8px 0 0; }
+  .cmp-empty { color: var(--text-muted); font-size: 0.88rem; margin: 4px 0; }
+  .cmp-pair { border-top: 1px solid var(--gridline); padding: 10px 0; }
+  .cmp-pair:first-of-type { border-top: 0; padding-top: 0; }
+  .cmp-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .cmp-name { font-weight: 700; }
+  .cmp-sym { color: var(--text-muted); font-size: 0.72rem; margin-left: 4px; }
+  .cmp-tag { font-size: 0.68rem; color: var(--text-muted); background: var(--surface-2); border-radius: 6px; padding: 1px 6px; }
+  .cmp-agree { font-size: 0.72rem; color: var(--text-muted); }
+  .cmp-agree.cmp-split { color: var(--accent); font-weight: 700; }
+  .cmp-verdicts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+  .cmp-verdict { background: var(--surface-2); border-radius: 10px; padding: 6px 8px; font-size: 0.8rem; border-left: 3px solid var(--a-color); }
+  .cmp-verdict.cmp-b { border-left-color: var(--b-color); }
+  .cmp-verdict .cmp-who { font-size: 0.66rem; color: var(--text-muted); font-weight: 600; }
+  .cmp-rec { font-weight: 800; }
+  .cmp-rec.cmp-buy { color: var(--up-text); }
+  .cmp-rec.cmp-sell { color: var(--down-text); }
+  .cmp-meta { color: var(--text-muted); font-size: 0.72rem; }
+  .cmp-why { margin-top: 4px; font-size: 0.8rem; color: var(--text-secondary); }
+  .cmp-why summary { cursor: pointer; color: var(--accent); font-size: 0.72rem; }
+  .cmp-why p { margin: 4px 0; }
+  .cmp table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+  .cmp th, .cmp td { text-align: left; padding: 6px 4px; border-top: 1px solid var(--gridline); vertical-align: top; }
+  .cmp th { color: var(--text-muted); font-weight: 700; font-size: 0.72rem; }
+  .cmp .cmp-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cmp-mark { font-size: 0.95rem; }
   .section-hint a { color: var(--accent); text-decoration: none; }
   .empty-note { color: var(--text-muted); font-size: 0.88rem; background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin: 0; }
 
@@ -1229,7 +1270,7 @@
   @media (max-width: 720px) {
     .tabbar {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, 1fr);
       position: fixed;
       left: 0;
       right: 0;
@@ -1319,7 +1360,7 @@
     <a href="#crypto">暗号資産</a>
     <a href="#news">ニュース</a>
     <a href="#accuracy">的中率</a>
-    <a href="b/">AIくらべ</a>
+    <a href="#compare">AIくらべ</a>
   </nav>
 </header>
 
@@ -2169,7 +2210,7 @@
 
   <section id="accuracy">
     <h2>AIの的中率（過去の判定の検証）</h2>
-    <p class="section-hint"><a href="b/">AIくらべ（Gemini と 別の会社のAIの成績くらべ）を見る →</a></p>
+    <p class="section-hint"><a href="#compare">AIくらべ（Gemini と 別の会社のAIの成績くらべ）を見る →</a></p>
     <details class="section-note">
       <summary>ℹ️ 検証方法</summary>
       「買い候補」「売り候補」「売却検討」の判定を、その後の株価と比較し、判定の方向（上昇/下落）と
@@ -2411,6 +2452,15 @@
     {% endif %}
   </section>
 
+  {# AIくらべ（2026-12-10〜、同じページの欄に）。中身は別の会社のAIの更新（scripts/main_b.py、毎朝この
+     ページの更新のあと）が docs/b/compare.html に書くので、ページを開いたときに読み込んで差し込む。 #}
+  <section id="compare">
+    <h2>AIくらべ（Gemini と 別の会社のAI）</h2>
+    <div class="cmp" id="compare-body" aria-live="polite">
+      <p class="empty-note">読み込み中…</p>
+    </div>
+  </section>
+
   <footer>
     このページはGitHub ActionsとGemini APIにより自動生成されています。個人利用目的の参考情報です。
   </footer>
@@ -2422,6 +2472,7 @@
   <a href="#holdings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M16 13h2"/><path d="M7 6V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1"/></svg>保有{% if attn.n %}<span class="tab-badge">{{ attn.n }}</span>{% endif %}</a>
   <a href="#favorites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1.03 6L12 17.02l-5.38 2.83 1.03-6L3.3 9.6l6-.9z"/></svg>お気に入り</a>
   <a href="#accuracy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>的中率</a>
+  <a href="#compare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M5 21h14"/><path d="M4 7h16"/><path d="M4 7l-3 7a3.5 3.5 0 0 0 6 0z"/><path d="M20 7l-3 7a3.5 3.5 0 0 0 6 0z"/></svg>AIくらべ</a>
 </nav>
 <button type="button" class="back-to-top" id="back-to-top" aria-label="ページの一番上へ戻る" title="一番上へ">▲</button>
 <script>
@@ -2563,6 +2614,18 @@
     button.addEventListener("click", function () {
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
+  })();
+  (function () {
+    // AIくらべの欄。別の会社のAIの更新（毎朝このページの更新のあとに動く）が書いた中身を読み込んで差し込む。
+    // 中身は自分のサイトの scripts/main_b.py が書いたもの（文字はテンプレートで安全な形にしてある）。
+    var box = document.getElementById("compare-body");
+    if (!box || !window.fetch) return;
+    fetch("b/compare.html?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (html) { box.innerHTML = html; })
+      .catch(function () {
+        box.innerHTML = '<p class="empty-note">AIくらべを読み込めませんでした。少したってから開き直してください。</p>';
+      });
   })();
   (function () {
     // ホーム画面アプリには再読み込みボタンがなく、開き直しても前回の画面が

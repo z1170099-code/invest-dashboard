@@ -186,6 +186,7 @@ def test_display_name():
     assert alt_ai.display_name("meta-llama/llama-3.3-70b-instruct:free") == "Llama"
     assert alt_ai.display_name("llama-3.3-70b-versatile") == "Llama"
     assert alt_ai.display_name("acme/foo-1:free") == "foo-1"
+    assert alt_ai.display_name("nvidia/nemotron-3-ultra-550b-a55b:free") == "Nemotron"
 
 
 def test_analyze_uses_alt_ai_when_provider_is_set(monkeypatch):
@@ -226,3 +227,47 @@ def test_gemini_is_default(monkeypatch):
     monkeypatch.delenv("AI_PROVIDER", raising=False)
     assert alt_ai.provider() is None
     assert analyze._fallback_model() == analyze.FALLBACK_MODEL
+
+
+def test_meta_is_used_when_its_key_is_registered(monkeypatch):
+    monkeypatch.delenv("AI_PROVIDER", raising=False)
+    for name in alt_ai.PROVIDERS:
+        monkeypatch.delenv(alt_ai.PROVIDERS[name]["key_env"], raising=False)
+    assert alt_ai.choose_provider() == "openrouter"
+    monkeypatch.setenv("OPENROUTER_API_KEY", "k")
+    assert alt_ai.choose_provider() == "openrouter"
+    monkeypatch.setenv("LLAMA_API_KEY", "k")
+    assert alt_ai.choose_provider() == "meta"
+    monkeypatch.setenv("AI_PROVIDER", "openrouter")
+    assert alt_ai.choose_provider() == "openrouter"
+
+
+def test_meta_model_list_needs_key_and_is_not_limited_to_free(monkeypatch):
+    monkeypatch.setenv("AI_PROVIDER", "meta")
+    monkeypatch.setenv("LLAMA_API_KEY", "secret")
+    monkeypatch.delenv("LLAMA_MODEL", raising=False)
+    monkeypatch.setattr(alt_ai, "_model_cache", {})
+    seen = {}
+
+    class _ListResp:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"data": [{"id": "Llama-3.3-8B-Instruct"}, {"id": "Llama-4-Maverick-17B-128E-Instruct-FP8"},
+                             {"id": "Llama-3.3-70B-Instruct"}]}
+
+    def fake_get(url, headers, timeout):
+        seen.update(url=url, headers=headers)
+        return _ListResp()
+
+    monkeypatch.setattr(alt_ai.requests, "get", fake_get)
+    assert alt_ai.candidate_models() == ["Llama-4-Maverick-17B-128E-Instruct-FP8", "Llama-3.3-70B-Instruct"]
+    assert seen["headers"] == {"Authorization": "Bearer secret"} and "api.llama.com" in seen["url"]
+
+
+def test_meta_request_does_not_send_openrouter_only_options():
+    good = {"subscores": {"trend": 1}, "reasoning": "x"}
+    client, session = _client([_ok(good)], name="meta")
+    client.models.generate_content(model="Llama-3.3-70B-Instruct", contents="c", config=_config())
+    assert "reasoning" not in session.bodies[0] and "response_format" not in session.bodies[0]

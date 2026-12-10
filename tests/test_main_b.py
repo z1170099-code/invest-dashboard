@@ -143,8 +143,12 @@ def test_update_b_history_keeps_stocks_not_analyzed_today():
 def test_render_page_without_data_and_with_data(tmp_path):
     out = tmp_path / "b" / "index.html"
     main_b.render(main_b.build_view({"entries": []}, TODAY), out)
-    html = out.read_text(encoding="utf-8")
-    assert "まだ答え合わせが済んだ判定はありません" in html and "OPENROUTER_API_KEY" in html and 'href="../"' in html
+    # 前のURL（docs/b/index.html）は、いつものページの「AIくらべ」の欄へ送る
+    assert 'url=../#compare' in out.read_text(encoding="utf-8")
+    fragment = tmp_path / "b" / "compare.html"
+    html = fragment.read_text(encoding="utf-8")
+    assert "まだ答え合わせが済んだ判定はありません" in html and "OPENROUTER_API_KEY" in html
+    assert "<html" not in html and "<style" not in html
 
     entries = [_entry("AAA", "買い候補", "売り候補")]
     main_b.resolve_entries(entries, {"AAA": 110.0, "1306.T": 1020.0}, TODAY)
@@ -153,7 +157,7 @@ def test_render_page_without_data_and_with_data(tmp_path):
     compare = {"entries": entries}
     saved = json.dumps(compare, ensure_ascii=False)
     main_b.render(main_b.build_view(compare, TODAY), out)
-    html = out.read_text(encoding="utf-8")
+    html = fragment.read_text(encoding="utf-8")
     assert "今日の判定のくらべ" in html and "同じ判定" in html and "Llama（アプリB）" in html
     assert "最近の答え合わせ" in html and "+8.0%" in html and "◯" in html and "✕" in html
     # 表示用の項目が記録（compare.json）に混ざらない
@@ -203,3 +207,16 @@ def test_analyze_today_pairs_with_app_a(tmp_path, monkeypatch):
     assert entries[0]["a"]["recommendation"] == "様子見" and entries[0]["b"]["recommendation"] == "買い候補"
     assert entries[0]["benchmark_price"] == 7000.0
     assert "watchlist:AAA" in b_history
+
+
+def test_score_counts_only_the_current_ai():
+    old = _entry("AAA", "買い候補", "売り候補")
+    old["b"]["model"] = "nvidia/nemotron-3-ultra-550b-a55b:free"
+    new = _entry("BBB", "買い候補", "買い候補")
+    new["b"]["model"] = "Llama-4-Maverick-17B-128E-Instruct-FP8"
+    entries = [old, new]
+    main_b.resolve_entries(entries, {"AAA": 110.0, "BBB": 110.0, "1306.T": 1000.0}, TODAY)
+    view = main_b.build_view({"entries": entries}, TODAY)
+    assert view["b_short"] == "Llama"
+    assert view["summary"]["resolved"] == 1 and view["summary"]["other_ai"] == 1
+    assert view["summary"]["per_ai"]["b"]["hit"] == 1 and view["summary"]["per_ai"]["b"]["miss"] == 0

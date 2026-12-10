@@ -694,7 +694,8 @@ ETF・暗号資産など対応する指数が無い市場は対象外です。
 ## アプリB: 別の会社のAIとの成績くらべ（2026-12-09〜）
 
 Gemini（Google）のほかに、別の会社のAI（[OpenRouter](https://openrouter.ai/) の無料モデル。Meta の Llama を優先）にも
-同じ銘柄を判定させ、どちらがよく当たるかを比べるページです。いつものページの「AIくらべ」から開けます（`docs/b/index.html`）。
+同じ銘柄を判定させ、どちらがよく当たるかを比べる欄です。いつものページの「AIくらべ」（上のタブ・スマホの下のタブバー）で開けます。
+中身は `scripts/main_b.py` が `docs/b/compare.html` に書き、ページを開いたときに読み込んで差し込む（アプリAの更新のあとに書かれるため、埋め込まずに開くたびに読む。2026-12-10〜。前の `docs/b/index.html` は、この欄へ送るだけのページ）。
 
 - 動くタイミング: 毎朝のアプリA（Daily Investment Report）が終わったあとに、`.github/workflows/daily-report-b.yml` が自動で動く。
   分析は1日1回だけ（夕方の予備便のあとに動いても、2回目は答え合わせとページの更新だけ）
@@ -718,6 +719,15 @@ Gemini（Google）のほかに、別の会社のAI（[OpenRouter](https://openro
 - 呼び出しは `scripts/alt_ai.py`。`analyze.py` は環境変数 `AI_PROVIDER`（`openrouter` / `groq`）が付いているときだけそちらを使い、
   予備のモデルや2本目のGeminiキーには切り替えない（2つのAIの比較なので、別のモデルの判定を混ぜない）。
   Groq（`GROQ_API_KEY`）にも対応しているが、2026-12-09 に登録しようとしたら `signup_blocked` で登録できなかったため既定にしていない
+
+### Meta 自身の Llama API を使う（2026-12-10〜）
+
+GitHub Secrets に `LLAMA_API_KEY`（[llama.developer.meta.com](https://llama.developer.meta.com/) で作ったキー）を登録すると、
+OpenRouter の代わりに Meta 自身の Llama API（OpenAI と同じ形の入り口 `https://api.llama.com/compat/v1`）を使う。
+モデルはキーを付けて取った一覧から Llama 4 Maverick → Llama 3.3 70B → Llama 4 Scout の順に選ぶ（`LLAMA_MODEL` で固定も可）。
+料金と回数の上限は公式の説明で確かめられていないため、無料で使えるか（支払い方法を登録していないか）は Meta の画面で確かめること。
+途中でBのAIが変わったら、成績は今のAIの判定だけで数える（前のAIの判定は件数だけ出す）。
+使うサービスは、`AI_PROVIDER` を指定しなければ、キーが登録されているもの（Meta → OpenRouter → Groq の順）。
 
 ### 始め方（無料）
 
