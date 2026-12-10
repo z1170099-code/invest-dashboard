@@ -24,6 +24,13 @@
     {% else %}
     <p class="cmp-empty">まだ答え合わせが済んだ判定はありません。最初の判定から{{ resolve_days }}日たつと、ここに成績が出ます（答え合わせ待ち {{ s.pending }}組）。</p>
     {% endif %}
+    {% set it = s.interim %}
+    {% if it and it.count %}
+    <p class="cmp-interim"><strong>途中成績（判定から{{ interim_days }}日後）</strong>
+      Gemini {% if it.a.rate is not none %}{{ it.a.rate }}%{% else %}—{% endif %}（的中 {{ it.a.hit }} ／ 外れ {{ it.a.miss }}）・
+      {{ b_short }} {% if it.b.rate is not none %}{{ it.b.rate }}%{% else %}—{% endif %}（的中 {{ it.b.hit }} ／ 外れ {{ it.b.miss }}）
+      <span class="cmp-meta">{{ it.count }}組。{{ resolve_days }}日後の答え合わせより早い目安です</span></p>
+    {% endif %}
     {% if s.other_ai %}<p class="cmp-note">成績は今のAI（{{ b_short }}）の判定だけで数えています（前に使っていた別のAIの判定 {{ s.other_ai }}組は除く）。</p>{% endif %}
     <p class="cmp-note">採点のしかた: 判定した日の値段から{{ resolve_days }}日後までの値動きを、同じ期間の指数（日本株はTOPIX、米国株はS&amp;P500）と比べます。買い候補は指数より上がれば的中、売り候補は指数より下がれば的中。差が±{{ even_band }}%以内と「様子見」は採点しません。2つのAIとも同じ値段・同じ日で比べます。Geminiの判定は、様子見に下げる前の、AI自身の判定です。</p>
   </div>

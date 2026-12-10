@@ -220,3 +220,30 @@ def test_score_counts_only_the_current_ai():
     assert view["b_short"] == "Llama"
     assert view["summary"]["resolved"] == 1 and view["summary"]["other_ai"] == 1
     assert view["summary"]["per_ai"]["b"]["hit"] == 1 and view["summary"]["per_ai"]["b"]["miss"] == 0
+
+
+def test_interim_score_after_14_days():
+    young = _entry("AAA", "買い候補", "売り候補", date="2026-11-30", resolve_after="2026-12-30")  # 9日
+    mid = _entry("BBB", "買い候補", "売り候補", date="2026-11-20", resolve_after="2026-12-20")  # 19日
+    entries = [young, mid]
+    prices = {"AAA": 110.0, "BBB": 110.0, "1306.T": 1000.0}
+    assert main_b.resolve_entries(entries, prices, TODAY) == 0
+    assert "interim" not in young and mid["interim"]["a"] == "hit" and mid["interim"]["b"] == "miss"
+    assert "result" not in mid
+    # 一度付けた途中成績は書き換えない
+    main_b.resolve_entries(entries, {"BBB": 50.0, "1306.T": 1000.0}, TODAY)
+    assert mid["interim"]["excess_pct"] == 10.0
+    view = main_b.build_view({"entries": entries}, TODAY)
+    assert view["summary"]["interim"]["count"] == 1 and view["summary"]["interim"]["a"]["rate"] == 100
+    out = __import__("pathlib").Path(__import__("tempfile").mkdtemp()) / "index.html"
+    main_b.render(view, out)
+    html = (out.parent / "compare.html").read_text(encoding="utf-8")
+    assert "途中成績（判定から14日後）" in html
+
+
+def test_agree_file_for_cards(tmp_path):
+    e = _entry("7203.T", "売り候補", "買い候補", date="2026-12-09", resolve_after="2027-01-08")
+    e["b"]["model"] = "nvidia/nemotron-3-ultra-550b-a55b:free"
+    main_b.render(main_b.build_view({"entries": [e]}, TODAY), tmp_path / "index.html")
+    agree = json.loads((tmp_path / "agree.json").read_text(encoding="utf-8"))
+    assert agree == {"date": "2026-12-09", "b_name": "Nemotron", "stocks": {"7203.T": {"a": "売り候補", "b": "買い候補"}}}

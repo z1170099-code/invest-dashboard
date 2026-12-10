@@ -185,7 +185,25 @@ def load_track_record(path: Path) -> dict:
 
 def save_track_record(path: Path, record: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
+    path.write_text(dump_track_record(record), encoding="utf-8")
+
+
+def dump_track_record(record: dict) -> str:
+    """記録をファイルに書く形にする。
+
+    答え合わせ待ちの判定（pending、数千件）は1件を1行に詰めて書く（2026-12-10〜）。字下げして書くと
+    約4.5MBになり、毎朝の読み書きと保存が重かった。中身は同じで約3.3MBになる。1件1行なので、
+    日々の変更（足した判定・答え合わせで消えた判定）は今までどおり行ごとに見分けられる。
+    """
+    parts = []
+    for key, value in record.items():
+        if key == "pending" and isinstance(value, list):
+            lines = ",\n".join("    " + json.dumps(p, ensure_ascii=False, separators=(",", ":")) for p in value)
+            parts.append(f"  {json.dumps(key)}: [\n{lines}\n  ]" if value else f"  {json.dumps(key)}: []")
+        else:
+            body = json.dumps(value, ensure_ascii=False, indent=2).replace("\n", "\n  ")
+            parts.append(f"  {json.dumps(key, ensure_ascii=False)}: {body}")
+    return "{\n" + ",\n".join(parts) + "\n}\n"
 
 
 def record_predictions(

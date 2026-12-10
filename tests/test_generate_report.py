@@ -839,3 +839,42 @@ def test_generate_report_renders_dividend_section_sorted_by_yield(tmp_path):
     assert section.index("三菱HCキャピタル") < section.index("KDDI") < section.index("全国保証")
     assert "累進配当" in section and "配当性向" in section and "42%" in section
     assert 'href="#dividend"' in html and "2026-12-06時点" in section
+
+
+def test_sector_member_card_bodies_are_moved_to_a_separate_file(tmp_path):
+    import json
+    from pathlib import Path
+
+    import track_record
+
+    sectors = [_analysis("1617.T", "食品", 30, "買い候補", sector="食品", members=[{"symbol": "2914.T", "name": "JT"}])]
+    members = [_analysis("2914.T", "JT", 10, "様子見", reasoning="JTの詳しい理由")]
+    output = tmp_path / "index.html"
+    gr.generate_report(
+        [], [], [], [],
+        track_record.build_accuracy_summary(track_record.load_track_record(tmp_path / "none.json")),
+        Path(__file__).resolve().parent.parent / "templates",
+        output,
+        sector_results=sectors,
+        sector_member_results=members,
+    )
+    html = output.read_text(encoding="utf-8")
+    bodies = json.loads((tmp_path / gr.LAZY_BODIES_FILE).read_text(encoding="utf-8"))
+    assert list(bodies) == ["member-2914.T"]
+    assert "price-chart" in bodies["member-2914.T"] or "card-body" not in bodies["member-2914.T"]
+    # カードの見出し（名前・判定）はページに残り、中身は空の入れ物になる
+    member = html.split('id="member-2914.T"')[1].split("</details>")[0]
+    assert "JT" in member and "data-lazy-body" in member and "price-chart" not in member
+    # 業種のカード（1617.T）自身の中身はページに残る
+    assert 'id="ticker-1617.T"' in html and "業種内の主な銘柄" in html
+    assert "__LAZY_BODIES_VERSION__" not in html and "member-bodies.json?v=" in html
+
+
+def test_split_lazy_bodies_handles_nested_divs():
+    html = (
+        '<details class="card x" id="member-A"><summary>A</summary>'
+        '<div class="card-body"><div><div>in</div></div><p>t</p></div></details><div>after</div>'
+    )
+    out, bodies = gr.split_lazy_bodies(html)
+    assert bodies == {"member-A": "<div><div>in</div></div><p>t</p>"}
+    assert out.endswith("</details><div>after</div>") and "data-lazy-body" in out

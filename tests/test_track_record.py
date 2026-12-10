@@ -689,3 +689,18 @@ def test_resolve_predictions_counts_outcomes_by_model():
     assert record["summary_by_model"]["gemini-flash-lite-latest"]["correct"] == 1
     models = {b["model"] for b in tr.build_accuracy_summary(record)["model_breakdown"]}
     assert models == {"gemini-flash-latest", "gemini-flash-lite-latest"}
+
+
+def test_dump_track_record_keeps_content_and_puts_one_pending_per_line():
+    import json
+
+    import track_record
+
+    record = track_record._empty_record()
+    record["pending"] = [{"id": "a", "symbol": "7203.T", "name": "トヨタ"}, {"id": "b", "symbol": "AAPL"}]
+    record["summary"] = {"買い候補": {"hit": 1, "miss": 2}}
+    text = track_record.dump_track_record(record)
+    assert json.loads(text) == record
+    assert '    {"id":"a","symbol":"7203.T","name":"トヨタ"},' in text.splitlines()
+    empty = track_record._empty_record()
+    assert json.loads(track_record.dump_track_record(empty)) == empty

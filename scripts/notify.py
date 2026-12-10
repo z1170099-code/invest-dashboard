@@ -156,18 +156,50 @@ def send_notification_email(
     sections.append("※ これは投資助言ではありません。最終的な判断は必ず自己責任で行ってください。")
     body = "\n\n".join(sections)
 
-    msg = MIMEText(body, "plain", "utf-8")
-    msg["Subject"] = subject
-    msg["From"] = sender
-    msg["To"] = recipient
-
-    try:
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
-            server.login(sender, app_password)
-            server.sendmail(sender, [recipient], msg.as_string())
+    if send_plain_email(subject, body):
         logger.info(
             "通知メールを送信しました（売買の決まり%d件・売却の合図%d件・買い候補%d件・売却検討%d件）",
             len(rule_alerts), len(sell_once_alerts), len(buy_alerts), len(sell_alerts),
         )
+
+
+def send_plain_email(subject: str, body: str) -> bool:
+    """自分あて（NOTIFY_TO_EMAIL、無ければ送り主）にメールを1通送る。送れたら True。失敗しても例外は出さない。"""
+    sender = os.environ.get("GMAIL_ADDRESS")
+    app_password = os.environ.get("GMAIL_APP_PASSWORD")
+    recipient = os.environ.get("NOTIFY_TO_EMAIL") or sender
+    if not sender or not app_password:
+        logger.info("GMAIL_ADDRESS/GMAIL_APP_PASSWORDが未設定のため、メールを送りません: %s", subject)
+        return False
+    msg = MIMEText(body, "plain", "utf-8")
+    msg["Subject"] = subject
+    msg["From"] = sender
+    msg["To"] = recipient
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+            server.login(sender, app_password)
+            server.sendmail(sender, [recipient], msg.as_string())
+        return True
     except Exception:
-        logger.exception("通知メールの送信に失敗しましたが、レポートは正常に生成されています。")
+        logger.exception("メールの送信に失敗しました（レポートは正常に生成されています）: %s", subject)
+        return False
+
+
+# 分析できなかった銘柄がこの割合を超えたら知らせる（2026-12-10〜）。数件の失敗はよくあるので知らせない。
+FAILED_RATIO_TO_NOTIFY = 0.2
+_FAILED_MIN_TO_NOTIFY = 10
+
+
+def failed_analysis_alert(results_by_group: dict[str, list[dict]]) -> tuple[str, str] | None:
+    """「分析失敗」が多い日のお知らせ（件名, 本文）。多くなければ None。"""
+    total = sum(len(rs) for rs in results_by_group.values())
+    failed = {g: sum(1 for r in rs if r.get("analysis_failed")) for g, rs in results_by_group.items()}
+    count = sum(failed.values())
+    if not total or count < _FAILED_MIN_TO_NOTIFY or count / total <= FAILED_RATIO_TO_NOTIFY:
+        return None
+    lines = [f"今日の更新で、{total}銘柄のうち{count}銘柄をAIで分析できませんでした（{count * 100 // total}%）。",
+             "これらの銘柄は、ページに前回の判定を日付つきで出しています。", ""]
+    lines += [f"- {g}: {n}件" for g, n in failed.items() if n]
+    lines += ["", "多くの場合、Gemini の1日の回数の上限（手で何回も更新した日など）か、混雑によるものです。",
+              "翌朝の更新で戻ることが多いですが、続くようならお知らせください。", "", f"レポート: {_REPORT_URL}"]
+    return f"【投資ダッシュボード】分析できなかった銘柄が{count}件ありました", "\n".join(lines)

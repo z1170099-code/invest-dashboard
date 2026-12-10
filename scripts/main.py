@@ -25,7 +25,7 @@ from buy_guard import apply_buy_guard
 from market_quote import NIKKEI, fill_missing_closes, nikkei_quote, quote_view, read_market_json, write_market_json
 from market_signals import buy_call_performance, market_regime, sector_situation
 from history import apply_group_results, fill_failed_from_history, load_history, save_history
-from notify import find_newly_flagged_sell, find_newly_strong_buy, send_notification_email
+from notify import failed_analysis_alert, find_newly_flagged_sell, find_newly_strong_buy, send_notification_email, send_plain_email
 from sell_once import evaluate_sell_once, load_signals, save_signals
 from trade_rules import evaluate as evaluate_trade_rules
 from trade_rules import load_state as load_trade_rule_state
@@ -385,6 +385,16 @@ def main() -> None:
         record_predictions(track_record, group, results, benchmark_prices, sector_context)
     # レポート表示用は、今回確定した分も反映した最新の的中率を使う。
     accuracy_summary = build_accuracy_summary(track_record)
+
+    # 分析できなかった銘柄が多い日はメールで知らせる（下で前回の判定を埋める前に数える）
+    failed_alert = failed_analysis_alert({
+        "ウォッチリスト": watchlist_results, "買い候補": candidate_results, "株主優待": yutai_results,
+        "高配当株": dividend_results, "業種別ETF": sector_results, "業種の代表銘柄": sector_member_results,
+        "つみたて枠": tsumitate_fund_results, "保有銘柄": portfolio_results,
+    })
+    if failed_alert:
+        logger.warning(failed_alert[0])
+        send_plain_email(*failed_alert)
 
     # AIの利用上限などで分析できなかった銘柄は、前回の判定を日付付きで表示する。
     # 的中率の記録（上）より後に行い、前回の判定を今回の予測として記録しないようにしている。

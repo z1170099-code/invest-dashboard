@@ -1,7 +1,9 @@
 """分析結果からJinja2テンプレートを使って docs/index.html を生成する。"""
 
 import datetime as dt
+import hashlib
 import json
+import re
 import logging
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -860,6 +862,41 @@ def _build_summary_by_horizon(combined: list[dict]) -> list[dict]:
     return sections
 
 
+# ページを軽くする（2026-12-10〜）。ページ全体（約5MB）のうち約3.8MBが、業種別の欄の中の代表銘柄（約300件）の
+# カードだった。カードの見出し（名前・値段・判定・理由の1文）はページに残し、開いたときに見る中身（チャート・
+# ニュース・判定の詳しい理由など）だけを別のファイルに分け、カードを開いたときに読み込む（report.html.jinja の JS）。
+LAZY_BODIES_FILE = "member-bodies.json"
+_LAZY_CARD = re.compile(r'<details class="card[^"]*" id="(member-[^"]+)"')
+_BODY_OPEN = '<div class="card-body">'
+_DIV_TAG = re.compile(r"<(/?)div\b")
+
+
+def split_lazy_bodies(html: str) -> tuple[str, dict[str, str]]:
+    """業種の代表銘柄のカード（id が member- で始まる）の中身を取り出し、空の入れ物に置きかえる。"""
+    bodies: dict[str, str] = {}
+    out, pos = [], 0
+    for m in _LAZY_CARD.finditer(html):
+        if m.start() < pos:
+            continue
+        start = html.find(_BODY_OPEN, html.find("</summary>", m.end()))
+        if start == -1:
+            continue
+        depth, end = 0, None
+        for tag in _DIV_TAG.finditer(html, start):
+            depth += -1 if tag.group(1) else 1
+            if depth == 0:
+                end = html.index(">", tag.end()) + 1
+                break
+        if end is None:
+            continue
+        bodies[m.group(1)] = html[start + len(_BODY_OPEN):end - len("</div>")]
+        out.append(html[pos:start])
+        out.append('<div class="card-body" data-lazy-body><p class="lazy-note">開くと詳しい内容を読み込みます…</p></div>')
+        pos = end
+    out.append(html[pos:])
+    return "".join(out), bodies
+
+
 def generate_report(
     watchlist_results: list[dict],
     candidate_results: list[dict],
@@ -971,8 +1008,14 @@ def generate_report(
         upcoming_events=_build_upcoming_events(yutai_results or [], portfolio_results, now.date()),
         upcoming_window_days=UPCOMING_WINDOW_DAYS,
         generated_at=generated_at,
+        report_date=now.date().isoformat(),
     )
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
+    html, bodies = split_lazy_bodies(html)
+    bodies_json = json.dumps(bodies, ensure_ascii=False, separators=(",", ":"))
+    version = hashlib.sha1(bodies_json.encode("utf-8")).hexdigest()[:12]
+    html = html.replace("__LAZY_BODIES_VERSION__", version)
+    (output_path.parent / LAZY_BODIES_FILE).write_text(bodies_json, encoding="utf-8")
     output_path.write_text(html, encoding="utf-8")
-    logger.info("レポートを生成しました: %s", output_path)
+    logger.info("レポートを生成しました: %s（業種の代表銘柄%d件の詳細は %s に分けた）", output_path, len(bodies), LAZY_BODIES_FILE)
