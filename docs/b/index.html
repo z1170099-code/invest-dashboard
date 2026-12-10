@@ -84,22 +84,286 @@
   <header>
     <a class="back" href="../">← いつものページ（Gemini）へ戻る</a>
     <h1>AIくらべ</h1>
-    <div class="meta">Gemini（Google）と別の会社のAI（OpenRouterの無料枠で利用中）に同じ銘柄を判定させ、30日後の成績を比べるページ ・ 更新 2026-12-09 18:13</div>
+    <div class="meta">Gemini（Google）と別の会社のAI（OpenRouterの無料枠で利用中: nvidia/nemotron-3-ultra-550b-a55b:free）に同じ銘柄を判定させ、30日後の成績を比べるページ ・ 更新 2026-12-10 09:53</div>
   </header>
 
   
   <section id="score">
     <h2>どちらがよく当たっているか</h2>
     
-    <p class="empty">まだ答え合わせが済んだ判定はありません。最初の判定から30日たつと、ここに成績が出ます（答え合わせ待ち 0組）。</p>
+    <p class="empty">まだ答え合わせが済んだ判定はありません。最初の判定から30日たつと、ここに成績が出ます（答え合わせ待ち 12組）。</p>
     
     <p class="note">採点のしかた: 判定した日の値段から30日後までの値動きを、同じ期間の指数（日本株はTOPIX、米国株はS&amp;P500）と比べます。買い候補は指数より上がれば的中、売り候補は指数より下がれば的中。差が±1.0%以内と「様子見」は採点しません。2つのAIとも同じ値段・同じ日で比べます。Geminiの判定は、様子見に下げる前の、AI自身の判定です。</p>
   </section>
 
   <section id="today">
-    <h2>判定のくらべ</h2>
+    <h2>今日の判定のくらべ</h2>
     
-    <p class="empty">まだ判定がありません。OpenRouter の APIキー（OPENROUTER_API_KEY）を登録すると、次の朝の更新のあとから始まります。</p>
+    
+    <div class="pair">
+      <div class="head">
+        <div><span class="name">トヨタ自動車</span><span class="sym">7203.T</span></div>
+        <div><span class="tag">ウォッチリスト</span> <span class="agree split">判定が分かれた</span></div>
+      </div>
+      <div class="verdicts">
+        
+        <div class="verdict">
+          <div class="who">Gemini（アプリA）</div>
+          <span class="rec sell">▼ 売り候補</span> <span class="meta">スコア -22</span>
+          <details class="why"><summary>理由</summary><p>日銀の12月追加利上げ観測の強まりに伴う為替の円高圧力や地政学リスクが、輸出主力銘柄である同社にとって短期的な強いマクロ逆風となっています。証券会社による目標株価引き上げや好調な株主還元姿勢は下値を支える材料ですが、直近1ヶ月のTOPIX比パフォーマンスが下回っている点も含め、短期的な上値の重い展開が予想されます。</p></details>
+        </div>
+        
+        <div class="verdict b">
+          <div class="who">nemotron-3-ultra-550b-a55b（アプリB）</div>
+          <span class="rec buy">▲ 買い候補</span> <span class="meta">スコア 17</span>
+          <details class="why"><summary>理由</summary><p>バリュエーションがPER 10倍・PBR 1倍・配当利回り3%と割安水準にあり、クロスシェアホルディング比率引き下げやアナリストの目標株価引き上げ（4,200円）が中長期の上値支えとなる。直近はTOPIXをアンダーパフォームし高値から11%超下落しているが、半年・1年ベースでは指数をアウトパフォームしており、構造改革の効果が出る中長期で見れば買い場と判断できる。マクロ面では日銀利上げによる円高リスクがある一方、FRBのタカ派姿勢でドル円下支え・原油安はコストメリットとなり、プラスマイクロほぼ相殺と見る。</p></details>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="pair">
+      <div class="head">
+        <div><span class="name">ソフトバンクグループ</span><span class="sym">9984.T</span></div>
+        <div><span class="tag">ウォッチリスト</span> <span class="agree">同じ判定</span></div>
+      </div>
+      <div class="verdicts">
+        
+        <div class="verdict">
+          <div class="who">Gemini（アプリA）</div>
+          <span class="rec sell">▼ 売り候補</span> <span class="meta">スコア -45</span>
+          <details class="why"><summary>理由</summary><p>6ヶ月騰落率-55.23%および52週高値から6割超の下げと、中長期の強力な下落トレンドが継続しています。日銀の利上げ確実視など金利上昇は巨額の有利子負債を抱える同社に強い逆風であり、ニュース面でもCDS上昇など警戒感が根強いため中長期の下落リスクを警戒します。</p></details>
+        </div>
+        
+        <div class="verdict b">
+          <div class="who">nemotron-3-ultra-550b-a55b（アプリB）</div>
+          <span class="rec sell">▼ 売り候補</span> <span class="meta">スコア -49</span>
+          <details class="why"><summary>理由</summary><p>52週高値から58%下落する深い下降トレンドが継続しており、直近の急反騰（+9%）はNVIDIA関連の短期材料によるものだが、出来高を伴うトレンド転換の確認には至っていない。世界的な利上げサイクル（日銀・FRB）が高レバレッジの同社バランスシートに重くのしかかり、AI投資の成否不透明感も相まって、中長期では下値模索が続くと判断する。</p></details>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="pair">
+      <div class="head">
+        <div><span class="name">Apple</span><span class="sym">AAPL</span></div>
+        <div><span class="tag">ウォッチリスト</span> <span class="agree split">判定が分かれた</span></div>
+      </div>
+      <div class="verdicts">
+        
+        <div class="verdict">
+          <div class="who">Gemini（アプリA）</div>
+          <span class="rec buy">▲ 買い候補</span> <span class="meta">スコア 16</span>
+          <details class="why"><summary>理由</summary><p>1年騰落率+27.21%で52週高値付近（-1.75%）を維持しており、中長期の上昇トレンドと高い収益性（純利益率27.6%）が下値を支えています。一方で、予想PER33倍超の高バリュエーション警戒やAI戦略への慎重論に加え、FRBの利上げによる金利上昇懸念が短中期的な上値を抑える要因となっています。</p></details>
+        </div>
+        
+        <div class="verdict b">
+          <div class="who">nemotron-3-ultra-550b-a55b（アプリB）</div>
+          <span class="rec sell">▼ 売り候補</span> <span class="meta">スコア -26</span>
+          <details class="why"><summary>理由</summary><p>直近1〜3ヶ月でS&amp;P500を大きくアンダーパフォームしており、相対的なモメンタムが弱まっている。マクロ面ではFRBの追加利上げ見通しが強まり、高PER（38倍超）の成長株にとって割高感が意識されやすい環境だ。銘柄固有のニュースでもAI戦略の遅れや競合台頭への懸念が指摘されており、49日後の決算までの間は上値が重い展開になりやすい。</p></details>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="pair">
+      <div class="head">
+        <div><span class="name">NVIDIA</span><span class="sym">NVDA</span></div>
+        <div><span class="tag">ウォッチリスト</span> <span class="agree">同じ判定</span></div>
+      </div>
+      <div class="verdicts">
+        
+        <div class="verdict">
+          <div class="who">Gemini（アプリA）</div>
+          <span class="rec sell">▼ 売り候補</span> <span class="meta">スコア -20</span>
+          <details class="why"><summary>理由</summary><p>四半期報告書の提出完了により直近の固有懸念は一部和らぎ、短期的には反発の動きが見られます。しかし、52週高値から44%下落している強い下落トレンドは継続しており、FRBによる追加利上げなどマクロ環境の厳しさも重荷です。急落途中の安易な買い転換は避け、明確な底打ちを確認する姿勢が求められます。</p></details>
+        </div>
+        
+        <div class="verdict b">
+          <div class="who">nemotron-3-ultra-550b-a55b（アプリB）</div>
+          <span class="rec sell">▼ 売り候補</span> <span class="meta">スコア -34</span>
+          <details class="why"><summary>理由</summary><p>株価は52週高値から44%下落し、直近1〜3ヶ月でS&amp;P500を大きくアンダーパフォームする強い下降トレンドにある。決算遅延に伴う調査開示が銘柄固有の不透明感を増しており、タカ派的なFRB・日銀姿勢や地政学リスク（対中規制等）がマクロの逆風となっている。一方、売上・利益が前年比2倍超、純利益率60%超という圧倒的な成長力と、予想PER 8倍台という極端な割安水準は中長期的な下支え要因となり得るが、過去の検証通り『下落途中の割安』のみで買い向かう勝率は低い。調査の進展やマクロ環境の転換、下値固めの確認を待つのが妥当。</p></details>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="pair">
+      <div class="head">
+        <div><span class="name">レーザーテック</span><span class="sym">6920.T</span></div>
+        <div><span class="tag">買い候補</span> <span class="agree">同じ判定</span></div>
+      </div>
+      <div class="verdicts">
+        
+        <div class="verdict">
+          <div class="who">Gemini（アプリA）</div>
+          <span class="rec sell">▼ 売り候補</span> <span class="meta">スコア -22</span>
+          <details class="why"><summary>理由</summary><p>前回分析時点から株価は短期的な自律反発を見せているものの、52週高値から依然として35%以上の調整局面が続いており、過去の高値圏からの急落途上の傾向を踏まえると上値の重い展開が想定されます。日銀の追加利上げ観測などマクロ環境の引き締め懸念に加え、業績予想に対する市場の期待値と実績のギャップが重荷となっており、中長期的には慎重な見方が妥当です。</p></details>
+        </div>
+        
+        <div class="verdict b">
+          <div class="who">nemotron-3-ultra-550b-a55b（アプリB）</div>
+          <span class="rec sell">▼ 売り候補</span> <span class="meta">スコア -37</span>
+          <details class="why"><summary>理由</summary><p>52週高値から35%下落の下降トレンド継続中で、6ヶ月・3ヶ月ベースでもTOPIXをアンダーパフォームしている。直近決算で売上・利益が大幅減、来期予想も市場コンセンサスを下回り、PER50倍・PBR14倍の高バリュエーションが割高感を強めている。日銀・FRBの利上げ継続で高PER株の割引率上昇圧力が強く、円安恩恵よりも金利上昇の逆風が勝る。中国地政学リスクも懸念材料。</p></details>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="pair">
+      <div class="head">
+        <div><span class="name">アドバンテスト</span><span class="sym">6857.T</span></div>
+        <div><span class="tag">買い候補</span> <span class="agree split">判定が分かれた</span></div>
+      </div>
+      <div class="verdicts">
+        
+        <div class="verdict">
+          <div class="who">Gemini（アプリA）</div>
+          <span class="rec">様子見</span> <span class="meta">スコア -2</span>
+          <details class="why"><summary>理由</summary><p>前回分析で指摘した半導体セクター全体の調整圧力や米株安の影響が継続しており、短期的には慎重な姿勢が求められます。一方で、高水準の売上・利益成長率や生成AI向けテスタへの期待など企業固有のファンダメンタルズは強く、業種全体の軟調さと個別材料が拮抗しているため様子見が妥当です。</p></details>
+        </div>
+        
+        <div class="verdict b">
+          <div class="who">nemotron-3-ultra-550b-a55b（アプリB）</div>
+          <span class="rec sell">▼ 売り候補</span> <span class="meta">スコア -30</span>
+          <details class="why"><summary>理由</summary><p>52週高値から34%下落し、直近3ヶ月でTOPIXを12%ポイント以上アンダーパフォームする明確な下降トレンドにある。日米の利上げ継続観測やエヌビディア安連動でハイマルチプル半導体株への逆風が強く、目標株価引き下げも相次いでいる。業績成長率やアナリストの強気評価は中長期の支えになるが、短期的には下落トレンド転換の確認が必要。</p></details>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="pair">
+      <div class="head">
+        <div><span class="name">Advanced Micro Devices</span><span class="sym">AMD</span></div>
+        <div><span class="tag">買い候補</span> <span class="agree">同じ判定</span></div>
+      </div>
+      <div class="verdicts">
+        
+        <div class="verdict">
+          <div class="who">Gemini（アプリA）</div>
+          <span class="rec">様子見</span> <span class="meta">スコア 2</span>
+          <details class="why"><summary>理由</summary><p>前回分析時点の418.96ドルから437.85ドルへと小幅に反発したものの、半導体セクター全体の調整局面や52週高値からの依然として深い下落率を踏まえると、短期的には慎重な姿勢が求められます。一方で、堅調な売上・利益成長やARKによる買い増しなど固有の強みもあり、買い材料と下落リスクが拮抗しているため様子見が適切です。</p></details>
+        </div>
+        
+        <div class="verdict b">
+          <div class="who">nemotron-3-ultra-550b-a55b（アプリB）</div>
+          <span class="rec">様子見</span> <span class="meta">スコア -10</span>
+          <details class="why"><summary>理由</summary><p>52週高値から-32.6%の大幅下落で直近1〜3ヶ月はS&amp;P500をアンダーパフォームしており、テクニカルな下落トレンドが継続中。一方で売上+44.7%、利益+93.8%の高成長とアナリスト強気評価(1.35)、ARKファンドの買い増しなどファンダメンタルズは強固。マクロはFRB利上げ継続でグロース株に逆風だが、AI構造的成長テーマは中長期で支えになる。</p></details>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="pair">
+      <div class="head">
+        <div><span class="name">Palantir Technologies</span><span class="sym">PLTR</span></div>
+        <div><span class="tag">買い候補</span> <span class="agree">同じ判定</span></div>
+      </div>
+      <div class="verdicts">
+        
+        <div class="verdict">
+          <div class="who">Gemini（アプリA）</div>
+          <span class="rec">様子見</span> <span class="meta">スコア 10</span>
+          <details class="why"><summary>理由</summary><p>売上・利益の急速な成長やAI分野における強固な事業基盤が評価される一方、高水準のバリュエーションや米国金利の引き上げ局面というマクロ環境の逆風が意識されやすい局面です。過去の同テーマにおける判定の不振を踏まえ、過度な楽観を排して慎重な評価に留めています。</p></details>
+        </div>
+        
+        <div class="verdict b">
+          <div class="who">nemotron-3-ultra-550b-a55b（アプリB）</div>
+          <span class="rec">様子見</span> <span class="meta">スコア 9</span>
+          <details class="why"><summary>理由</summary><p>PLTRは6ヶ月+44.7%、1年+3.8%（S&amp;P500比+2.2%）と中長期で指数をアウトパフォームし、売上・利益の高成長・高収益体質がAI需要の構造的追い風を裏付けている。一方、予想PER74倍・PBR40倍という極端なバリュエーションは、FRBのタカ派的利上げ継続見通し（2027年まで利上げ予想）の下でディスカウント率上昇圧力を受けやすく、直近1〜3ヶ月は指数をアンダーパフォームしている。CEOの担保供与やARKの売却も需給面の懸念材料だ。</p></details>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="pair">
+      <div class="head">
+        <div><span class="name">SoundHound AI</span><span class="sym">SOUN</span></div>
+        <div><span class="tag">買い候補</span> <span class="agree">同じ判定</span></div>
+      </div>
+      <div class="verdicts">
+        
+        <div class="verdict">
+          <div class="who">Gemini（アプリA）</div>
+          <span class="rec sell">▼ 売り候補</span> <span class="meta">スコア -20</span>
+          <details class="why"><summary>理由</summary><p>過去最高収益や通期見通し上方修正といったポジティブな個別ニュースやAIセクター特有の成長テーマがある一方で、52週高値から77%超下落している構造的な中長期の弱気トレンドや米国の金融引き締め懸念を含むマクロ環境の重さが続いています。過去の大幅下落銘柄における低勝率の傾向を重視し、安易な底打ち期待は避けつつ中長期の弱気トレンドを踏まえて売り候補の判断を継続します。</p></details>
+        </div>
+        
+        <div class="verdict b">
+          <div class="who">nemotron-3-ultra-550b-a55b（アプリB）</div>
+          <span class="rec sell">▼ 売り候補</span> <span class="meta">スコア -52</span>
+          <details class="why"><summary>理由</summary><p>52週高値から77%下落の強い下降トレンドが継続しており、好決算（売上高48%増・通期上方修正）発表後も安値を更新するなど買い手が不在です。ファンダメンタルズ改善は明確ですが、FRBの利上げ継続・高金利長期化というマクロ環境が赤字小型グロース株に強い逆風となっており、資金調達コスト上昇や希薄化リスクが重石になっています。</p></details>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="pair">
+      <div class="head">
+        <div><span class="name">Taiwan Semiconductor Manufacturing</span><span class="sym">TSM</span></div>
+        <div><span class="tag">買い候補</span> <span class="agree split">判定が分かれた</span></div>
+      </div>
+      <div class="verdicts">
+        
+        <div class="verdict">
+          <div class="who">Gemini（アプリA）</div>
+          <span class="rec">様子見</span> <span class="meta">スコア -2</span>
+          <details class="why"><summary>理由</summary><p>前回分析時点から株価は小幅に持ち直したものの、半導体セクター全体の軟調さやマクロの引き締め懸念が上値を抑えています。圧倒的な技術力と高い利益成長率は魅力的であり、中長期的な強みは維持されているものの、直近のセクター安や海外投資家の動向を考慮し慎重な姿勢を継続します。</p></details>
+        </div>
+        
+        <div class="verdict b">
+          <div class="who">nemotron-3-ultra-550b-a55b（アプリB）</div>
+          <span class="rec sell">▼ 売り候補</span> <span class="meta">スコア -33</span>
+          <details class="why"><summary>理由</summary><p>TSMは売上高前年比+51%、純利益率51%超、ROE42%という極めて強固なファンダメンタルズを持つが、直近3〜6ヶ月で指数を大きく下回る下落（-20%超、指数比-15%超）が続き、52週高値から30%近く下落している。海外投資家の資金流出やエヌビディア関連のネガティブ報道がセンチメントを悪化させ、世界的な利上げトレンドと地政学リスクがバリュエーションを圧迫している。ただしAI需要の構造的拡大と来月の決算発表が中長期的な支えとなり得る。</p></details>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="pair">
+      <div class="head">
+        <div><span class="name">キオクシアホールディングス</span><span class="sym">285A.T</span></div>
+        <div><span class="tag">買い候補</span> <span class="agree">同じ判定</span></div>
+      </div>
+      <div class="verdicts">
+        
+        <div class="verdict">
+          <div class="who">Gemini（アプリA）</div>
+          <span class="rec sell">▼ 売り候補</span> <span class="meta">スコア -15</span>
+          <details class="why"><summary>理由</summary><p>最大2.2兆円規模の自社株買いが下支え要因としてポジティブに働く一方、米メモリー株の急落や日銀の利上げ観測等のマクロ環境の冷え込みが上値を重くしています。52週高値からの大幅な下落トレンドが継続しており、短期的には慎重な姿勢が求められます。</p></details>
+        </div>
+        
+        <div class="verdict b">
+          <div class="who">nemotron-3-ultra-550b-a55b（アプリB）</div>
+          <span class="rec sell">▼ 売り候補</span> <span class="meta">スコア -30</span>
+          <details class="why"><summary>理由</summary><p>52週高値から72%下落し、3〜6ヶ月でTOPIXを大きく下回る下落トレンドが継続中。2.2兆円の自社株買いは下支え材料となるが、アナリストの目標株価引き下げや半導体セクター全体の売り圧力、日米の利上げ環境が逆風となっており、トレンド転換の確証は得られていない。次回決算まで約7週間あり、需給・地合い悪化のリスクが高い。</p></details>
+        </div>
+        
+      </div>
+    </div>
+    
+    <div class="pair">
+      <div class="head">
+        <div><span class="name">三菱重工業</span><span class="sym">7011.T</span></div>
+        <div><span class="tag">買い候補</span> <span class="agree split">判定が分かれた</span></div>
+      </div>
+      <div class="verdicts">
+        
+        <div class="verdict">
+          <div class="who">Gemini（アプリA）</div>
+          <span class="rec">様子見</span> <span class="meta">スコア -3</span>
+          <details class="why"><summary>理由</summary><p>防衛予算の増額やエネルギー・宇宙事業への構造的な成長期待という強力な固有の追い風が存在する一方、52週高値からの大幅な下落トレンドが依然として継続しており、過去の統計的な検証を踏まえると安易な買い向かいはリスクを伴います。したがって、下落トレンドの底固めが確認されるまでは中長期の視点でも慎重な姿勢を維持し、様子見を継続することが妥当と判断します。</p></details>
+        </div>
+        
+        <div class="verdict b">
+          <div class="who">nemotron-3-ultra-550b-a55b（アプリB）</div>
+          <span class="rec buy">▲ 買い候補</span> <span class="meta">スコア 26</span>
+          <details class="why"><summary>理由</summary><p>防衛費5年間56.3兆円計画という構造的追い風とアナリストの強い買い推奨が長期の成長ストーリーを支える一方、株価は52週高値から40%下落し短期モメンタムは弱い。しかし1年騰落率ではTOPIXを大きくアウトパフォームしており、中長期では地政学テーマによる相対的強さが維持されていると判断する。</p></details>
+        </div>
+        
+      </div>
+    </div>
+    
     
     <p class="note">無料枠は1日に使える回数が少ないため、1日12銘柄までを順番に判定しています（ウォッチリスト・買い候補・株主優待・高配当株の日本株と米国株）。</p>
   </section>
