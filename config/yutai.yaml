@@ -149,3 +149,17 @@ stocks:
       annual_value_jpy: 500
       link: "https://finance.matsui.co.jp/stock/4344/complimentary/index"
       source: "野村證券・松井証券の優待ページ（2026-12-05確認。株価は約100〜111円で、最低投資金額は1万円前後）"
+
+  # 2026-12-12 にユーザーの指定で追加（ヤマダデンキ）。優待は自社グループ店舗の買物券だが、家電量販店として使い道が広い。
+  - symbol: "9831.T"
+    name: "ヤマダホールディングス"
+    market: "JP"
+    theme: "小売（家電量販店）"
+    nisa_growth_eligible: true
+    yutai:
+      content: "ヤマダデンキなどグループ店舗で使えるお買物優待券（1枚500円）。100株以上500株未満で、3月末に1枚（500円分）、9月末に2枚（1,000円分）の年1,500円分。税込1,000円の買い物ごとに1枚使える。保有株数が多いほど枚数が増える"
+      shares: 100
+      months: [3, 9]
+      annual_value_jpy: 1500
+      link: "https://yutai-guide.daiwair.co.jp/stock/detail/9831"
+      source: "大和IR 株主優待ガイド・野村證券・松井証券の優待ページ（2026-12-12確認）"

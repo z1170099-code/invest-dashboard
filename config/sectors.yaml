@@ -35,6 +35,13 @@ sectors:
       - { symbol: "2914.T", name: "日本たばこ産業" }
       - { symbol: "2802.T", name: "味の素" }
       - { symbol: "2502.T", name: "アサヒグループHD" }
+      # 2026-12-12 追加（1日の分析を50件増やす。銘柄が3つだけだった業種に、時価総額が大きい企業を足した）
+      - { symbol: "2801.T", name: "キッコーマン" }
+      - { symbol: "2269.T", name: "明治HD" }
+      - { symbol: "2503.T", name: "キリンHD" }
+      - { symbol: "2587.T", name: "サントリー食品インターナショナル" }
+      - { symbol: "2282.T", name: "日本ハム" }
+      - { symbol: "2897.T", name: "日清食品HD" }
 
   - symbol: "1618.T"
     name: "エネルギー資源"
@@ -47,6 +54,11 @@ sectors:
       - { symbol: "1605.T", name: "INPEX" }
       - { symbol: "5020.T", name: "ENEOSホールディングス" }
       - { symbol: "5019.T", name: "出光興産" }
+      # 2026-12-12 追加（1日の分析を50件増やす。銘柄が3つだけだった業種に、時価総額が大きい企業を足した）
+      - { symbol: "1662.T", name: "石油資源開発" }
+      - { symbol: "5021.T", name: "コスモエネルギーHD" }
+      - { symbol: "1515.T", name: "日鉄鉱業" }
+      - { symbol: "1663.T", name: "K&Oエナジーグループ" }
 
   - symbol: "1619.T"
     name: "建設・資材"
@@ -59,6 +71,14 @@ sectors:
       - { symbol: "1925.T", name: "大和ハウス工業" }
       - { symbol: "1928.T", name: "積水ハウス" }
       - { symbol: "1801.T", name: "大成建設" }
+      # 2026-12-12 追加（1日の分析を50件増やす。銘柄が3つだけだった業種に、時価総額が大きい企業を足した）
+      - { symbol: "1802.T", name: "大林組" }
+      - { symbol: "1812.T", name: "鹿島建設" }
+      - { symbol: "1803.T", name: "清水建設" }
+      - { symbol: "1878.T", name: "大東建託" }
+      - { symbol: "5332.T", name: "TOTO" }
+      - { symbol: "5201.T", name: "AGC" }
+      - { symbol: "5333.T", name: "日本ガイシ" }
 
   - symbol: "1620.T"
     name: "素材・化学"
@@ -71,6 +91,14 @@ sectors:
       - { symbol: "4063.T", name: "信越化学工業" }
       - { symbol: "4901.T", name: "富士フイルムHD" }
       - { symbol: "4452.T", name: "花王" }
+      # 2026-12-12 追加（1日の分析を50件増やす。銘柄が3つだけだった業種に、時価総額が大きい企業を足した）
+      - { symbol: "4188.T", name: "三菱ケミカルグループ" }
+      - { symbol: "3407.T", name: "旭化成" }
+      - { symbol: "4005.T", name: "住友化学" }
+      - { symbol: "4183.T", name: "三井化学" }
+      - { symbol: "4911.T", name: "資生堂" }
+      - { symbol: "3402.T", name: "東レ" }
+      - { symbol: "4042.T", name: "東ソー" }
 
   - symbol: "1621.T"
     name: "医薬品"
@@ -147,6 +175,13 @@ sectors:
       - { symbol: "5401.T", name: "日本製鉄" }
       - { symbol: "5802.T", name: "住友電気工業" }
       - { symbol: "5713.T", name: "住友金属鉱山" }
+      # 2026-12-12 追加（1日の分析を50件増やす。銘柄が3つだけだった業種に、時価総額が大きい企業を足した）
+      - { symbol: "5411.T", name: "JFEホールディングス" }
+      - { symbol: "5711.T", name: "三菱マテリアル" }
+      - { symbol: "5706.T", name: "三井金属" }
+      - { symbol: "5801.T", name: "古河電気工業" }
+      - { symbol: "5803.T", name: "フジクラ" }
+      - { symbol: "5714.T", name: "DOWAホールディングス" }
 
   - symbol: "1624.T"
     name: "機械"
@@ -159,6 +194,14 @@ sectors:
       - { symbol: "6367.T", name: "ダイキン工業" }
       - { symbol: "6301.T", name: "小松製作所" }
       - { symbol: "7011.T", name: "三菱重工業" }
+      # 2026-12-12 追加（1日の分析を50件増やす。銘柄が3つだけだった業種に、時価総額が大きい企業を足した）
+      - { symbol: "6273.T", name: "SMC" }
+      - { symbol: "6326.T", name: "クボタ" }
+      - { symbol: "6146.T", name: "ディスコ" }
+      - { symbol: "6302.T", name: "住友重機械工業" }
+      - { symbol: "6305.T", name: "日立建機" }
+      - { symbol: "6383.T", name: "ダイフク" }
+      - { symbol: "6113.T", name: "アマダ" }
 
   - symbol: "1625.T"
     name: "電機・精密"
@@ -171,6 +214,14 @@ sectors:
       - { symbol: "6758.T", name: "ソニーグループ" }
       - { symbol: "6501.T", name: "日立製作所" }
       - { symbol: "8035.T", name: "東京エレクトロン" }
+      # 2026-12-12 追加（1日の分析を50件増やす。銘柄が3つだけだった業種に、時価総額が大きい企業を足した）
+      - { symbol: "6861.T", name: "キーエンス" }
+      - { symbol: "6954.T", name: "ファナック" }
+      - { symbol: "6981.T", name: "村田製作所" }
+      - { symbol: "6702.T", name: "富士通" }
+      - { symbol: "6503.T", name: "三菱電機" }
+      - { symbol: "7741.T", name: "HOYA" }
+      - { symbol: "7733.T", name: "オリンパス" }
 
   - symbol: "1626.T"
     name: "情報通信・サービス"
@@ -420,6 +471,13 @@ sectors:
       - { symbol: "8801.T", name: "三井不動産" }
       - { symbol: "8802.T", name: "三菱地所" }
       - { symbol: "8830.T", name: "住友不動産" }
+      # 2026-12-12 追加（1日の分析を50件増やす。銘柄が3つだけだった業種に、時価総額が大きい企業を足した）
+      - { symbol: "3289.T", name: "東急不動産HD" }
+      - { symbol: "3003.T", name: "ヒューリック" }
+      - { symbol: "8804.T", name: "東京建物" }
+      - { symbol: "3231.T", name: "野村不動産HD" }
+      - { symbol: "3288.T", name: "オープンハウスグループ" }
+      - { symbol: "8850.T", name: "スターツコーポレーション" }
 
   # --- 米国の業種別ETF（Select Sector SPDR、S&P500を11業種に分けたもの。2026-11-16 追加） ---
   # 日本の17業種とは別の表で比べる（main.py が market ごとに騰落率の比較表を作る）。
