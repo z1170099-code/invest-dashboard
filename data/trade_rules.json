@@ -61,7 +61,16 @@
       "reset": false
     }
   },
-  "signals": {},
+  "signals": {
+    "4063.T|2026-06-26": {
+      "stop_loss": {
+        "date": "2026-12-12",
+        "price_date": "2026-12-11",
+        "price": 5466.0,
+        "gain_pct": -20.03
+      }
+    }
+  },
   "peaks": {
     "NVDA|2026-07-16": {
       "price": 233.95,
