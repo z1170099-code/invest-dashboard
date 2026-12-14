@@ -49,6 +49,19 @@ sectors:
       - { symbol: "2201.T", name: "森永製菓" }
       - { symbol: "2229.T", name: "カルビー" }
       - { symbol: "2875.T", name: "東洋水産" }
+      # 2026-12-14 追加（150件の追加のうち日本の分。銘柄が少なめの業種に足した）
+      - { symbol: "2809.T", name: "キユーピー" }
+      - { symbol: "2810.T", name: "ハウス食品グループ本社" }
+      - { symbol: "2811.T", name: "カゴメ" }
+      - { symbol: "2212.T", name: "山崎製パン" }
+      - { symbol: "2206.T", name: "江崎グリコ" }
+      - { symbol: "2593.T", name: "伊藤園" }
+      - { symbol: "2579.T", name: "コカ・コーラ ボトラーズジャパンHD" }
+      - { symbol: "2871.T", name: "ニチレイ" }
+      - { symbol: "1332.T", name: "ニッスイ" }
+      - { symbol: "2531.T", name: "宝HD" }
+      - { symbol: "2270.T", name: "雪印メグミルク" }
+      - { symbol: "2501.T", name: "サッポロHD" }
 
   - symbol: "1618.T"
     name: "エネルギー資源"
@@ -70,6 +83,9 @@ sectors:
       - { symbol: "5017.T", name: "富士石油" }
       - { symbol: "1514.T", name: "住石ホールディングス" }
       - { symbol: "1518.T", name: "三井松島ホールディングス" }
+      # 2026-12-14 追加（150件の追加のうち日本の分。銘柄が少なめの業種に足した）
+      - { symbol: "3315.T", name: "日本コークス工業" }
+      - { symbol: "5011.T", name: "ニチレキグループ" }
 
   - symbol: "1619.T"
     name: "建設・資材"
@@ -97,6 +113,17 @@ sectors:
       - { symbol: "1951.T", name: "エクシオグループ" }
       - { symbol: "1963.T", name: "日揮HD" }
       - { symbol: "5214.T", name: "日本電気硝子" }
+      # 2026-12-14 追加（150件の追加のうち日本の分。銘柄が少なめの業種に足した）
+      - { symbol: "1808.T", name: "長谷工コーポレーション" }
+      - { symbol: "1860.T", name: "戸田建設" }
+      - { symbol: "1861.T", name: "熊谷組" }
+      - { symbol: "1414.T", name: "ショーボンドHD" }
+      - { symbol: "1719.T", name: "安藤・間" }
+      - { symbol: "1942.T", name: "関電工" }
+      - { symbol: "1944.T", name: "きんでん" }
+      - { symbol: "1959.T", name: "九電工" }
+      - { symbol: "1417.T", name: "ミライト・ワン" }
+      - { symbol: "5232.T", name: "住友大阪セメント" }
 
   - symbol: "1620.T"
     name: "素材・化学"
@@ -125,6 +152,19 @@ sectors:
       - { symbol: "4021.T", name: "日産化学" }
       - { symbol: "3861.T", name: "王子HD" }
       - { symbol: "4186.T", name: "東京応化工業" }
+      # 2026-12-14 追加（150件の追加のうち日本の分。銘柄が少なめの業種に足した）
+      - { symbol: "4182.T", name: "三菱ガス化学" }
+      - { symbol: "4208.T", name: "UBE" }
+      - { symbol: "4631.T", name: "DIC" }
+      - { symbol: "4202.T", name: "ダイセル" }
+      - { symbol: "4114.T", name: "日本触媒" }
+      - { symbol: "3405.T", name: "クラレ" }
+      - { symbol: "4118.T", name: "カネカ" }
+      - { symbol: "4613.T", name: "関西ペイント" }
+      - { symbol: "4927.T", name: "ポーラ・オルビスHD" }
+      - { symbol: "4922.T", name: "コーセー" }
+      - { symbol: "5101.T", name: "横浜ゴム" }
+      - { symbol: "5110.T", name: "住友ゴム工業" }
 
   - symbol: "1621.T"
     name: "医薬品"
@@ -214,6 +254,17 @@ sectors:
       - { symbol: "3436.T", name: "SUMCO" }
       - { symbol: "5805.T", name: "SWCC" }
       - { symbol: "5901.T", name: "東洋製罐グループHD" }
+      # 2026-12-14 追加（150件の追加のうち日本の分。銘柄が少なめの業種に足した）
+      - { symbol: "5444.T", name: "大和工業" }
+      - { symbol: "5423.T", name: "東京製鐵" }
+      - { symbol: "5480.T", name: "日本冶金工業" }
+      - { symbol: "5703.T", name: "日本軽金属HD" }
+      - { symbol: "5726.T", name: "大阪チタニウムテクノロジーズ" }
+      - { symbol: "5727.T", name: "東邦チタニウム" }
+      - { symbol: "5741.T", name: "UACJ" }
+      - { symbol: "5482.T", name: "愛知製鋼" }
+      - { symbol: "5929.T", name: "三和HD" }
+      - { symbol: "5947.T", name: "リンナイ" }
 
   - symbol: "1624.T"
     name: "機械"
@@ -243,6 +294,13 @@ sectors:
       - { symbol: "6103.T", name: "オークマ" }
       - { symbol: "6407.T", name: "CKD" }
       - { symbol: "6472.T", name: "NTN" }
+      # 2026-12-14 追加（150件の追加のうち日本の分。銘柄が少なめの業種に足した）
+      - { symbol: "6141.T", name: "DMG森精機" }
+      - { symbol: "6370.T", name: "栗田工業" }
+      - { symbol: "6324.T", name: "ハーモニック・ドライブ・システムズ" }
+      - { symbol: "6136.T", name: "オーエスジー" }
+      - { symbol: "6134.T", name: "FUJI" }
+      - { symbol: "7013.T", name: "IHI" }
 
   - symbol: "1625.T"
     name: "電機・精密"
@@ -273,6 +331,17 @@ sectors:
       - { symbol: "7735.T", name: "SCREENホールディングス" }
       - { symbol: "7751.T", name: "キヤノン" }
       - { symbol: "4062.T", name: "イビデン" }
+      # 2026-12-14 追加（150件の追加のうち日本の分。銘柄が少なめの業種に足した）
+      - { symbol: "6448.T", name: "ブラザー工業" }
+      - { symbol: "6479.T", name: "ミネベアミツミ" }
+      - { symbol: "6504.T", name: "富士電機" }
+      - { symbol: "6506.T", name: "安川電機" }
+      - { symbol: "6645.T", name: "オムロン" }
+      - { symbol: "6724.T", name: "セイコーエプソン" }
+      - { symbol: "6753.T", name: "シャープ" }
+      - { symbol: "6770.T", name: "アルプスアルパイン" }
+      - { symbol: "6841.T", name: "横河電機" }
+      - { symbol: "6869.T", name: "シスメックス" }
 
   - symbol: "1626.T"
     name: "情報通信・サービス"
@@ -536,10 +605,20 @@ sectors:
       - { symbol: "8892.T", name: "日本エスコン" }
       - { symbol: "3465.T", name: "ケイアイスター不動産" }
       - { symbol: "8803.T", name: "平和不動産" }
+      # 2026-12-14 追加（150件の追加のうち日本の分。銘柄が少なめの業種に足した）
+      - { symbol: "4666.T", name: "パーク24" }
+      - { symbol: "8919.T", name: "カチタス" }
+      - { symbol: "2337.T", name: "いちご" }
+      - { symbol: "8934.T", name: "サンフロンティア不動産" }
+      - { symbol: "3482.T", name: "ロードスターキャピタル" }
+      - { symbol: "3254.T", name: "プレサンスコーポレーション" }
+      - { symbol: "8935.T", name: "FJネクスト" }
+      - { symbol: "2975.T", name: "スター・マイカHD" }
 
   # --- 米国の業種別ETF（Select Sector SPDR、S&P500を11業種に分けたもの。2026-11-16 追加） ---
   # 日本の17業種とは別の表で比べる（main.py が market ごとに騰落率の比較表を作る）。
-  # 過去6か月が強い4業種だけ登録している（弱い業種は銘柄を足しても売買サマリーに載りにくいため）。
+  # 2026-11-16 は過去6か月が強い4業種だけ登録した（弱い業種は銘柄を足しても売買サマリーに載りにくいため）。
+  # 2026-12-14 にユーザーの指定で、IT・資本財・一般消費財・通信サービスの4業種を足した（強さでは選んでいない）。
 
   - symbol: "XLV"
     name: "米国 ヘルスケア"
@@ -650,6 +729,120 @@ sectors:
       - { symbol: "KDP", name: "キューリグ・ドクターペッパー" }
       - { symbol: "ADM", name: "アーチャー・ダニエルズ・ミッドランド" }
       - { symbol: "STZ", name: "コンステレーション・ブランズ" }
+
+  # 2026-12-14 追加（ユーザーの指定で1日の分析を150件増やす。米国の業種を4つ足した。強さでは選んでいない）
+  - symbol: "XLK"
+    name: "米国 IT"
+    sector: "情報技術"
+    theme: "米国 IT"
+    market: "US"
+    news_query: "米国 ハイテク株 IT株"
+    members:
+      - { symbol: "AAPL", name: "アップル" }
+      - { symbol: "MSFT", name: "マイクロソフト" }
+      - { symbol: "NVDA", name: "NVIDIA" }
+      - { symbol: "AVGO", name: "ブロードコム" }
+      - { symbol: "ORCL", name: "オラクル" }
+      - { symbol: "CRM", name: "セールスフォース" }
+      - { symbol: "AMD", name: "AMD" }
+      - { symbol: "CSCO", name: "シスコシステムズ" }
+      - { symbol: "ADBE", name: "アドビ" }
+      - { symbol: "ACN", name: "アクセンチュア" }
+      - { symbol: "IBM", name: "IBM" }
+      - { symbol: "INTU", name: "インテュイット" }
+      - { symbol: "QCOM", name: "クアルコム" }
+      - { symbol: "TXN", name: "テキサス・インスツルメンツ" }
+      - { symbol: "NOW", name: "サービスナウ" }
+      - { symbol: "AMAT", name: "アプライド・マテリアルズ" }
+      - { symbol: "MU", name: "マイクロン・テクノロジー" }
+      - { symbol: "LRCX", name: "ラムリサーチ" }
+      - { symbol: "KLAC", name: "KLA" }
+      - { symbol: "ANET", name: "アリスタ・ネットワークス" }
+      - { symbol: "PANW", name: "パロアルトネットワークス" }
+      - { symbol: "ADI", name: "アナログ・デバイセズ" }
+      - { symbol: "CRWD", name: "クラウドストライク" }
+
+  - symbol: "XLI"
+    name: "米国 資本財"
+    sector: "資本財（機械・航空宇宙・運輸）"
+    theme: "米国 資本財"
+    market: "US"
+    news_query: "米国 資本財株 防衛株"
+    members:
+      - { symbol: "GE", name: "GEエアロスペース" }
+      - { symbol: "CAT", name: "キャタピラー" }
+      - { symbol: "RTX", name: "RTX" }
+      - { symbol: "UBER", name: "ウーバー" }
+      - { symbol: "HON", name: "ハネウェル" }
+      - { symbol: "UNP", name: "ユニオン・パシフィック" }
+      - { symbol: "BA", name: "ボーイング" }
+      - { symbol: "ETN", name: "イートン" }
+      - { symbol: "DE", name: "ディア" }
+      - { symbol: "LMT", name: "ロッキード・マーチン" }
+      - { symbol: "GEV", name: "GEベルノバ" }
+      - { symbol: "ADP", name: "オートマチック・データ・プロセッシング" }
+      - { symbol: "UPS", name: "UPS" }
+      - { symbol: "WM", name: "ウェイスト・マネジメント" }
+      - { symbol: "PH", name: "パーカー・ハネフィン" }
+      - { symbol: "TT", name: "トレイン・テクノロジーズ" }
+      - { symbol: "GD", name: "ジェネラル・ダイナミクス" }
+      - { symbol: "NOC", name: "ノースロップ・グラマン" }
+      - { symbol: "MMM", name: "3M" }
+      - { symbol: "CTAS", name: "シンタス" }
+      - { symbol: "EMR", name: "エマソン・エレクトリック" }
+      - { symbol: "ITW", name: "イリノイ・ツール・ワークス" }
+
+  - symbol: "XLY"
+    name: "米国 一般消費財"
+    sector: "一般消費財（小売・自動車・外食・旅行）"
+    theme: "米国 一般消費財"
+    market: "US"
+    news_query: "米国 消費関連株 小売株"
+    members:
+      - { symbol: "AMZN", name: "アマゾン" }
+      - { symbol: "TSLA", name: "テスラ" }
+      - { symbol: "HD", name: "ホーム・デポ" }
+      - { symbol: "MCD", name: "マクドナルド" }
+      - { symbol: "BKNG", name: "ブッキング・ホールディングス" }
+      - { symbol: "LOW", name: "ロウズ" }
+      - { symbol: "TJX", name: "TJX" }
+      - { symbol: "SBUX", name: "スターバックス" }
+      - { symbol: "NKE", name: "ナイキ" }
+      - { symbol: "CMG", name: "チポトレ" }
+      - { symbol: "ORLY", name: "オライリー・オートモーティブ" }
+      - { symbol: "MAR", name: "マリオット" }
+      - { symbol: "ABNB", name: "エアビーアンドビー" }
+      - { symbol: "GM", name: "ゼネラル・モーターズ" }
+      - { symbol: "AZO", name: "オートゾーン" }
+      - { symbol: "HLT", name: "ヒルトン" }
+      - { symbol: "ROST", name: "ロス・ストアーズ" }
+      - { symbol: "F", name: "フォード" }
+      - { symbol: "DHI", name: "D.R.ホートン" }
+      - { symbol: "LEN", name: "レナー" }
+
+  - symbol: "XLC"
+    name: "米国 通信サービス"
+    sector: "通信サービス（ネット・メディア・通信）"
+    theme: "米国 通信サービス"
+    market: "US"
+    news_query: "米国 通信株 メディア株"
+    members:
+      - { symbol: "GOOGL", name: "アルファベット（グーグル）" }
+      - { symbol: "META", name: "メタ・プラットフォームズ" }
+      - { symbol: "NFLX", name: "ネットフリックス" }
+      - { symbol: "TMUS", name: "Tモバイル US" }
+      - { symbol: "DIS", name: "ウォルト・ディズニー" }
+      - { symbol: "VZ", name: "ベライゾン" }
+      - { symbol: "T", name: "AT&T" }
+      - { symbol: "CMCSA", name: "コムキャスト" }
+      - { symbol: "CHTR", name: "チャーター・コミュニケーションズ" }
+      - { symbol: "EA", name: "エレクトロニック・アーツ" }
+      - { symbol: "TTWO", name: "テイクツー・インタラクティブ" }
+      - { symbol: "WBD", name: "ワーナー・ブラザース・ディスカバリー" }
+      - { symbol: "OMC", name: "オムニコム" }
+      - { symbol: "LYV", name: "ライブ・ネイション" }
+      - { symbol: "FOXA", name: "フォックス" }
+      - { symbol: "NWSA", name: "ニューズ・コープ" }
 
 # 業種別ETFの無い分野の、業種全体の物差し（2026-12-02〜）。
 #

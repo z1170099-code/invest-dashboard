@@ -22,7 +22,8 @@ jobs:
   build-report:
     runs-on: ubuntu-latest
     # 通常は30分前後で終わる。AIの応答待ちには1回4分の上限があるので、3時間あれば十分。
-    timeout-minutes: 180
+    # 2026-12-14 に分析する銘柄を約660件に増やしたため、3時間から5時間に延ばした（公開リポジトリなので実行時間は無料）
+    timeout-minutes: 300
     steps:
       - name: Checkout
         uses: actions/checkout@v4
