@@ -8,6 +8,11 @@
   30日後に同じ値段・同じ指数（日本株はTOPIX、米国株はS&P500）で答え合わせする。
 - 結果は docs/b/index.html と data/b/ に書く。アプリAのページ・記録・メール通知には触らない。
 
+2026-12-14〜 ユーザーの指定で、比べる対象を「保有銘柄の保有継続/売却検討」に切り替えた（config/app_b.yaml の target）。
+保有銘柄（config/portfolio.yaml の日本株・米国株）を毎日すべて、アプリAと同じ保有銘柄用の指示文
+（買値・含み損益・売却の方針・利確優先モード）で判定させる。採点は、保有継続は指数より上がれば的中、
+売却検討は指数より下がれば的中。target: stocks にすると、前の「買い/売り」の比べ方に戻る。
+
 AIへの入力は、アプリAと同じ指示文・同じ株価データ・財務データ・ニュースに、Bの前回の判断を添えたもの。
 トークン数を節約するため、アプリAにだけある「過去の的中率」と「業種全体の状況」は渡していない。
 """
@@ -51,13 +56,16 @@ _SOURCES = (
     ("yutai.yaml", "stocks", "yutai", "株主優待"),
     ("high_dividend.yaml", "stocks", "dividend", "高配当株"),
 )
-GROUP_LABELS = {group: label for _, _, group, label in _SOURCES}
+HOLDING_GROUP = "holding"
+GROUP_LABELS = {**{group: label for _, _, group, label in _SOURCES}, HOLDING_GROUP: "保有銘柄"}
+TARGET_HOLDING, TARGET_STOCKS = "holding", "stocks"
 _MARKETS = ("JP", "US")
 DEFAULT_MAX_STOCKS = 12
 RESOLVE_AFTER_DAYS = 30
 # 指数との差がこの幅（%）以内なら、どちらとも言えないとして採点しない（アプリAと同じ）。
 EVEN_BAND_PCT = 1.0
-_DIRECTIONAL = ("買い候補", "売り候補")
+# 判定 -> 指数より上がると見たか（True）下がると見たか（False）。ここに無い判定（様子見）は採点しない。
+_EXPECT_UP = {"買い候補": True, "売り候補": False, "保有継続": True, "売却検討": False}
 AI_NAMES = {"a": "Gemini（アプリA）", "b": "別の会社のAI（アプリB）"}
 
 
@@ -73,6 +81,20 @@ def load_settings(path: Path | None = None) -> dict:
 
 def daily_symbols(settings: dict) -> list[str]:
     return [str(d["symbol"]) for d in settings.get("daily") or [] if isinstance(d, dict) and d.get("symbol")]
+
+
+def target(settings: dict | None = None) -> str:
+    """比べる対象。holding=保有銘柄の保有継続/売却検討（既定、2026-12-14〜）、stocks=ウォッチリストなどの買い/売り。"""
+    settings = load_settings() if settings is None else settings
+    value = str(os.environ.get("B_TARGET") or settings.get("target") or TARGET_HOLDING)
+    return value if value in (TARGET_HOLDING, TARGET_STOCKS) else TARGET_HOLDING
+
+
+def entry_key(group: str, ticker: dict) -> str:
+    """履歴のキー。保有銘柄は同じ銘柄を別の日に買い足すことがあるため、アプリAと同じく購入日も入れる。"""
+    if group == HOLDING_GROUP:
+        return build_key(group, ticker["symbol"], ticker.get("purchase_date"))
+    return build_key(group, ticker["symbol"])
 
 
 def _max_stocks(settings: dict | None = None) -> int:
@@ -120,11 +142,17 @@ def load_pool(config_dir: Path) -> list[tuple[str, dict]]:
     return pool
 
 
+def load_holdings(config_dir: Path) -> list[tuple[str, dict]]:
+    """比べる対象の保有銘柄（日本株・米国株。投資信託は指数と比べにくいため除く）。"""
+    holdings = (_load_yaml(config_dir / "portfolio.yaml") or {}).get("holdings") or []
+    return [(HOLDING_GROUP, h) for h in holdings if h.get("market") in _MARKETS]
+
+
 def a_judgments_today(a_history: dict, pool: list[tuple[str, dict]], today: dt.date) -> dict[str, dict]:
     """アプリAが今日出した判定（買い候補への様子見の上書き前の、AI自身の判定）。銘柄 -> 履歴の1件。"""
     out = {}
     for group, ticker in pool:
-        entry = a_history.get(build_key(group, ticker["symbol"]))
+        entry = a_history.get(entry_key(group, ticker))
         if entry and entry.get("date") == today.isoformat() and entry.get("recommendation"):
             out[ticker["symbol"]] = entry
     return out
@@ -149,7 +177,7 @@ def select_today(
 
     def last_date(item):
         group, ticker = item
-        return (b_history.get(build_key(group, ticker["symbol"])) or {}).get("date") or ""
+        return (b_history.get(entry_key(group, ticker)) or {}).get("date") or ""
 
     # sorted は安定なので、同じ日付どうしは設定ファイルの順のまま
     return fixed + sorted(candidates, key=last_date)[:max_stocks - len(fixed)]
@@ -164,7 +192,7 @@ def build_entries(results: list[dict], groups: dict[str, str], a_today: dict[str
         a = a_today.get(r["symbol"])
         if r.get("analysis_failed") or not a or not isinstance(price, (int, float)):
             continue
-        entries.append({
+        entry = {
             "date": today.isoformat(),
             "group": groups[r["symbol"]],
             "symbol": r["symbol"],
@@ -182,18 +210,23 @@ def build_entries(results: list[dict], groups: dict[str, str], a_today: dict[str
                 "reasoning": r.get("reasoning"),
                 "model": r.get("model"),
             },
-        })
+        }
+        if entry["group"] == HOLDING_GROUP:
+            entry["purchase_date"] = r.get("purchase_date")
+        entries.append(entry)
     return entries
 
 
 def judge(recommendation: str, excess_pct: float) -> str:
-    """1つの判定の答え合わせ。hit=的中 / miss=外れ / even=差が小さく採点しない / none=様子見で採点しない。"""
-    if recommendation not in _DIRECTIONAL:
+    """1つの判定の答え合わせ。hit=的中 / miss=外れ / even=差が小さく採点しない / none=様子見で採点しない。
+
+    買い候補・保有継続は指数より上がれば的中、売り候補・売却検討は指数より下がれば的中。
+    """
+    if recommendation not in _EXPECT_UP:
         return "none"
     if abs(excess_pct) <= EVEN_BAND_PCT:
         return "even"
-    up = excess_pct > 0
-    return "hit" if up == (recommendation == "買い候補") else "miss"
+    return "hit" if (excess_pct > 0) == _EXPECT_UP[recommendation] else "miss"
 
 
 # 30日の答え合わせを待たずに、14日たった時点の途中成績も記録する（2026-12-10〜、アプリAの途中成績と同じ考え方）
@@ -302,7 +335,7 @@ def update_b_history(history: dict, results: list[dict], groups: dict[str, str],
     for r in results:
         if r.get("analysis_failed"):
             continue
-        history[build_key(groups[r["symbol"]], r["symbol"])] = {
+        history[entry_key(groups[r["symbol"]], r)] = {
             "date": today.isoformat(),
             "recommendation": r.get("recommendation"),
             "score": r.get("score"),
@@ -319,16 +352,27 @@ def _fmt_pct(value) -> str:
 _OUTCOME_LABELS = {"hit": "◯", "miss": "✕", "even": "△", "none": "—"}
 
 
-def build_view(compare: dict, today: dt.date, provider: str = alt_ai.DEFAULT_PROVIDER) -> dict:
-    entries = compare["entries"]
+def _is_holding(e: dict) -> bool:
+    return e.get("group") == HOLDING_GROUP
+
+
+def build_view(compare: dict, today: dt.date, provider: str = alt_ai.DEFAULT_PROVIDER,
+               settings: dict | None = None) -> dict:
+    settings = load_settings() if settings is None else settings
+    kind = target(settings)
+    all_entries = compare["entries"]
+    # 成績と「今日の判定」は、今の比べ方（保有銘柄 or 買い/売り）の組だけで数える。
+    # 前の比べ方の組も答え合わせは続け、「最近の答え合わせ」の表には出す。
+    entries = [e for e in all_entries if _is_holding(e) == (kind == TARGET_HOLDING)]
     # Bの呼び名は、いちばん新しい判定に使ったモデルから（まだ判定が無ければ「別の会社のAI」）
     model = next((e["b"].get("model") for e in reversed(entries) if e["b"].get("model")), None)
     b_short = alt_ai.display_name(model) if model else "別の会社のAI"
     # 表示用の項目を書き足すため、記録そのもの（compare.json に保存する）とは別の写しにする
-    copies = [{**e, "result": dict(e["result"])} if e.get("result") else dict(e) for e in entries]
+    copies = [{**e, "result": dict(e["result"])} if e.get("result") else dict(e) for e in all_entries]
     # 今日の分析が無い日（キー未登録・上限など）は、いちばん新しい日の分を出す
-    latest_date = max((e["date"] for e in copies), default=None)
-    todays = [e for e in copies if e["date"] == latest_date]
+    current_copies = [e for e in copies if _is_holding(e) == (kind == TARGET_HOLDING)]
+    latest_date = max((e["date"] for e in current_copies), default=None)
+    todays = [e for e in current_copies if e["date"] == latest_date]
     recent = sorted((e for e in copies if e.get("result")), key=lambda e: e["result"]["date"], reverse=True)[:30]
     for e in {id(e): e for e in todays + recent}.values():
         e["group_label"] = GROUP_LABELS.get(e["group"], e["group"])
@@ -343,8 +387,8 @@ def build_view(compare: dict, today: dt.date, provider: str = alt_ai.DEFAULT_PRO
     current = [e for e in entries if alt_ai.display_name(e["b"].get("model") or "") == b_short] if model else entries
     summary = summarize(current)
     summary["other_ai"] = len(entries) - len(current)
+    summary["other_target"] = len(all_entries) - len(entries)
     summary["interim"] = summarize_interim(current)
-    settings = load_settings()
     names = {t["symbol"]: t["name"] for _, t in load_pool(_CONFIG_DIR)}
     daily_names = [names.get(s, s) for s in daily_symbols(settings)]
     summary["per_ai"]["b"]["name"] = f"{b_short}（アプリB）"
@@ -365,6 +409,8 @@ def build_view(compare: dict, today: dt.date, provider: str = alt_ai.DEFAULT_PRO
         "ai_names": {**AI_NAMES, "b": f"{b_short}（アプリB）"},
         "max_stocks": _max_stocks(settings),
         "daily_names": daily_names,
+        "target": kind,
+        "holding_names": [h["name"] for _, h in load_holdings(_CONFIG_DIR)] if kind == TARGET_HOLDING else [],
     }
 
 
@@ -380,8 +426,12 @@ def render(view: dict, output_path: Path, templates_dir: Path = _TEMPLATES_DIR) 
     )
     output_path.write_text(env.get_template("report_b.html.jinja").render(), encoding="utf-8")
     # いつものページのカードに「2つのAIとも買い候補」などを出すための、いちばん新しい日の2つの判定
+    holding = view.get("target") == TARGET_HOLDING
     agree = {
         "date": view.get("list_date"),
+        # holding=true なら保有銘柄のカードだけに出す（同じ銘柄が買い候補などのカードにもあるため）
+        "holding": holding,
+        "directional": ["保有継続", "売却検討"] if holding else ["買い候補", "売り候補"],
         "b_name": view.get("b_short"),
         "stocks": {e["symbol"]: {"a": e["a"]["recommendation"], "b": e["b"]["recommendation"]}
                    for e in view.get("todays") or []},
@@ -415,6 +465,7 @@ def main() -> None:
     key_env = alt_ai.PROVIDERS[provider]["key_env"]
     today = _today()
 
+    settings = load_settings()
     compare = load_compare(_COMPARE_PATH)
     b_history = load_history(_B_HISTORY_PATH)
 
@@ -424,34 +475,39 @@ def main() -> None:
         logger.info("2つのAIの判定%d組を答え合わせしました。", resolved)
 
     ran_today: list[dict] = []
-    if any(e["date"] == today.isoformat() for e in compare["entries"]):
+    holding_mode = target(settings) == TARGET_HOLDING
+    if any(e["date"] == today.isoformat() and _is_holding(e) == holding_mode for e in compare["entries"]):
         logger.info("今日はもう分析したため、分析はしません（答え合わせとページの更新だけします）。")
     elif not alt_ai.api_key(provider):
         logger.warning("%s が登録されていないため、分析はしません（README「アプリB」参照）。", key_env)
     else:
-        ran_today = _analyze_today(today, b_history)
+        ran_today = _analyze_today(today, b_history, settings)
         compare["entries"].extend(ran_today)
 
-    render(build_view(compare, today, provider), _OUTPUT_PATH)
+    render(build_view(compare, today, provider, settings), _OUTPUT_PATH)
     save_compare(_COMPARE_PATH, compare)
     save_history(_B_HISTORY_PATH, b_history)
     logger.info("完了しました: %s", _OUTPUT_PATH)
 
 
-def _analyze_today(today: dt.date, b_history: dict) -> list[dict]:
+def _analyze_today(today: dt.date, b_history: dict, settings: dict) -> list[dict]:
     # 重いライブラリ（yfinance・google-genai）は分析する日だけ読み込む
-    from analyze import analyze_all
+    import functools
+
+    from analyze import active_profit_taking, analyze_all, analyze_all_holdings
     from fetch_news import fetch_macro_news
     from fetch_prices import fetch_benchmarks
     from main import _analyze_group
 
-    pool = load_pool(_CONFIG_DIR)
+    holding_mode = target(settings) == TARGET_HOLDING
+    pool = load_holdings(_CONFIG_DIR) if holding_mode else load_pool(_CONFIG_DIR)
     a_today = a_judgments_today(load_history(_A_HISTORY_PATH), pool, today)
     if not a_today:
         logger.info("アプリAの今日の判定がまだ無いため、分析しません（アプリAの更新のあとに動かしてください）。")
         return []
-    settings = load_settings()
-    selected = select_today(pool, a_today, b_history, _max_stocks(settings), daily_symbols(settings))
+    # 保有銘柄は全部を毎日（daily の指定は買い/売りの比べ方のときだけ使う）
+    daily = [t["symbol"] for _, t in pool] if holding_mode else daily_symbols(settings)
+    selected = select_today(pool, a_today, b_history, _max_stocks(settings), daily)
     logger.info("アプリAが今日判定した%d銘柄のうち、%d銘柄を%sで分析します。", len(a_today), len(selected), alt_ai.model_name())
 
     news_config = _load_yaml(_CONFIG_DIR / "news_sources.yaml")
@@ -459,12 +515,21 @@ def _analyze_today(today: dt.date, b_history: dict) -> list[dict]:
     benchmarks = fetch_benchmarks()
     groups = {t["symbol"]: g for g, t in selected}
     results = []
-    for group, label in GROUP_LABELS.items():
-        tickers = [t for g, t in selected if g == group]
-        results += _analyze_group(
-            label, tickers, news_config.get("max_articles_per_ticker", 5), macro_news, b_history, group, None,
-            benchmarks, analyze_fn=analyze_all,
+    max_news = news_config.get("max_articles_per_ticker", 5)
+    if holding_mode:
+        # アプリAと同じく、売却の方針（config/sell_policy.yaml）の利確優先モードも指示文に入れる
+        sell_policy = _load_yaml(_CONFIG_DIR / "sell_policy.yaml") or None
+        profit_taking = active_profit_taking(sell_policy, today)
+        results = _analyze_group(
+            GROUP_LABELS[HOLDING_GROUP], [t for _, t in selected], max_news, macro_news, b_history, HOLDING_GROUP,
+            None, benchmarks, analyze_fn=functools.partial(analyze_all_holdings, profit_taking=profit_taking),
         )
+    else:
+        for group, label in GROUP_LABELS.items():
+            tickers = [t for g, t in selected if g == group]
+            results += _analyze_group(
+                label, tickers, max_news, macro_news, b_history, group, None, benchmarks, analyze_fn=analyze_all,
+            )
     for r in results:
         stats = r.get("price_stats") or {}
         bench = benchmarks.get(stats.get("benchmark_symbol")) or {}

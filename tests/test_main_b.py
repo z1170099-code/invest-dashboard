@@ -1,9 +1,17 @@
 import datetime as dt
 import json
 
+import pytest
+
 import main_b
 
 TODAY = dt.date(2026, 12, 9)
+
+
+@pytest.fixture(autouse=True)
+def _stocks_mode(monkeypatch):
+    """ここより前のテストは前の比べ方（買い/売り）用。保有銘柄のテストは B_TARGET=holding にする。"""
+    monkeypatch.setenv("B_TARGET", "stocks")
 
 
 def _pool():
@@ -202,7 +210,7 @@ def test_analyze_today_pairs_with_app_a(tmp_path, monkeypatch):
 
     monkeypatch.setattr(main, "_analyze_group", fake_group)
     b_history = {}
-    entries = main_b._analyze_today(TODAY, b_history)
+    entries = main_b._analyze_today(TODAY, b_history, {})
     assert seen == ["AAA"]  # Aが今日判定していない BBB は分析しない
     assert entries[0]["a"]["recommendation"] == "様子見" and entries[0]["b"]["recommendation"] == "買い候補"
     assert entries[0]["benchmark_price"] == 7000.0
@@ -246,4 +254,90 @@ def test_agree_file_for_cards(tmp_path):
     e["b"]["model"] = "nvidia/nemotron-3-ultra-550b-a55b:free"
     main_b.render(main_b.build_view({"entries": [e]}, TODAY), tmp_path / "index.html")
     agree = json.loads((tmp_path / "agree.json").read_text(encoding="utf-8"))
-    assert agree == {"date": "2026-12-09", "b_name": "Nemotron", "stocks": {"7203.T": {"a": "売り候補", "b": "買い候補"}}}
+    assert agree == {"date": "2026-12-09", "b_name": "Nemotron", "holding": False,
+                     "directional": ["買い候補", "売り候補"], "stocks": {"7203.T": {"a": "売り候補", "b": "買い候補"}}}
+
+
+# --- 保有銘柄の保有継続/売却検討の比べ方（2026-12-14〜） ---
+
+def test_judge_holding_recommendations():
+    assert main_b.judge("保有継続", 3.0) == "hit" and main_b.judge("保有継続", -3.0) == "miss"
+    assert main_b.judge("売却検討", -3.0) == "hit" and main_b.judge("売却検討", 3.0) == "miss"
+    assert main_b.judge("売却検討", 0.5) == "even"
+
+
+def test_target_defaults_to_holding(monkeypatch):
+    monkeypatch.delenv("B_TARGET")
+    assert main_b.target({}) == "holding"
+    assert main_b.target({"target": "stocks"}) == "stocks"
+    assert main_b.target({"target": "何か"}) == "holding"
+
+
+def test_load_holdings_skips_funds(tmp_path):
+    (tmp_path / "portfolio.yaml").write_text(
+        "holdings:\n- {symbol: NVDA, name: N, market: US, purchase_date: '2026-07-16'}\n"
+        "- {symbol: '03311112', name: 金, market: 投信}\n- {symbol: 7011.T, name: M, market: JP}\n",
+        encoding="utf-8",
+    )
+    assert [t["symbol"] for _, t in main_b.load_holdings(tmp_path)] == ["NVDA", "7011.T"]
+
+
+def test_analyze_today_holdings_use_holding_prompt_and_keys(tmp_path, monkeypatch):
+    import analyze
+    import fetch_news
+    import fetch_prices
+    import main
+
+    monkeypatch.setenv("B_TARGET", "holding")
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "portfolio.yaml").write_text(
+        "holdings:\n- {symbol: NVDA, name: N, market: US, purchase_date: '2026-07-16'}\n"
+        "- {symbol: JPM, name: J, market: US, purchase_date: '2026-08-15'}\n", encoding="utf-8"
+    )
+    a_history = tmp_path / "a.json"
+    a_history.write_text(json.dumps({
+        "holding:NVDA:2026-07-16": {"date": "2026-12-09", "recommendation": "保有継続", "score": 20},
+        "holding:JPM:2026-08-15": {"date": "2026-12-08", "recommendation": "売却検討"},  # 今日の判定ではない
+    }), encoding="utf-8")
+    monkeypatch.setattr(main_b, "_CONFIG_DIR", tmp_path / "config")
+    monkeypatch.setattr(main_b, "_A_HISTORY_PATH", a_history)
+    monkeypatch.setenv("OPENROUTER_MODEL", "meta-llama/llama-3.3-70b-instruct:free")
+    monkeypatch.setattr(fetch_news, "fetch_macro_news", lambda *a: [])
+    monkeypatch.setattr(fetch_prices, "fetch_benchmarks", lambda: {"^GSPC": {"latest_close": 7000.0}})
+    calls = []
+
+    def fake_group(label, tickers, max_news, macro, history, group, acc, bench, analyze_fn=None):
+        calls.append((group, [t["symbol"] for t in tickers], analyze_fn))
+        return [{**_result(t["symbol"], "売却検討"), "purchase_date": t["purchase_date"],
+                 "price_stats": {"latest_close": 10.0, "benchmark_symbol": "^GSPC"}} for t in tickers]
+
+    monkeypatch.setattr(main, "_analyze_group", fake_group)
+    b_history = {}
+    entries = main_b._analyze_today(TODAY, b_history, {"target": "holding"})
+    (group, symbols, fn), = calls
+    assert group == "holding" and symbols == ["NVDA"]
+    assert fn.func is analyze.analyze_all_holdings
+    assert entries[0]["a"]["recommendation"] == "保有継続" and entries[0]["b"]["recommendation"] == "売却検討"
+    assert entries[0]["group"] == "holding" and entries[0]["purchase_date"] == "2026-07-16"
+    assert "holding:NVDA:2026-07-16" in b_history
+
+
+def test_view_counts_only_holding_pairs_and_agree_file(tmp_path, monkeypatch):
+    monkeypatch.setenv("B_TARGET", "holding")
+    old = _entry("AAA", "買い候補", "売り候補")
+    hold = _entry("NVDA", "保有継続", "売却検討")
+    hold["group"] = "holding"
+    entries = [old, hold]
+    main_b.resolve_entries(entries, {"AAA": 110.0, "NVDA": 110.0, "1306.T": 1000.0}, TODAY)
+    view = main_b.build_view({"entries": entries}, TODAY, settings={})
+    assert view["target"] == "holding"
+    assert view["summary"]["resolved"] == 1 and view["summary"]["other_target"] == 1
+    assert view["summary"]["per_ai"]["a"]["hit"] == 1 and view["summary"]["per_ai"]["b"]["miss"] == 1
+    assert [e["symbol"] for e in view["todays"]] == ["NVDA"]
+    assert {e["symbol"] for e in view["recent"]} == {"AAA", "NVDA"}
+    out = tmp_path / "b" / "index.html"
+    main_b.render(view, out)
+    agree = json.loads((out.parent / "agree.json").read_text(encoding="utf-8"))
+    assert agree["holding"] is True and agree["stocks"] == {"NVDA": {"a": "保有継続", "b": "売却検討"}}
+    html = (out.parent / "compare.html").read_text(encoding="utf-8")
+    assert "保有継続は指数より上がれば的中" in html and "それまでの買い/売りの判定 1組" in html

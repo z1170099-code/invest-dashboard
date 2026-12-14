@@ -1,7 +1,7 @@
 {# AIくらべ（アプリB）の中身。scripts/main_b.py が docs/b/compare.html に書き出し、
    いつものページ（report.html.jinja）の「AIくらべ」の欄が開いたときに読み込んで差し込む。
    アプリAの更新のあとにBが動くため、ページに埋め込まず、開くたびに最新のものを読む。 #}
-<p class="cmp-lead">Gemini（Google）と別の会社のAI（{{ provider_label }}の無料枠で利用中{% if model %}: {{ model }}{% endif %}）に同じ銘柄を判定させ、{{ resolve_days }}日後の成績を比べます。更新 {{ generated_at }}</p>
+<p class="cmp-lead">Gemini（Google）と別の会社のAI（{{ provider_label }}の無料枠で利用中{% if model %}: {{ model }}{% endif %}）に{% if target == "holding" %}<strong>保有銘柄を「保有継続」か「売却検討」か</strong>判定させ{% else %}同じ銘柄を判定させ{% endif %}、{{ resolve_days }}日後の成績を比べます。更新 {{ generated_at }}</p>
   {% set s = summary %}
   <div class="cmp-block" id="cmp-score">
     <h3>どちらがよく当たっているか</h3>
@@ -31,8 +31,9 @@
       {{ b_short }} {% if it.b.rate is not none %}{{ it.b.rate }}%{% else %}—{% endif %}（的中 {{ it.b.hit }} ／ 外れ {{ it.b.miss }}）
       <span class="cmp-meta">{{ it.count }}組。{{ resolve_days }}日後の答え合わせより早い目安です</span></p>
     {% endif %}
+    {% if s.other_target %}<p class="cmp-note">成績は{% if target == "holding" %}保有銘柄の判定（2026-12-14〜）{% else %}買い/売りの判定{% endif %}だけで数えています。{% if target == "holding" %}それまでの買い/売りの判定{% else %}保有銘柄の判定{% endif %} {{ s.other_target }}組も答え合わせは続け、下の「最近の答え合わせ」に出します。</p>{% endif %}
     {% if s.other_ai %}<p class="cmp-note">成績は今のAI（{{ b_short }}）の判定だけで数えています（前に使っていた別のAIの判定 {{ s.other_ai }}組は除く）。</p>{% endif %}
-    <p class="cmp-note">採点のしかた: 判定した日の値段から{{ resolve_days }}日後までの値動きを、同じ期間の指数（日本株はTOPIX、米国株はS&amp;P500）と比べます。買い候補は指数より上がれば的中、売り候補は指数より下がれば的中。差が±{{ even_band }}%以内と「様子見」は採点しません。2つのAIとも同じ値段・同じ日で比べます。Geminiの判定は、様子見に下げる前の、AI自身の判定です。</p>
+    <p class="cmp-note">採点のしかた: 判定した日の値段から{{ resolve_days }}日後までの値動きを、同じ期間の指数（日本株はTOPIX、米国株はS&amp;P500）と比べます。{% if target == "holding" %}保有継続は指数より上がれば的中、売却検討は指数より下がれば的中（売っておけば指数に乗り換えたほうが得だった、という意味）。{% else %}買い候補は指数より上がれば的中、売り候補は指数より下がれば的中。{% endif %}差が±{{ even_band }}%以内と「様子見」は採点しません。2つのAIとも同じ値段・同じ日で比べます。{% if target != "holding" %}Geminiの判定は、様子見に下げる前の、AI自身の判定です。{% endif %}</p>
   </div>
 
   <div class="cmp-block" id="cmp-today">
@@ -48,7 +49,7 @@
         {% for side in ["a", "b"] %}{% set v = e[side] %}
         <div class="cmp-verdict{% if side == 'b' %} cmp-b{% endif %}">
           <div class="cmp-who">{{ ai_names[side] }}</div>
-          <span class="cmp-rec{% if v.recommendation == '買い候補' %} cmp-buy{% elif v.recommendation == '売り候補' %} cmp-sell{% endif %}">{% if v.recommendation == '買い候補' %}▲ {% elif v.recommendation == '売り候補' %}▼ {% endif %}{{ v.recommendation }}</span>{% if v.score is not none %} <span class="cmp-meta">スコア {{ v.score }}</span>{% endif %}
+          {% set up = v.recommendation in ('買い候補', '保有継続') %}{% set down = v.recommendation in ('売り候補', '売却検討') %}<span class="cmp-rec{% if up %} cmp-buy{% elif down %} cmp-sell{% endif %}">{% if up %}▲ {% elif down %}▼ {% endif %}{{ v.recommendation }}</span>{% if v.score is not none %} <span class="cmp-meta">スコア {{ v.score }}</span>{% endif %}
           {% if v.reasoning %}<details class="cmp-why"><summary>理由</summary><p>{{ v.reasoning }}</p></details>{% endif %}
         </div>
         {% endfor %}
@@ -56,9 +57,13 @@
     </div>
     {% endfor %}
     {% else %}
-    <p class="cmp-empty">まだ判定がありません。{{ provider_label }} の APIキー（{{ key_env }}）を登録すると、次の朝の更新のあとから始まります。</p>
+    <p class="cmp-empty">{% if target == "holding" and s.other_target %}保有銘柄のくらべは、次の朝の更新のあとから始まります。{% else %}まだ判定がありません。{{ provider_label }} の APIキー（{{ key_env }}）を登録すると、次の朝の更新のあとから始まります。{% endif %}</p>
     {% endif %}
+    {% if target == "holding" %}
+    <p class="cmp-note">保有銘柄のうち日本株・米国株（{{ holding_names|join("・") }}）を毎日判定しています。2つのAIとも、買値・含み損益・売却の方針など、同じ情報で判断します。</p>
+    {% else %}
     <p class="cmp-note">無料枠は1日に使える回数が少ないため、1日{{ max_stocks }}銘柄までを判定しています。{% if daily_names %}{{ daily_names|join("・") }}は毎日、{% endif %}{% if daily_names %}残りの枠は{% endif %}ウォッチリスト・買い候補・株主優待・高配当株の日本株と米国株から順番に判定します。</p>
+    {% endif %}
   </div>
 
   {% if recent %}
