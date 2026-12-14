@@ -42,6 +42,13 @@ sectors:
       - { symbol: "2587.T", name: "サントリー食品インターナショナル" }
       - { symbol: "2282.T", name: "日本ハム" }
       - { symbol: "2897.T", name: "日清食品HD" }
+      # 2026-12-14 追加（さらに50件。同じ8業種を他の業種の数に近づけた）
+      - { symbol: "2002.T", name: "日清製粉グループ本社" }
+      - { symbol: "2264.T", name: "森永乳業" }
+      - { symbol: "2267.T", name: "ヤクルト本社" }
+      - { symbol: "2201.T", name: "森永製菓" }
+      - { symbol: "2229.T", name: "カルビー" }
+      - { symbol: "2875.T", name: "東洋水産" }
 
   - symbol: "1618.T"
     name: "エネルギー資源"
@@ -59,6 +66,10 @@ sectors:
       - { symbol: "5021.T", name: "コスモエネルギーHD" }
       - { symbol: "1515.T", name: "日鉄鉱業" }
       - { symbol: "1663.T", name: "K&Oエナジーグループ" }
+      # 2026-12-14 追加（さらに50件。同じ8業種を他の業種の数に近づけた）
+      - { symbol: "5017.T", name: "富士石油" }
+      - { symbol: "1514.T", name: "住石ホールディングス" }
+      - { symbol: "1518.T", name: "三井松島ホールディングス" }
 
   - symbol: "1619.T"
     name: "建設・資材"
@@ -79,6 +90,13 @@ sectors:
       - { symbol: "5332.T", name: "TOTO" }
       - { symbol: "5201.T", name: "AGC" }
       - { symbol: "5333.T", name: "日本ガイシ" }
+      # 2026-12-14 追加（さらに50件。同じ8業種を他の業種の数に近づけた）
+      - { symbol: "1721.T", name: "コムシスHD" }
+      - { symbol: "1820.T", name: "西松建設" }
+      - { symbol: "1911.T", name: "住友林業" }
+      - { symbol: "1951.T", name: "エクシオグループ" }
+      - { symbol: "1963.T", name: "日揮HD" }
+      - { symbol: "5214.T", name: "日本電気硝子" }
 
   - symbol: "1620.T"
     name: "素材・化学"
@@ -99,6 +117,14 @@ sectors:
       - { symbol: "4911.T", name: "資生堂" }
       - { symbol: "3402.T", name: "東レ" }
       - { symbol: "4042.T", name: "東ソー" }
+      # 2026-12-14 追加（さらに50件。同じ8業種を他の業種の数に近づけた）
+      - { symbol: "5108.T", name: "ブリヂストン" }
+      - { symbol: "4204.T", name: "積水化学工業" }
+      - { symbol: "4612.T", name: "日本ペイントHD" }
+      - { symbol: "4091.T", name: "日本酸素HD" }
+      - { symbol: "4021.T", name: "日産化学" }
+      - { symbol: "3861.T", name: "王子HD" }
+      - { symbol: "4186.T", name: "東京応化工業" }
 
   - symbol: "1621.T"
     name: "医薬品"
@@ -182,6 +208,12 @@ sectors:
       - { symbol: "5801.T", name: "古河電気工業" }
       - { symbol: "5803.T", name: "フジクラ" }
       - { symbol: "5714.T", name: "DOWAホールディングス" }
+      # 2026-12-14 追加（さらに50件。同じ8業種を他の業種の数に近づけた）
+      - { symbol: "5406.T", name: "神戸製鋼所" }
+      - { symbol: "5471.T", name: "大同特殊鋼" }
+      - { symbol: "3436.T", name: "SUMCO" }
+      - { symbol: "5805.T", name: "SWCC" }
+      - { symbol: "5901.T", name: "東洋製罐グループHD" }
 
   - symbol: "1624.T"
     name: "機械"
@@ -202,6 +234,15 @@ sectors:
       - { symbol: "6305.T", name: "日立建機" }
       - { symbol: "6383.T", name: "ダイフク" }
       - { symbol: "6113.T", name: "アマダ" }
+      # 2026-12-14 追加（さらに50件。同じ8業種を他の業種の数に近づけた）
+      - { symbol: "6361.T", name: "荏原製作所" }
+      - { symbol: "6481.T", name: "THK" }
+      - { symbol: "6471.T", name: "日本精工" }
+      - { symbol: "6465.T", name: "ホシザキ" }
+      - { symbol: "6268.T", name: "ナブテスコ" }
+      - { symbol: "6103.T", name: "オークマ" }
+      - { symbol: "6407.T", name: "CKD" }
+      - { symbol: "6472.T", name: "NTN" }
 
   - symbol: "1625.T"
     name: "電機・精密"
@@ -222,6 +263,16 @@ sectors:
       - { symbol: "6503.T", name: "三菱電機" }
       - { symbol: "7741.T", name: "HOYA" }
       - { symbol: "7733.T", name: "オリンパス" }
+      # 2026-12-14 追加（さらに50件。同じ8業種を他の業種の数に近づけた）
+      - { symbol: "6752.T", name: "パナソニックHD" }
+      - { symbol: "6701.T", name: "NEC" }
+      - { symbol: "6594.T", name: "ニデック" }
+      - { symbol: "6762.T", name: "TDK" }
+      - { symbol: "6971.T", name: "京セラ" }
+      - { symbol: "6723.T", name: "ルネサスエレクトロニクス" }
+      - { symbol: "7735.T", name: "SCREENホールディングス" }
+      - { symbol: "7751.T", name: "キヤノン" }
+      - { symbol: "4062.T", name: "イビデン" }
 
   - symbol: "1626.T"
     name: "情報通信・サービス"
@@ -478,6 +529,13 @@ sectors:
       - { symbol: "3231.T", name: "野村不動産HD" }
       - { symbol: "3288.T", name: "オープンハウスグループ" }
       - { symbol: "8850.T", name: "スターツコーポレーション" }
+      # 2026-12-14 追加（さらに50件。同じ8業種を他の業種の数に近づけた）
+      - { symbol: "3291.T", name: "飯田グループHD" }
+      - { symbol: "8848.T", name: "レオパレス21" }
+      - { symbol: "3244.T", name: "サムティ" }
+      - { symbol: "8892.T", name: "日本エスコン" }
+      - { symbol: "3465.T", name: "ケイアイスター不動産" }
+      - { symbol: "8803.T", name: "平和不動産" }
 
   # --- 米国の業種別ETF（Select Sector SPDR、S&P500を11業種に分けたもの。2026-11-16 追加） ---
   # 日本の17業種とは別の表で比べる（main.py が market ごとに騰落率の比較表を作る）。

@@ -2665,11 +2665,14 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
         if (!data || data.date !== reportDate || !data.stocks) return;
+        // 2026-12-14〜 AIくらべは保有銘柄を比べている（holding=true）。そのときは保有銘柄のカードだけに出す。
+        var holdingOnly = !!data.holding;
+        var dir = data.directional || ["買い候補", "売り候補"];
         document.querySelectorAll("details.card[data-symbol]").forEach(function (card) {
+          if ((card.id.indexOf("holding-") === 0) !== holdingOnly) return;
           var x = data.stocks[card.getAttribute("data-symbol")];
           var meta = card.querySelector(":scope > .card-summary .cs-meta");
           if (!x || !meta) return;
-          var dir = ["買い候補", "売り候補"];
           var same = x.a === x.b && dir.indexOf(x.a) >= 0;
           var split = x.a !== x.b && (dir.indexOf(x.a) >= 0 || dir.indexOf(x.b) >= 0);
           if (!same && !split) return;
