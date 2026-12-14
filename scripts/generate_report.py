@@ -196,7 +196,6 @@ def _build_view_model(result: dict, group: str = "") -> dict:
         "stale_note": _stale_note(result),
         "reliability_note": result.get("reliability_note"),
         "guard_note": result.get("guard_note"),
-        "score_note": result.get("score_note"),
         "guard_label": GUARD_REASON_LABELS.get((result.get("guard") or {}).get("reason")),
         "model": result.get("model"),
         "latest_close": price_stats.get("latest_close"),
