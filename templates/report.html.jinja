@@ -917,6 +917,8 @@
     padding: 14px;
   }
   .summary-note { font-size: 0.75rem; color: var(--text-muted); margin: 12px 2px 0; }
+  .volatile-wait { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .volatile-wait h3 { font-size: 0.95rem; margin: 0 0 8px; }
 
   /* 相場全体の状態（日経平均・S&P500のタイル） */
   .market-state {
@@ -1839,6 +1841,26 @@
     </div>
     {% endfor %}
     <p class="summary-note">ウォッチリスト・注目テーマ銘柄・株主優待銘柄・業種の代表銘柄の中から（暗号資産は除く）、スコアが±{{ summary_min_abs_score }}以上のものを、期間ごとに買い候補は上位{{ summary_max_buy_items }}件、売り候補は上位{{ summary_max_sell_items }}件まで載せています（業種別ETFと保有銘柄は除く）。同じ業種から載せるのは{{ summary_max_per_theme }}件までです（1つの業種に偏ると、相場の流れが変わったときにそろって外れるため）。そのほかの銘柄は各セクションで見られます。銘柄名を押すと、その銘柄のカードが開きます。</p>
+
+    <div class="volatile-wait" id="volatile-wait">
+      <h3>値動きが荒いため様子見にした銘柄（AIのスコア{{ volatile_wait_min_score }}以上）<span class="summary-count">{{ volatile_wait|length }}件</span></h3>
+      {% if volatile_wait %}
+      <ul class="summary-list">
+        {% for t in volatile_wait %}
+        <li data-symbol="{{ t.symbol }}">
+          <a class="summary-link" href="#{{ t.anchor_id }}">
+            <span class="summary-rank">{{ loop.index }}</span>
+            <span class="summary-main"><span class="summary-name">{{ t.name }}</span><span class="summary-group">{{ t.group }}・値動きの荒さ 年率{{ "%.0f"|format(t.volatility_60d) }}%</span></span>
+            <span class="summary-score buy">{{ t.score_display }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="summary-empty">本日は該当する銘柄がありません。</p>
+      {% endif %}
+      <p class="summary-note">AIは買い候補と判定しましたが、直近3か月の値動きの荒さが年率35%以上のため、ページでは様子見として表示している銘柄です（スコアの高い順）。注意: これまでの記録では、値動きの荒い銘柄の買い候補が指数に勝った割合は2割台で、スコアが高くても変わりませんでした。値上がりも値下がりも大きくなりやすい銘柄なので、買うなら少額にするなど慎重に見てください。</p>
+    </div>
   </section>
 
   <section id="guide">

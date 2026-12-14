@@ -197,6 +197,8 @@ def _build_view_model(result: dict, group: str = "") -> dict:
         "reliability_note": result.get("reliability_note"),
         "guard_note": result.get("guard_note"),
         "guard_label": GUARD_REASON_LABELS.get((result.get("guard") or {}).get("reason")),
+        "guarded_buy": (result.get("guard") or {}).get("ai_recommendation") == "買い候補",
+        "volatility_60d": price_stats.get("volatility_60d_annual_pct"),
         "model": result.get("model"),
         "latest_close": price_stats.get("latest_close"),
         "latest_close_display": _fmt_price_or_dash(price_stats.get("latest_close")),
@@ -844,6 +846,25 @@ def _build_summary(combined: list[dict]) -> tuple[list[dict], list[dict]]:
     return _take_spread(buy_list, SUMMARY_MAX_BUY_ITEMS), _take_spread(sell_list, SUMMARY_MAX_SELL_ITEMS)
 
 
+# 「値動きが荒いため様子見にした銘柄」の欄（2026-12-15〜、ユーザーの指定）。AIの判定は買い候補でスコアが
+# この値以上なのに、直近3か月の値動きの荒さ（年率）が buy_guard の基準以上で様子見に下げた銘柄。
+# 様子見に下げた理由が「業種の代表銘柄」など別のものでも、値動きが荒ければ載せる。
+VOLATILE_WAIT_MIN_SCORE = 25
+VOLATILE_WAIT_MAX_ITEMS = 30
+
+
+def _build_volatile_wait(combined: list[dict]) -> list[dict]:
+    from buy_guard import VOLATILE_60D_ANNUAL_PCT
+
+    items = [
+        t for t in combined
+        if t.get("guarded_buy") and t["recommendation"] == "様子見"
+        and isinstance(t.get("score"), int) and t["score"] >= VOLATILE_WAIT_MIN_SCORE
+        and isinstance(t.get("volatility_60d"), (int, float)) and t["volatility_60d"] >= VOLATILE_60D_ANNUAL_PCT
+    ]
+    return sorted(items, key=lambda t: -t["score"])[:VOLATILE_WAIT_MAX_ITEMS]
+
+
 def _build_summary_by_horizon(combined: list[dict]) -> list[dict]:
     """売買サマリーを中長期・短期に分ける。
 
@@ -943,9 +964,11 @@ def generate_report(
     yutai_config = yutai_config or {}
     yutai_budget = yutai_config.get("max_min_investment_jpy")
     yutai_view = _build_yutai_view(yutai_results or [], yutai_budget, now.date())
-    summary_sections = _build_summary_by_horizon(
-        _build_summary_sources(watchlist_view, candidate_view, yutai_view, sector_member_results or [], dividend_view)
+    summary_sources = _build_summary_sources(
+        watchlist_view, candidate_view, yutai_view, sector_member_results or [], dividend_view
     )
+    summary_sections = _build_summary_by_horizon(summary_sources)
+    volatile_wait = _build_volatile_wait(summary_sources)
     theme_allocation, theme_allocation_excluded_count = _build_theme_allocation(portfolio_results)
     nisa_usage = _build_nisa_usage(portfolio_results)
     tsumitate_usage = _build_tsumitate_usage(
@@ -980,6 +1003,8 @@ def generate_report(
         trade_rule_signaled=[h for h in holding_view if h["trade_rules"] and h["trade_rules"]["signaled"]],
         macro_news=macro_news,
         summary_sections=summary_sections,
+        volatile_wait=volatile_wait,
+        volatile_wait_min_score=VOLATILE_WAIT_MIN_SCORE,
         market_state=market_state,
         group_performance=group_performance or [],
         summary_min_abs_score=SUMMARY_MIN_ABS_SCORE,

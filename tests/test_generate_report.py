@@ -878,3 +878,21 @@ def test_split_lazy_bodies_handles_nested_divs():
     out, bodies = gr.split_lazy_bodies(html)
     assert bodies == {"member-A": "<div><div>in</div></div><p>t</p>"}
     assert out.endswith("</details><div>after</div>") and "data-lazy-body" in out
+
+
+def test_build_volatile_wait_lists_high_score_volatile_guarded_buys():
+    from generate_report import _build_volatile_wait
+
+    def v(symbol, score, vol, guarded=True, rec="様子見"):
+        return {"symbol": symbol, "score": score, "volatility_60d": vol, "guarded_buy": guarded, "recommendation": rec}
+
+    items = [
+        v("A", 30, 40.0),
+        v("B", 45, 60.0),
+        v("C", 24, 50.0),  # スコアが25未満
+        v("D", 40, 20.0),  # 値動きが穏やか
+        v("E", 40, 50.0, guarded=False),  # AIが様子見と判定したもの
+        v("F", 40, 50.0, rec="買い候補"),  # 様子見に下げていない
+        v("G", 25, 35.0),  # 境目はどちらも含む
+    ]
+    assert [t["symbol"] for t in _build_volatile_wait(items)] == ["B", "A", "G"]
