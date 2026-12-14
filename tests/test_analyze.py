@@ -592,3 +592,11 @@ def test_spare_client_is_none_without_second_key(monkeypatch):
     monkeypatch.setattr(analyze, "_spare_client_cache", [])
     monkeypatch.setenv("GEMINI_API_KEY_2", "  ")
     assert analyze._spare_client() is None
+
+
+def test_combine_subscores_japan_weights():
+    # 日本株は値動き0.25・ニュース0.55・マクロ0.2（2026-12-15〜）。米国株などは今までどおり
+    assert analyze.combine_subscores({"trend": 60, "news": 20, "macro": 40}, "JP") == (34, "買い候補")
+    assert analyze.combine_subscores({"trend": 60, "news": 20, "macro": 40}, "US") == (42, "買い候補")
+    assert analyze.combine_subscores({"trend": 60, "news": 20, "macro": 40}) == (42, "買い候補")
+
