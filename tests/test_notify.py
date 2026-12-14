@@ -69,7 +69,7 @@ def test_find_newly_strong_buy_excludes_already_strong():
 
 def test_find_newly_strong_buy_includes_transition_across_threshold():
     results = [{"symbol": "AAA", "name": "テスト株A", "recommendation": "買い候補", "score": 75, "reasoning": ""}]
-    history = {"watchlist:AAA": {"recommendation": "買い候補", "score": 65}}
+    history = {"watchlist:AAA": {"recommendation": "買い候補", "score": notify._STRONG_BUY_SCORE_THRESHOLD - 1}}
     out = notify.find_newly_strong_buy(results, history, "watchlist")
     assert len(out) == 1
 
