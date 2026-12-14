@@ -154,23 +154,78 @@ _RESPONSE_SCHEMA = {
 # 最終スコア＝3観点の加重平均。1つの点数を直接付けさせると+25や+42のような決まった値に
 # 集まってしまうため、観点ごとに採点させて合成し、銘柄ごとの差が出るようにしている。
 _SUBSCORE_WEIGHTS = {"trend": 0.4, "news": 0.3, "macro": 0.3}
+# 日本株（業種別ETFを含む）の重み（2026-12-15〜、ユーザーの指定で点数の付け方を見直した）。
+# 11月の日本株の買い候補・売り候補（約2,100件、判定から約2週間後の指数比）では、3観点とその後の値動きの
+# 相関が 値動き−0.08・ニュース−0.01・マクロ−0.13 と、値動きとマクロの点が高いほどむしろ指数に負けていた
+# （米国株は+0.17・+0.18・+0.14 で、点が高いほど勝っていた）。そこで日本株だけ、値動きとマクロを軽くし、
+# いちばん害の少なかったニュースを重くした。同じデータで計算し直すと、スコア40以上の買い候補が指数に勝った
+# 割合は18%→35%（35件→79件）。買い候補全体の当たり（約35%）は変わらないため、魔法の直し方ではない。
+_SUBSCORE_WEIGHTS_BY_MARKET = {"JP": {"trend": 0.25, "news": 0.55, "macro": 0.2}}
 # 判定の境目。スコアと判定の食い違い（例: -22なのに様子見）が起きないよう、プログラムで決める。
 _RECOMMENDATION_THRESHOLD = 15
 
+# 上がりすぎ・値動きの荒さの減点（2026-12-15〜）。buy_guard と同じ基準で、プラスのスコアだけを減らす
+# （0より下げない＝売り候補にはしない）。急騰の直後（1か月で+20%超）と値動きの荒い銘柄（年率35%以上）の
+# 買い候補は、その後に指数に勝った割合が2割台だった（buy_guard.py の説明）。これまでは表示を様子見に
+# 下げるだけで、点数は高いまま残り、通知（スコア40以上）や並び順に効いていなかった。
+OVERHEAT_PENALTY = 15
 
-def combine_subscores(subscores: dict) -> tuple[int, str]:
+
+def _recommendation_for(score: int) -> str:
+    if score >= _RECOMMENDATION_THRESHOLD:
+        return "買い候補"
+    if score <= -_RECOMMENDATION_THRESHOLD:
+        return "売り候補"
+    return "様子見"
+
+
+def combine_subscores(subscores: dict, market: str | None = None) -> tuple[int, str]:
     """3観点のサブスコアから、最終スコアと判定（買い候補/様子見/売り候補）を計算する。"""
+    weights = _SUBSCORE_WEIGHTS_BY_MARKET.get(market or "", _SUBSCORE_WEIGHTS)
     total = 0.0
-    for key, weight in _SUBSCORE_WEIGHTS.items():
+    for key, weight in weights.items():
         value = subscores.get(key, 0)
         value = value if isinstance(value, (int, float)) else 0
         total += max(-100, min(100, value)) * weight
     score = int(round(total))
-    if score >= _RECOMMENDATION_THRESHOLD:
-        return score, "買い候補"
-    if score <= -_RECOMMENDATION_THRESHOLD:
-        return score, "売り候補"
-    return score, "様子見"
+    return score, _recommendation_for(score)
+
+
+def overheat_penalties(price_stats: dict | None, market: str | None) -> list[dict]:
+    """スコアから引く点（急騰の直後・値動きの荒い銘柄）。日本株・米国株だけ。当てはまらなければ空。"""
+    if market not in ("JP", "US"):
+        return []
+    from buy_guard import HOT_1M_PCT, VOLATILE_60D_ANNUAL_PCT
+
+    ps = price_stats or {}
+    out = []
+    change_1m = ps.get("change_1m_pct")
+    if isinstance(change_1m, (int, float)) and change_1m > HOT_1M_PCT:
+        out.append({"reason": "hot", "label": f"直近1か月で{change_1m:+.0f}%上がった直後", "points": -OVERHEAT_PENALTY})
+    vol = ps.get("volatility_60d_annual_pct")
+    if isinstance(vol, (int, float)) and vol >= VOLATILE_60D_ANNUAL_PCT:
+        out.append({"reason": "volatile", "label": f"値動きの荒さが年率{vol:.0f}%", "points": -OVERHEAT_PENALTY})
+    return out
+
+
+def score_with_penalties(subscores: dict, price_stats: dict | None, market: str | None) -> dict:
+    """最終スコア・判定と、減点の内訳。減点はプラスのスコアだけにかけ、0より下げない。"""
+    raw, _ = combine_subscores(subscores, market)
+    penalties = overheat_penalties(price_stats, market) if raw > 0 else []
+    score = max(0, raw + sum(p["points"] for p in penalties)) if penalties else raw
+    out = {"score": score, "recommendation": _recommendation_for(score)}
+    if penalties:
+        out["score_raw"] = raw
+        out["score_penalties"] = penalties
+        out["score_note"] = (
+            f"AIの点数 {raw:+d} から、" + "・".join(f"{p['label']}で{p['points']}" for p in penalties)
+            + "点を引いています（過去の判定では、このような銘柄はその後に指数に負けやすかったため）。"
+        )
+        if _recommendation_for(raw) == "買い候補" and out["recommendation"] != "買い候補":
+            # 減点で買い候補でなくなった判定も、buy_guard で様子見に下げたものと同じく、AIの判定（買い候補）の
+            # まま答え合わせする（track_record の guarded）。減点が本当に効いているかを後で確かめるため。
+            out["guard"] = {"reason": penalties[0]["reason"], "ai_recommendation": "買い候補"}
+    return out
 
 
 def _build_reflection_section(previous: dict | None, latest_close) -> str:
@@ -1246,7 +1301,7 @@ def analyze_ticker(
     generated = _generate_json(client, model, prompt, _SYSTEM_INSTRUCTION, _RESPONSE_SCHEMA, ticker["symbol"])
     if generated:
         data, used_model = generated
-        data["score"], data["recommendation"] = combine_subscores(data.get("subscores") or {})
+        data.update(score_with_penalties(data.get("subscores") or {}, price_stats, ticker.get("market")))
         return {
             **_base_fields(ticker),
             "price_stats": price_stats,

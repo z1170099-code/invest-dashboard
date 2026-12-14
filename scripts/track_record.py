@@ -252,6 +252,9 @@ def record_predictions(
             extra["subscores"] = {k: v for k, v in subscores.items() if isinstance(v, int)}
         if r.get("model"):
             extra["model"] = r["model"]
+        if isinstance(r.get("score_raw"), int):
+            # 上がりすぎ・荒い値動きの減点（2026-12-15〜）の前の点数。減点が効いているかを後で確かめるため
+            extra["score_raw"] = r["score_raw"]
         if guard.get("reason"):
             extra["guarded"] = guard["reason"]
         sector_symbol = sector_symbol_for({"symbol": r["symbol"], "group": group, "theme": r.get("theme")}, sectors)

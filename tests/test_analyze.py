@@ -592,3 +592,34 @@ def test_spare_client_is_none_without_second_key(monkeypatch):
     monkeypatch.setattr(analyze, "_spare_client_cache", [])
     monkeypatch.setenv("GEMINI_API_KEY_2", "  ")
     assert analyze._spare_client() is None
+
+
+def test_combine_subscores_japan_weights():
+    # 日本株は値動き0.25・ニュース0.55・マクロ0.2（2026-12-15〜）。米国株などは今までどおり
+    assert analyze.combine_subscores({"trend": 60, "news": 20, "macro": 40}, "JP") == (34, "買い候補")
+    assert analyze.combine_subscores({"trend": 60, "news": 20, "macro": 40}, "US") == (42, "買い候補")
+    assert analyze.combine_subscores({"trend": 60, "news": 20, "macro": 40}) == (42, "買い候補")
+
+
+def test_score_with_penalties_hot_and_volatile():
+    stats = {"change_1m_pct": 25.0, "volatility_60d_annual_pct": 40.0}
+    out = analyze.score_with_penalties({"trend": 60, "news": 60, "macro": 40}, stats, "US")
+    assert out["score_raw"] == 54 and out["score"] == 24 and out["recommendation"] == "買い候補"
+    assert [p["reason"] for p in out["score_penalties"]] == ["hot", "volatile"]
+    assert "−" not in out["score_note"] and "-15" in out["score_note"]
+    assert "guard" not in out
+
+
+def test_score_with_penalties_demotes_to_wait_and_keeps_ai_judgment():
+    out = analyze.score_with_penalties({"trend": 40, "news": 30, "macro": 0}, {"volatility_60d_annual_pct": 50.0}, "US")
+    assert out["score_raw"] == 25 and out["score"] == 10 and out["recommendation"] == "様子見"
+    assert out["guard"] == {"reason": "volatile", "ai_recommendation": "買い候補"}
+
+
+def test_score_with_penalties_never_below_zero_or_on_negative_scores():
+    hot = {"change_1m_pct": 30.0, "volatility_60d_annual_pct": 60.0}
+    assert analyze.score_with_penalties({"trend": 20, "news": 10, "macro": 0}, hot, "US")["score"] == 0
+    neg = analyze.score_with_penalties({"trend": -60, "news": -40, "macro": 0}, hot, "US")
+    assert neg["score"] == -36 and "score_penalties" not in neg
+    # 暗号資産・投資信託には減点しない
+    assert "score_penalties" not in analyze.score_with_penalties({"trend": 60, "news": 60, "macro": 60}, hot, "暗号資産")

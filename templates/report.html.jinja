@@ -1492,6 +1492,9 @@
       {% if t.reliability_note %}
       <p class="stale-note">※ {{ t.reliability_note }}</p>
       {% endif %}
+      {% if t.score_note %}
+      <p class="stale-note">※ {{ t.score_note }}</p>
+      {% endif %}
       {% if t.guard_note %}
       <p class="stale-note">※ {{ t.guard_note }}</p>
       {% endif %}
