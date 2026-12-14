@@ -17,7 +17,9 @@ from trade_rules import describe as describe_trade_rules
 logger = logging.getLogger(__name__)
 
 _REPORT_URL = "https://z1170099-code.github.io/invest-dashboard/"
-_STRONG_BUY_SCORE_THRESHOLD = 70
+# 2026-12-14 にユーザーの指定で70から40に下げた（70以上はほとんど出ず、通知が届かなかったため）。
+# なお、これまでの記録ではスコア40以上の買い候補は指数に負けることが多かった（README「通知の基準」参照）。
+_STRONG_BUY_SCORE_THRESHOLD = 40
 
 
 def find_newly_flagged_sell(portfolio_results: list[dict], history: dict, group: str = "holding") -> list[dict]:

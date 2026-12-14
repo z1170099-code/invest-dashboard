@@ -462,7 +462,7 @@ def main() -> None:
     write_market_json(_OUTPUT_PATH.parent / "market.json", nikkei)
 
     # historyを更新（＝前回状態を上書き）する前に、前回との比較で
-    # 「新たに売却検討になった銘柄」「新たにスコア70以上の買い候補になった銘柄」を通知する。
+    # 「新たに売却検討になった銘柄」「新たにスコア40以上の買い候補になった銘柄」を通知する。
     # sell_once の銘柄は日ごとのAI判定ではなく、1回だけの合図（sell_once_alerts）で知らせる。
     sell_alerts = [r for r in find_newly_flagged_sell(portfolio_results, history) if not r.get("sell_once")]
     buy_alerts = (
