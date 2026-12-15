@@ -134,7 +134,9 @@ def describe(state: dict | None) -> dict | None:
     else:
         message = (
             f"含み益{gain:+.1f}%で、条件の+{min_gain:g}%以上は満たしています。"
-            "AIが期限までにまだ値上がりが見込めると判定しているため、合図は出していません。"
+            + ("AIが期限までにまだ値上がりが見込めると判定しているため" if deadline
+               else "AIがまだ値上がりが見込めると判定しているため")
+            + "、合図は出していません。"
         )
     days_left = state.get("days_left")
     if days_left is not None and days_left < 0:

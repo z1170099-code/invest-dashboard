@@ -89,3 +89,10 @@ def test_signals_round_trip(tmp_path):
     assert sell_once.load_signals(path) == {}
     sell_once.save_signals(path, {"03311112|": {"date": "2026-11-13"}})
     assert sell_once.load_signals(path) == {"03311112|": {"date": "2026-11-13"}}
+
+
+def test_describe_without_deadline_does_not_mention_deadline():
+    import sell_once as so
+
+    state = {"min_gain_pct": 3.0, "deadline": None, "days_left": None, "new": False, "status": "waiting_ai", "gain_pct": 4.0}
+    assert "期限" not in so.describe(state)["message"]
