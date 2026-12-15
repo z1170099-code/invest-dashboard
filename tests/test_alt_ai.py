@@ -262,7 +262,7 @@ def test_meta_model_list_needs_key_and_is_not_limited_to_free(monkeypatch):
         return _ListResp()
 
     monkeypatch.setattr(alt_ai.requests, "get", fake_get)
-    assert alt_ai.candidate_models() == ["Llama-4-Maverick-17B-128E-Instruct-FP8", "Llama-3.3-70B-Instruct"]
+    assert alt_ai.candidate_models()[:2] == ["Llama-4-Maverick-17B-128E-Instruct-FP8", "Llama-3.3-70B-Instruct"]
     assert seen["headers"] == {"Authorization": "Bearer secret"} and "api.llama.com" in seen["url"]
 
 
@@ -271,3 +271,79 @@ def test_meta_request_does_not_send_openrouter_only_options():
     client, session = _client([_ok(good)], name="meta")
     client.models.generate_content(model="Llama-3.3-70B-Instruct", contents="c", config=_config())
     assert "reasoning" not in session.bodies[0] and "response_format" not in session.bodies[0]
+
+
+
+def _openrouter_list(monkeypatch, ids, sticky=None):
+    monkeypatch.setenv("AI_PROVIDER", "openrouter")
+    monkeypatch.delenv("OPENROUTER_MODEL", raising=False)
+    if sticky:
+        monkeypatch.setenv(alt_ai.STICKY_MODEL_ENV, sticky)
+    else:
+        monkeypatch.delenv(alt_ai.STICKY_MODEL_ENV, raising=False)
+    monkeypatch.setattr(alt_ai, "_model_cache", {})
+    monkeypatch.setattr(alt_ai, "_dead_models", set())
+
+    class _ListResp:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"data": [{"id": i} for i in ids]}
+
+    monkeypatch.setattr(alt_ai.requests, "get", lambda *a, **k: _ListResp())
+
+
+_DEC15 = ["google/gemma-4-31b-it:free", "meta/muse-ember-1.1:free", "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "nvidia/nemotron-3.5-lightning:free", "z-ai/glm-5.3:free", "~z-ai/glm-latest:free", "~recursive/flint-latest:free"]
+
+
+def test_skips_moving_alias_models_and_prefers_nemotron_over_glm(monkeypatch):
+    # 2026-12-15: 「~z-ai/glm-latest:free」を本命に選び、全部の銘柄で混んでいて断られた
+    _openrouter_list(monkeypatch, _DEC15)
+    models = alt_ai.candidate_models()
+    assert not any(m.startswith("~") for m in models)
+    assert models[0] == "nvidia/nemotron-3-ultra-550b-a55b:free"
+    assert models.index("nvidia/nemotron-3.5-lightning:free") < models.index("z-ai/glm-5.3:free")
+
+
+def test_sticky_model_comes_first_when_listed(monkeypatch):
+    _openrouter_list(monkeypatch, _DEC15, sticky="z-ai/glm-5.3:free")
+    assert alt_ai.model_name() == "z-ai/glm-5.3:free"
+    _openrouter_list(monkeypatch, _DEC15, sticky="meta-llama/llama-3.3-70b-instruct:free")  # 一覧に無い
+    assert alt_ai.model_name() == "nvidia/nemotron-3-ultra-550b-a55b:free"
+
+
+def test_dead_model_moves_to_next_candidate(monkeypatch):
+    _openrouter_list(monkeypatch, _DEC15)
+    first, second, third = alt_ai.candidate_models()[:3]
+    assert (alt_ai.model_name(), alt_ai.fallback_model()) == (first, second)
+    alt_ai.mark_dead(first)
+    assert (alt_ai.model_name(), alt_ai.fallback_model()) == (second, third)
+
+
+def test_persistent_rate_limit_marks_model_dead(monkeypatch):
+    _openrouter_list(monkeypatch, _DEC15)
+    model = alt_ai.model_name()
+
+    class _Resp:
+        status_code = 429
+        headers = {}
+
+        def json(self):
+            return {"error": {"message": "Rate limit exceeded: limit_rpm/z-ai/glm"}}
+
+        text = ""
+
+    class _Session:
+        def post(self, *a, **k):
+            return _Resp()
+
+    client = alt_ai.AltAIClient("openrouter", "k", session=_Session(), sleep=lambda s: None, clock=lambda: 0.0)
+    cfg = type("C", (), {"response_schema": {}, "system_instruction": "", "temperature": 0.2})()
+    try:
+        client.generate(model, "x", cfg)
+        raise AssertionError("should fail")
+    except alt_ai.AltAIError as exc:
+        assert "404" in str(exc) and "NOT_FOUND" in str(exc)
+    assert alt_ai.model_name() != model
