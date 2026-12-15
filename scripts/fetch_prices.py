@@ -29,7 +29,23 @@ def fetch_price_stats(symbol: str) -> dict | None:
         logger.warning("価格データが空でした: %s", symbol)
         return None
 
-    return _stats_from_closes(symbol, history["Close"].dropna())
+    return _stats_from_closes(symbol, drop_untraded_last_bar(history)["Close"].dropna())
+
+
+def drop_untraded_last_bar(history: pd.DataFrame) -> pd.DataFrame:
+    """最後の行が「まだ取引の無い今日の行」（出来高0で、終値が前日と同じ）なら除く（2026-12-15〜）。
+
+    朝の取引時間の始めに取ると、Yahoo が今日の行を前日の終値のまま置いていることがある。12/15 の朝は
+    高配当株・株主優待など39銘柄の前日比がすべて +0.00% になり、高配当株の「値上がり順・値下がり順」の
+    並べ替えが効かなかった。その行を除けば、前日比は前の日の値動きになる。指数（出来高が0のもの）でも、
+    終値が前日と違えば除かない。
+    """
+    if len(history) < 2 or "Volume" not in history.columns:
+        return history
+    last, prev = history.iloc[-1], history.iloc[-2]
+    if last["Volume"] == 0 and last["Close"] == prev["Close"]:
+        return history.iloc[:-1]
+    return history
 
 
 def parse_nav_csv(text: str) -> pd.Series:

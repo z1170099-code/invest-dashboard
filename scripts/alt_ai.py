@@ -40,7 +40,9 @@ PROVIDERS = {
             "meta-llama/llama-4-scout:free",
         ),
         # この順に探す（Google の Gemma は Gemini と同じ会社なので使わない）
-        "preferred_families": ("llama", "deepseek", "qwen", "mistral", "gpt-oss", "kimi", "glm"),
+        # nemotron は 2026-12-10〜14 に12銘柄とも答えを返した実績がある。GLM の無料版は 12/15 に毎回
+        # 「混んでいる（429）」で断られたため最後にした。
+        "preferred_families": ("llama", "deepseek", "qwen", "mistral", "gpt-oss", "kimi", "nemotron", "glm"),
         "default_model": "meta-llama/llama-3.3-70b-instruct:free",
         # 1分20回までなので、10秒あければ十分
         "min_interval_sec": 10,
@@ -89,7 +91,14 @@ _MAX_RATE_LIMIT_WAITS = 3
 _MAX_OUTPUT_TOKENS = 4000
 # 続けてこの回数 JSON を返さなかったモデルは「使えないモデル」として、予備のモデルに切り替える
 _MAX_BAD_ANSWERS = 3
-_model_cache: dict[str, str] = {}
+# 候補として順番に試すモデルの数（本命＋予備）。使えないモデルを1つずつ飛ばして次に進む
+_MAX_CANDIDATES = 4
+# 前の日まで使っていたモデル（main_b.py が入れる）。一覧にあれば本命にする。途中でモデルが変わると、
+# 成績を「今のAI」の判定だけで数え直すことになるため、同じモデルを使い続ける（2026-12-15〜）。
+STICKY_MODEL_ENV = "ALT_AI_STICKY_MODEL"
+_model_cache: dict[str, list[str]] = {}
+# この実行の中で使えないと分かったモデル（答えを返さない・混んでいて断られ続ける）
+_dead_models: set[str] = set()
 
 
 def provider() -> str | None:
@@ -119,7 +128,8 @@ def rank_free_models(
     文章以外向け（画像・プログラム専用など）と、Gemini と同じ Google のモデルは除く。どの系統でもないものは最後。
     """
     free = [str(m["id"]) for m in models if m.get("id") and (not free_only or str(m["id"]).endswith(":free"))]
-    usable = [m for m in free if not any(w in m.lower() for w in _SKIP_WORDS)]
+    # 「~」で始まるもの（~z-ai/glm-latest:free など）は、中身がその時々で別のモデルに替わる呼び名なので使わない
+    usable = [m for m in free if not m.startswith("~") and not any(w in m.lower() for w in _SKIP_WORDS)]
 
     def size(model_id: str) -> int:
         found = re.findall(r"(\d+)b", model_id.lower())
@@ -160,19 +170,37 @@ def candidate_models() -> list[str]:
                 ranked = rank_free_models(data, conf["preferred_models"], conf.get("preferred_families", ()), free_only)
             except Exception:
                 logger.exception("%s のモデル一覧を取れなかったため、既定のモデルを使います。", conf["label"])
-        _model_cache[name] = ranked[:2] or [conf["default_model"]]
+        sticky = (os.environ.get(STICKY_MODEL_ENV) or "").strip()
+        if sticky and sticky in ranked:
+            ranked = [sticky] + [m for m in ranked if m != sticky]
+        elif sticky and ranked:
+            logger.warning("前回まで使っていた %s が一覧に無いため、別のモデルに替わります。", sticky)
+        _model_cache[name] = ranked[:_MAX_CANDIDATES] or [conf["default_model"]]
         logger.info("アプリBのAIは %s の %s を使います（予備: %s）。", conf["label"], _model_cache[name][0],
-                    _model_cache[name][-1])
+                    ", ".join(_model_cache[name][1:]) or "なし")
     return _model_cache[name]
 
 
+def _alive() -> list[str]:
+    models = candidate_models()
+    return [m for m in models if m not in _dead_models] or models[-1:]
+
+
+def mark_dead(model: str) -> None:
+    """この実行の残りでは使わない（次の候補に進む）。"""
+    if model not in _dead_models:
+        _dead_models.add(model)
+        logger.warning("%s はこの実行では使いません。", model)
+
+
 def model_name() -> str:
-    return candidate_models()[0]
+    return _alive()[0]
 
 
 def fallback_model() -> str:
     """本命のモデルが使えない（JSONを返さない・提供終了など）ときに切り替えるモデル。"""
-    return candidate_models()[-1]
+    alive = _alive()
+    return alive[1] if len(alive) > 1 else alive[0]
 
 
 def display_name(model: str) -> str:
@@ -310,11 +338,15 @@ class AltAIClient:
                 self._bad_answers[model] = self._bad_answers.get(model, 0) + 1
                 if self._bad_answers[model] >= _MAX_BAD_ANSWERS:
                     # analyze._is_model_missing_error が拾い、以降はこのモデルを呼ばずに予備へ切り替える
+                    mark_dead(model)
                     raise AltAIError(f"404 NOT_FOUND: {model} は続けて{_MAX_BAD_ANSWERS}回、使える答えを返さなかったため使いません")
                 raise
             self._bad_answers[model] = 0
             return _Response(json.dumps(data, ensure_ascii=False))
-        raise AltAIError(f"429: {label}の1分あたりの上限に当たり続けたため、この銘柄はあきらめます。")
+        # こちらは10秒おきにしか送っていない（1分20回の上限の半分）ので、断られ続けるのはそのモデルの提供元が
+        # 混んでいるため（2026-12-15 の GLM は全部の銘柄で断られた）。このモデルはやめて次の候補に進む。
+        mark_dead(model)
+        raise AltAIError(f"404 NOT_FOUND: {model} は{label}で混んでいて断られ続けたため、この実行では使いません")
 
 
     @staticmethod

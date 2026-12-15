@@ -135,3 +135,16 @@ def test_fetch_all_price_stats_uses_nav_csv_for_funds(monkeypatch):
     monkeypatch.setattr(fp, "fetch_price_stats", lambda symbol: {"stock": symbol})
     stats = fp.fetch_all_price_stats([{"symbol": "64315091", "nav_csv": "u"}, {"symbol": "NVDA"}])
     assert stats == {"64315091": {"fund": "u"}, "NVDA": {"stock": "NVDA"}}
+
+
+def test_drop_untraded_last_bar():
+    import pandas as pd
+    from fetch_prices import drop_untraded_last_bar
+
+    idx = pd.to_datetime(["2026-12-12", "2026-12-14", "2026-12-15"])
+    placeholder = pd.DataFrame({"Close": [100.0, 102.0, 102.0], "Volume": [5000, 6000, 0]}, index=idx)
+    assert list(drop_untraded_last_bar(placeholder)["Close"]) == [100.0, 102.0]
+    traded = pd.DataFrame({"Close": [100.0, 102.0, 102.0], "Volume": [5000, 6000, 300]}, index=idx)
+    assert len(drop_untraded_last_bar(traded)) == 3
+    index_like = pd.DataFrame({"Close": [100.0, 102.0, 103.0], "Volume": [0, 0, 0]}, index=idx)
+    assert len(drop_untraded_last_bar(index_like)) == 3

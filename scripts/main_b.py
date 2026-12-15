@@ -475,6 +475,10 @@ def main() -> None:
         logger.info("2つのAIの判定%d組を答え合わせしました。", resolved)
 
     ran_today: list[dict] = []
+    # 前回まで使っていたモデルを、一覧にあれば今回も使う（途中でAIが替わると成績を数え直すことになるため）
+    last_model = next((e["b"].get("model") for e in reversed(compare["entries"]) if e["b"].get("model")), None)
+    if last_model and not os.environ.get(alt_ai.STICKY_MODEL_ENV):
+        os.environ[alt_ai.STICKY_MODEL_ENV] = last_model
     holding_mode = target(settings) == TARGET_HOLDING
     if any(e["date"] == today.isoformat() and _is_holding(e) == holding_mode for e in compare["entries"]):
         logger.info("今日はもう分析したため、分析はしません（答え合わせとページの更新だけします）。")
