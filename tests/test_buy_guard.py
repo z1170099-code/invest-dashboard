@@ -257,7 +257,10 @@ def test_sell_guard_downgrades_member_and_sector_etf_sells_only(monkeypatch):
 
     member_sell, member_buy = sell("8306.T"), _buy("8316.T")
     etf_sell = sell("1615.T", score=-18)
+    # 52週高値から30%以上下の銘柄（高値に近い銘柄の決まりには当たらない）
     candidate_sell, watch_sell = sell("6857.T"), sell("AMD", market="US")
+    for r in (candidate_sell, watch_sell):
+        r["price_stats"]["off_52w_high_pct"] = -45.0
     assert buy_guard.apply_sell_guard([member_sell, member_buy], "sector_member") == 1
     assert buy_guard.apply_sell_guard([etf_sell], "sector") == 1
     assert buy_guard.apply_sell_guard([candidate_sell], "candidate") == 0
@@ -371,3 +374,43 @@ def test_pick_is_recorded_scored_and_shown(monkeypatch, tmp_path):
     assert "2026年12月17日からの判定だけで数え直しています" in acc
     box = acc.split('id="pick-accuracy"')[1].split("<h3>")[1]  # 次の欄の見出しまで
     assert "100%（1件）" in box and "+4.0%" in box and "データなし" in box
+
+
+def test_sell_guard_downgrades_sells_near_the_52_week_high(monkeypatch):
+    def sell(symbol, off_high, **extra):
+        return {**_buy(symbol, off_high=off_high, recommendation="売り候補", score=-28), **extra}
+
+    near, edge, far = sell("7203.T", -12.0), sell("2914.T", -29.9), sell("9984.T", -30.0)
+    no_high = sell("4568.T", None)
+    no_high["price_stats"].pop("off_52w_high_pct")
+    crypto, buy = sell("BTC-USD", -5.0, market="暗号資産"), _buy("8058.T", off_high=-5.0)
+    results = [near, edge, far, no_high, crypto, buy]
+    assert buy_guard.apply_sell_guard(results, "candidate") == 2
+    assert near["guard"] == {"reason": "near_high_sell", "ai_recommendation": "売り候補"}
+    assert "52週高値から-12%と高値に近い銘柄の売り候補のため、様子見として表示しています（AIの判定: 売り候補 -28）" in near["guard_note"]
+    assert "外れのほうが多かった" in near["guard_note"] and edge["recommendation"] == "様子見"
+    assert far["recommendation"] == no_high["recommendation"] == crypto["recommendation"] == "売り候補"
+    assert buy["recommendation"] == "買い候補"
+    assert buy_guard.apply_sell_guard(results, "candidate") == 0  # 2回かけても変わらない
+    # ウォッチリスト・優待・高配当も同じ。保有銘柄・つみたて枠は対象外
+    for group in ("watchlist", "yutai", "dividend"):
+        assert buy_guard.apply_sell_guard([sell("8001.T", -5.0)], group) == 1
+    for group in ("holding", "tsumitate_fund", None):
+        assert buy_guard.apply_sell_guard([sell("8001.T", -5.0)], group) == 0
+    # 業種の代表銘柄は、高値から遠くても今までどおり member_sell で下げる
+    member = sell("8306.T", -45.0)
+    assert buy_guard.apply_sell_guard([member], "sector_member") == 1 and member["guard"]["reason"] == "member_sell"
+
+    # 売り候補のまま記録し、別に答え合わせする。カードの札と AI の振り返りにも理由が出る
+    monkeypatch.setattr(track_record, "_today", lambda: dt.date(2026, 12, 17))
+    record = track_record._empty_record()
+    track_record.record_predictions(record, "candidate", [near])
+    (p,) = record["pending"]
+    assert p["recommendation"] == "売り候補" and p["guarded"] == "near_high_sell"
+    record["summary_guarded_relative"] = {"near_high_sell": {"correct": 2, "incorrect": 3, "neutral": 0}}
+    rows = track_record.build_accuracy_summary(record)["guarded_breakdown"]
+    assert rows[0]["label"] == "52週高値から30%以内の銘柄の売り候補" and rows[0]["relative_accuracy_pct"] == 40
+    h = {}
+    history.apply_group_results(h, "candidate", [near])
+    text = analyze._build_reflection_section(h["candidate:7203.T"], 100.0)
+    assert "（高値に近い銘柄の売り候補だったため、ダッシュボードでは様子見として表示）" in text

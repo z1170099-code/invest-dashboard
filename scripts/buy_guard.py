@@ -61,6 +61,20 @@ AIの判定そのもの（ai_recommendation）は残し、track_record では通
 20営業日後は86%だった。ただし 11/24〜 の判定は62%（8件）で、10〜11月の急落の時期に値動きのおだやかな株が
 指数より強かったことによるところが大きい。12/15 に日本株の点数の重みを変えたので、スコアの区切りがこれからも
 同じように効くかは分からない。1か月ほど、印を付けた分の当たりを見てから次を決める。
+
+2026-12-17 から、注目テーマ・ウォッチリスト・優待・高配当の売り候補のうち、52週高値から30%以内（高値に近い）の
+銘柄の売り候補も様子見に下げる（apply_sell_guard の near_high_sell。ユーザーの「売り候補の的中率も上げてほしい」
+から、ユーザーが選んだ）。8/12〜12/2 のこれらの売り候補を、10営業日後の指数比で採点すると次のとおりだった
+（同じ銘柄は14日に1回だけ数えた件数）。
+
+- 52週高値から30%以内: 44%（50件）。指数が上げた10日・横ばいの10日・下げた10日のどれでも39〜44%
+  （毎日数えると43%・188件）。外れたのはトヨタ・日本たばこ・第一三共・ロッキード・P&G など値動きのおだやかな株
+- 52週高値から30%以上下: 66%（56件）。ただし指数が上げた10日では39%で、当たりの多くは相場全体が下げたことによる
+- 全体: 54%（94件）
+
+買い候補の「急落の途中」と対になる形で、高値に近い（強い）株の売り候補は外れやすく、高値から大きく下がった
+（弱い）株の買い候補も外れやすい。52週高値に近い株はその後も強い傾向があることは、長い期間の研究でも知られている
+（George・Hwang 2004）。業種の代表銘柄の売り候補では、高値に近いかどうかで差が無かった（54%と54%）。
 """
 
 HOT_1M_PCT = 20.0
@@ -78,6 +92,7 @@ REASON_LABELS = {
     "volatile": "値動きの荒い銘柄",
     "member_sell": "業種の代表銘柄の売り候補",
     "sector_sell": "業種別ETFの売り候補",
+    "near_high_sell": "高値に近い銘柄の売り候補",
 }
 
 _REASON_NOTES = {
@@ -88,6 +103,9 @@ _REASON_NOTES = {
 
 # 売り候補を様子見に下げるグループと、その理由のキー（2026-12-16〜）
 SELL_GUARD_GROUPS = {"sector_member": "member_sell", "sector": "sector_sell"}
+# 52週高値からこの値より上（高値に近い）の銘柄の売り候補を様子見に下げるグループ（2026-12-17〜）
+NEAR_HIGH_SELL_OFF_HIGH_PCT = -30.0
+NEAR_HIGH_SELL_GROUPS = ("watchlist", "candidate", "yutai", "dividend")
 
 # 「厳選」の印の条件（2026-12-17〜）。業種別ETF・業種の代表銘柄（買い候補はすべて様子見）・つみたて枠・保有銘柄は対象外
 PICK_MAX_VOLATILITY_PCT = 30.0
@@ -158,26 +176,45 @@ def apply_buy_guard(results: list[dict], group: str | None = None) -> int:
     return count
 
 
-def apply_sell_guard(results: list[dict], group: str | None = None) -> int:
-    """業種の代表銘柄・業種別ETFの売り候補を様子見に下げる（in-place、2026-12-16〜）。下げた件数を返す。
+def sell_guard_reason(result: dict, group: str | None = None) -> tuple[str, str, str] | None:
+    """売り候補を様子見に下げる理由。(キー, 説明, 過去の成績の一文) か None。
 
-    ほかのグループ（注目テーマ・ウォッチリストなど）の売り候補と、保有銘柄の売却検討はそのまま。
-    すでに下げた結果にもう一度かけても変わらない。
+    業種の代表銘柄・業種別ETFはすべて（2026-12-16〜）。注目テーマ・ウォッチリスト・優待・高配当は、
+    52週高値から30%以内の銘柄だけ（2026-12-17〜）。保有銘柄の売却検討・つみたて枠は対象外。
     """
     reason = SELL_GUARD_GROUPS.get(group or "")
-    if not reason:
-        return 0
+    if reason:
+        return reason, REASON_LABELS[reason], "このような売り候補が指数より下がった割合は半分ほどで、当てにならなかったためです。"
+    off_high = (result.get("price_stats") or {}).get("off_52w_high_pct")
+    if group in NEAR_HIGH_SELL_GROUPS and isinstance(off_high, (int, float)) and off_high > NEAR_HIGH_SELL_OFF_HIGH_PCT:
+        return (
+            "near_high_sell",
+            f"52週高値から{off_high:.0f}%と高値に近い銘柄の売り候補",
+            "高値に近い銘柄の売り候補が指数より下がった割合は4割ほどで、外れのほうが多かったためです。",
+        )
+    return None
+
+
+def apply_sell_guard(results: list[dict], group: str | None = None) -> int:
+    """当てはまる売り候補を様子見に下げる（in-place、2026-12-16〜）。下げた件数を返す。理由は sell_guard_reason。
+
+    すでに下げた結果にもう一度かけても変わらない。
+    """
     count = 0
     for r in results:
         if r.get("recommendation") != "売り候補" or r.get("market") == "暗号資産":
             continue
+        found = sell_guard_reason(r, group)
+        if not found:
+            continue
+        reason, text, why = found
         score = r.get("score")
         r["guard"] = {"reason": reason, "ai_recommendation": "売り候補"}
         r["recommendation"] = "様子見"
         r["guard_note"] = (
-            f"{REASON_LABELS[reason]}のため、様子見として表示しています（AIの判定: 売り候補"
+            f"{text}のため、様子見として表示しています（AIの判定: 売り候補"
             + (f" {score:+d}" if isinstance(score, int) else "")
-            + "）。過去の判定では、このような売り候補が指数より下がった割合は半分ほどで、当てにならなかったためです。"
+            + f"）。過去の判定では、{why}"
         )
         count += 1
     return count

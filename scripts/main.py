@@ -342,10 +342,11 @@ def main() -> None:
     if guarded:
         logger.info("過去の検証で外れやすかった買い候補%d件を、様子見として表示します。", guarded)
     # 業種の代表銘柄・業種別ETFの売り候補も、当たりがくじ引きと同じくらいだったため様子見に下げる（2026-12-16〜）。
-    sell_guard_groups = ((sector_member_results, "sector_member"), (sector_results, "sector"))
+    # ほかのリストでは、52週高値から30%以内（高値に近い）銘柄の売り候補だけを下げる（2026-12-17〜）。
+    sell_guard_groups = guard_groups + ((sector_results, "sector"),)
     guarded_sells = sum(apply_sell_guard(results, group) for results, group in sell_guard_groups)
     if guarded_sells:
-        logger.info("業種の代表銘柄・業種別ETFの売り候補%d件を、様子見として表示します。", guarded_sells)
+        logger.info("業種の代表銘柄・業種別ETF・高値に近い銘柄の売り候補%d件を、様子見として表示します。", guarded_sells)
 
     all_results = (
         watchlist_results + candidate_results + yutai_results + dividend_results + sector_results

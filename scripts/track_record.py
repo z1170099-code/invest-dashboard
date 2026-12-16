@@ -851,6 +851,7 @@ _GUARD_LABELS = {
     "volatile": "値動きの荒い銘柄（3か月の値動きが年率35%以上）",
     "member_sell": "業種の代表銘柄の売り候補",
     "sector_sell": "業種別ETFの売り候補",
+    "near_high_sell": "52週高値から30%以内の銘柄の売り候補",
 }
 
 
