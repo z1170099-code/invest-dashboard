@@ -4,8 +4,10 @@
 """
 
 import csv
+import datetime as dt
 import io
 import logging
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 import requests
@@ -29,7 +31,38 @@ def fetch_price_stats(symbol: str) -> dict | None:
         logger.warning("価格データが空でした: %s", symbol)
         return None
 
-    return _stats_from_closes(symbol, drop_untraded_last_bar(history)["Close"].dropna())
+    history = drop_todays_bar_during_tokyo_session(symbol, drop_untraded_last_bar(history))
+    return _stats_from_closes(symbol, history["Close"].dropna())
+
+
+_JST = ZoneInfo("Asia/Tokyo")
+# 東証の取引が終わる時刻（2024-11 から 15:30）。これより前は今日の行は取引の途中
+_TOKYO_CLOSE = dt.time(15, 30)
+
+
+def _is_tokyo_symbol(symbol: str) -> bool:
+    return symbol.endswith(".T") or symbol in ("^N225", "^TPX")
+
+
+def drop_todays_bar_during_tokyo_session(symbol: str, history: pd.DataFrame, now: dt.datetime | None = None) -> pd.DataFrame:
+    """東証の銘柄で、取引時間中に取ったときは今日の行を除き、前の営業日の終値までで計算する（2026-12-16〜）。
+
+    朝の更新を 9:00 に早めてから、取引の始まり（9:00〜9:45ごろ）に取った銘柄の前日比が +0.00% になった
+    （12/15 は39銘柄、12/16 は46銘柄。高配当株・株主優待・業種別ETFなど、ちょうどその時間に取るリスト）。
+    Yahoo が今日の行を前日の終値のまま置いているためで、出来高が0とは限らず drop_untraded_last_bar では
+    防げなかった。取引の途中の値段は取る時刻でまちまちになるため、東証の銘柄はどのリストも前の営業日の
+    終値でそろえる。米国株は日本の朝には取引が終わっているので、そのまま。
+    """
+    if not _is_tokyo_symbol(symbol) or len(history) < 2:
+        return history
+    now = now or dt.datetime.now(tz=_JST)
+    if now.time() >= _TOKYO_CLOSE:
+        return history
+    last = history.index[-1]
+    last_date = (last.tz_convert(_JST) if getattr(last, "tzinfo", None) else last).date()
+    if last_date >= now.date():
+        return history.iloc[:-1]
+    return history
 
 
 def drop_untraded_last_bar(history: pd.DataFrame) -> pd.DataFrame:

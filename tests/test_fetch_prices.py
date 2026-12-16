@@ -148,3 +148,19 @@ def test_drop_untraded_last_bar():
     assert len(drop_untraded_last_bar(traded)) == 3
     index_like = pd.DataFrame({"Close": [100.0, 102.0, 103.0], "Volume": [0, 0, 0]}, index=idx)
     assert len(drop_untraded_last_bar(index_like)) == 3
+
+
+def test_drop_todays_bar_during_tokyo_session():
+    import datetime as dt
+    import pandas as pd
+    from fetch_prices import _JST, drop_todays_bar_during_tokyo_session as drop
+
+    idx = pd.to_datetime(["2026-12-14", "2026-12-15", "2026-12-16"]).tz_localize(_JST)
+    hist = pd.DataFrame({"Close": [100.0, 102.0, 102.0], "Volume": [5000, 6000, 1200]}, index=idx)
+    morning = dt.datetime(2026, 12, 16, 9, 40, tzinfo=_JST)
+    evening = dt.datetime(2026, 12, 16, 16, 0, tzinfo=_JST)
+    assert list(drop("8593.T", hist, morning)["Close"]) == [100.0, 102.0]
+    assert len(drop("8593.T", hist, evening)) == 3  # 取引が終わった後は今日の終値を使う
+    assert len(drop("NVDA", hist, morning)) == 3  # 米国株はそのまま
+    yesterday_only = hist.iloc[:2]
+    assert len(drop("8593.T", yesterday_only, morning)) == 2  # 今日の行がまだ無ければそのまま
