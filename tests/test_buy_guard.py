@@ -132,7 +132,7 @@ def test_report_shows_guard_note_tag_and_guarded_breakdown(tmp_path):
     summary = html.split('id="summary"')[1].split("</section>")[0]
     assert "AMD" not in summary  # 様子見なので売買サマリーに載らない
     accuracy = html.split('id="accuracy"')[1].split("</section>")[0]
-    assert "様子見に下げた買い候補のその後" in accuracy and "市場平均比 30%（10件）" in accuracy
+    assert "様子見に下げた買い候補・売り候補のその後" in accuracy and "市場平均比 30%（10件）" in accuracy
 
 
 def test_accuracy_section_uses_relative_when_enough():
@@ -249,3 +249,48 @@ def test_volatile_buys_are_downgraded_after_the_other_reasons():
     record["summary_guarded_relative"] = {"volatile": {"correct": 1, "incorrect": 3, "neutral": 0}}
     rows = track_record.build_accuracy_summary(record)["guarded_breakdown"]
     assert label == "値動きの荒い銘柄" and rows[0]["label"].startswith("値動きの荒い銘柄（") and rows[0]["relative_accuracy_pct"] == 25
+
+
+def test_sell_guard_downgrades_member_and_sector_etf_sells_only(monkeypatch):
+    def sell(symbol, score=-30, **extra):
+        return {**_buy(symbol, recommendation="売り候補", score=score), **extra}
+
+    member_sell, member_buy = sell("8306.T"), _buy("8316.T")
+    etf_sell = sell("1615.T", score=-18)
+    candidate_sell, watch_sell = sell("6857.T"), sell("AMD", market="US")
+    assert buy_guard.apply_sell_guard([member_sell, member_buy], "sector_member") == 1
+    assert buy_guard.apply_sell_guard([etf_sell], "sector") == 1
+    assert buy_guard.apply_sell_guard([candidate_sell], "candidate") == 0
+    assert buy_guard.apply_sell_guard([watch_sell], "watchlist") == 0
+    assert buy_guard.apply_sell_guard([sell("7203.T")], None) == 0
+    assert member_sell["recommendation"] == "様子見"
+    assert member_sell["guard"] == {"reason": "member_sell", "ai_recommendation": "売り候補"}
+    assert "業種の代表銘柄の売り候補のため、様子見として表示しています（AIの判定: 売り候補 -30）" in member_sell["guard_note"]
+    assert etf_sell["guard"]["reason"] == "sector_sell" and "AIの判定: 売り候補 -18" in etf_sell["guard_note"]
+    # 買い候補・ほかのグループの売り候補はそのまま。2回かけても変わらない
+    assert member_buy["recommendation"] == "買い候補"
+    assert candidate_sell["recommendation"] == watch_sell["recommendation"] == "売り候補"
+    assert buy_guard.apply_sell_guard([member_sell, etf_sell], "sector_member") == 0
+
+    # AIの判定（売り候補）のまま記録し、通常の的中率には入れずに別に答え合わせする
+    monkeypatch.setattr(track_record, "_today", lambda: dt.date(2026, 12, 16))
+    record = track_record._empty_record()
+    track_record.record_predictions(record, "sector_member", [member_sell])
+    (p,) = record["pending"]
+    assert p["recommendation"] == "売り候補" and p["guarded"] == "member_sell"
+    p.update({"benchmark_symbol": "1306.T", "benchmark_price_at_prediction": 100.0})
+    monkeypatch.setattr(track_record, "_today", lambda: dt.date(2027, 7, 1))
+    # 株は -10%、指数は +0% → 売り候補としては当たり
+    track_record.resolve_predictions(record, {"8306.T": 90.0, "1306.T": 100.0})
+    assert record["summary_guarded_relative"] == {"member_sell": {"correct": 1, "incorrect": 0, "neutral": 0}}
+    assert record["summary_relative"] == {} and record["recent_by_theme"] == {}
+    rows = track_record.build_accuracy_summary(record)["guarded_breakdown"]
+    assert rows[0]["label"] == "業種の代表銘柄の売り候補" and rows[0]["relative_accuracy_pct"] == 100
+
+    # AIの振り返りでは「前回は売り候補（様子見として表示）」と伝える
+    h = {}
+    history.apply_group_results(h, "sector_member", [member_sell])
+    entry = h["sector_member:8306.T"]
+    assert entry["recommendation"] == "売り候補" and entry["guard_reason"] == "member_sell"
+    text = analyze._build_reflection_section(entry, 100.0)
+    assert "前回の判断: 売り候補（スコア -30）（業種の代表銘柄の売り候補だったため、ダッシュボードでは様子見として表示）" in text

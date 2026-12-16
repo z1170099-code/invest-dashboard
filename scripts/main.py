@@ -21,7 +21,7 @@ from fetch_prices import (
     fetch_sector_benchmarks,
 )
 from generate_report import generate_report
-from buy_guard import apply_buy_guard
+from buy_guard import apply_buy_guard, apply_sell_guard
 from market_quote import NIKKEI, fill_missing_closes, nikkei_quote, quote_view, read_market_json, write_market_json
 from market_signals import buy_call_performance, market_regime, sector_situation
 from history import apply_group_results, fill_failed_from_history, load_history, save_history
@@ -335,6 +335,11 @@ def main() -> None:
     guarded = sum(apply_buy_guard(results, group) for results, group in guard_groups)
     if guarded:
         logger.info("過去の検証で外れやすかった買い候補%d件を、様子見として表示します。", guarded)
+    # 業種の代表銘柄・業種別ETFの売り候補も、当たりがくじ引きと同じくらいだったため様子見に下げる（2026-12-16〜）。
+    sell_guard_groups = ((sector_member_results, "sector_member"), (sector_results, "sector"))
+    guarded_sells = sum(apply_sell_guard(results, group) for results, group in sell_guard_groups)
+    if guarded_sells:
+        logger.info("業種の代表銘柄・業種別ETFの売り候補%d件を、様子見として表示します。", guarded_sells)
 
     all_results = (
         watchlist_results + candidate_results + yutai_results + dividend_results + sector_results
@@ -416,6 +421,8 @@ def main() -> None:
         # 前回の判定（AI自身の買い候補）を埋めたものにも、今日の株価で同じ決まりをかける。
         for results, group in guard_groups:
             apply_buy_guard(results, group)
+        for results, group in sell_guard_groups:
+            apply_sell_guard(results, group)
 
     # sell_once を設定した保有銘柄は、条件を満たした最初の日に1回だけ売却の合図を出す。
     sell_signals = load_signals(_SELL_SIGNALS_PATH)

@@ -138,7 +138,7 @@ _EMPTY_RECORD = {
     "summary_relative_by_theme": {},
     "summary_by_subscore": {},
     "summary_by_model": {},
-    # buy_guard で様子見に下げた買い候補（理由ごと）。通常の的中率とは分けて答え合わせする。
+    # buy_guard で様子見に下げた買い候補・売り候補（理由ごと）。通常の的中率とは分けて答え合わせする。
     "summary_guarded": {},
     "summary_guarded_relative": {},
     # 答え合わせ済みの判定の、判定日ごと・テーマごとの件数（直近 RECENT_WINDOW_DAYS 日の分野の成績に使う）。
@@ -224,7 +224,7 @@ def record_predictions(
     existing_ids = {p["id"] for p in record["pending"]}
 
     for r in results:
-        # buy_guard で様子見に下げた結果は、AIの判定（買い候補）のまま記録し、guarded を付けて別に数える。
+        # buy_guard で様子見に下げた結果は、AIの判定（買い候補・売り候補）のまま記録し、guarded を付けて別に数える。
         guard = r.get("guard") or {}
         recommendation = guard.get("ai_recommendation") or r.get("recommendation")
         if recommendation not in _TRACKED or r.get("analysis_failed"):
@@ -810,11 +810,13 @@ _GUARD_LABELS = {
     "member": "業種の代表銘柄の買い候補",
     "weak_news": "ニュースのスコアが20未満",
     "volatile": "値動きの荒い銘柄（3か月の値動きが年率35%以上）",
+    "member_sell": "業種の代表銘柄の売り候補",
+    "sector_sell": "業種別ETFの売り候補",
 }
 
 
 def _guarded_breakdown(record: dict) -> list[dict]:
-    """buy_guard で様子見に下げた買い候補が、その後どうなったか（理由ごと）。"""
+    """buy_guard で様子見に下げた買い候補・売り候補が、その後どうなったか（理由ごと）。"""
     absolute = {b["reason"]: b for b in _bucketed_breakdown(record.get("summary_guarded", {}), "reason")}
     relative = {b["reason"]: b for b in _bucketed_breakdown(record.get("summary_guarded_relative", {}), "reason")}
     rows = []

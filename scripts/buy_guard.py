@@ -39,6 +39,20 @@ AIの判定そのもの（ai_recommendation）は残し、track_record では通
 
 ほかの決まりと区別して効き目を確かめられるよう、理由はほかの5つに当てはまらないときだけ付ける。AIへの
 注意書き（prompt_caution）には入れない。AIの判定を変えずに、決まりだけで下げた分を答え合わせするため。
+
+2026-12-16 に、業種の代表銘柄（sector_member）と業種別ETF（sector）の「売り候補」も様子見に下げるようにした
+（apply_sell_guard。ユーザーの「分野別の成績やかい候補を向上させて」から、ユーザーが選んだ）。git の履歴にある
+12/2 までの判定を、判定から10営業日後の指数比で採点すると（指数より1%以上下がれば当たり）次のとおりだった。
+
+- 業種の代表銘柄の売り候補（884件）: 48%・指数との差の平均±0.0%。10/20〜11/9 が43%、11/10〜11/23 が54%、
+  11/24〜 が44%で、どの時期もくじ引きと同じくらい。20営業日後も47%（174件）
+- 業種別ETFの売り候補（141件）: 40%。11/10〜 は29%・25%と下がっていた
+- 注目テーマ・ウォッチリストの売り候補: 62〜67%
+
+10/17〜12/2 の判定で試算すると、売り候補の当たりは52%（1,289件）→62%（408件）になる。ただし上がったのは主に
+10/20〜11/9 の判定の分で、11/10〜11/23 は52%→55%、11/24〜 は43%→49%だった。当たらない判定を見せないための
+決まりで、AIの判定が良くなるわけではない。売り候補は1日約40件から約5〜9件に減る。買い候補と同じく、AIの判定
+（売り候補）のまま記録し、summary_guarded の member_sell・sector_sell で別に答え合わせする。
 """
 
 HOT_1M_PCT = 20.0
@@ -54,6 +68,8 @@ REASON_LABELS = {
     "member": "業種の代表銘柄の買い候補",
     "weak_news": "ニュースの裏付けが弱い買い候補",
     "volatile": "値動きの荒い銘柄",
+    "member_sell": "業種の代表銘柄の売り候補",
+    "sector_sell": "業種別ETFの売り候補",
 }
 
 _REASON_NOTES = {
@@ -61,6 +77,9 @@ _REASON_NOTES = {
     "member": "業種の代表銘柄の買い候補",
     "weak_news": "ニュースの観点のスコアが{news:+d}と低い買い候補",
 }
+
+# 売り候補を様子見に下げるグループと、その理由のキー（2026-12-16〜）
+SELL_GUARD_GROUPS = {"sector_member": "member_sell", "sector": "sector_sell"}
 
 
 def guard_reason(price_stats: dict | None) -> tuple[str, str] | None:
@@ -121,6 +140,31 @@ def apply_buy_guard(results: list[dict], group: str | None = None) -> int:
             f"{text}のため、様子見として表示しています（AIの判定: 買い候補"
             + (f" {score:+d}" if isinstance(score, int) else "")
             + "）。過去の判定では、このような買い候補はその後の成績（指数との比較）が悪かったためです。"
+        )
+        count += 1
+    return count
+
+
+def apply_sell_guard(results: list[dict], group: str | None = None) -> int:
+    """業種の代表銘柄・業種別ETFの売り候補を様子見に下げる（in-place、2026-12-16〜）。下げた件数を返す。
+
+    ほかのグループ（注目テーマ・ウォッチリストなど）の売り候補と、保有銘柄の売却検討はそのまま。
+    すでに下げた結果にもう一度かけても変わらない。
+    """
+    reason = SELL_GUARD_GROUPS.get(group or "")
+    if not reason:
+        return 0
+    count = 0
+    for r in results:
+        if r.get("recommendation") != "売り候補" or r.get("market") == "暗号資産":
+            continue
+        score = r.get("score")
+        r["guard"] = {"reason": reason, "ai_recommendation": "売り候補"}
+        r["recommendation"] = "様子見"
+        r["guard_note"] = (
+            f"{REASON_LABELS[reason]}のため、様子見として表示しています（AIの判定: 売り候補"
+            + (f" {score:+d}" if isinstance(score, int) else "")
+            + "）。過去の判定では、このような売り候補が指数より下がった割合は半分ほどで、当てにならなかったためです。"
         )
         count += 1
     return count
