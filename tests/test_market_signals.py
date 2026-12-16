@@ -96,3 +96,13 @@ def test_buy_call_performance_adds_pick_row_regardless_of_score():
     assert by["pick"]["n"] == 2 and by["pick"]["label"].startswith("厳選の買い候補")
     # TOPIX は +10%: 9432.T は +15%（勝ち）、4519.T は +5%（負け）
     assert by["pick"]["beat_index_pct"] == 50 and round(by["pick"]["avg_excess_pct"], 1) == 0.0
+
+
+def test_market_of_treats_fund_codes_with_letters_as_funds():
+    # 投資信託の協会コードは数字で始まる8桁。楽天の 9I312179 のように英字を含むものもある（2026-12-16〜）
+    assert ms._market_of("03311112") is None
+    assert ms._market_of("9I312179") is None
+    assert ms._market_of("1554.T") == "1306.T"
+    assert ms._market_of("316A.T") == "1306.T"
+    assert ms._market_of("NVDA") == "^GSPC"
+    assert ms._market_of("BTC-USD") is None

@@ -651,15 +651,23 @@ def _build_tsumitate_section(tsumitate: dict | None, peer_table: str | None = No
 
     金のようにつみたて投資枠の対象外で、成長投資枠でなら積み立てられるものは nisa_frame に
     "成長投資枠" を指定する。株式の指数とは性質が違うため、その前提も伝える。
+    nav_fund があるものは、ETFで代用せずその投資信託の基準価額（円建て）を使っている。
     """
     if not tsumitate:
         return ""
     funds = "、".join(tsumitate.get("example_funds") or [])
     frame = tsumitate.get("nisa_frame") or "つみたて投資枠"
+    nav_fund = tsumitate.get("nav_fund")
+    if nav_fund:
+        what = f"""この銘柄は「{tsumitate.get("index", "")}」に連動する投資信託「{nav_fund}」で、
+NISAの{frame}で毎月一定額、10年以上積み立てる場合の判断材料として使います。値動きはこのファンドの基準価額
+（円建て）です。"""
+    else:
+        what = f"""この銘柄は「{tsumitate.get("index", "")}」に連動するETFで、同じ値動きを目指す投資信託{f"（例: {funds}）" if funds else ""}を
+NISAの{frame}で毎月一定額、10年以上積み立てる場合の判断材料として使います。値動きはこのETFで代用しています。"""
     section = f"""
 【NISA{frame}】
-この銘柄は「{tsumitate.get("index", "")}」に連動するETFで、同じ値動きを目指す投資信託{f"（例: {funds}）" if funds else ""}を
-NISAの{frame}で毎月一定額、10年以上積み立てる場合の判断材料として使います。値動きはこのETFで代用しています。
+{what}
 数日〜数週間の値動きよりも、この指数の中長期の見通し（構成国・企業の成長性、分散の効き方、割高・割安感、
 為替や金利の影響）を中心に判定し、horizonは原則「中長期」にしてください。
 """

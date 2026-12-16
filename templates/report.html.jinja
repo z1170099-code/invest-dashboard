@@ -1664,6 +1664,8 @@
           {% endif %}
           {% if t.tsumitate.proxy %}
           <p class="yutai-source">値動き・チャートは「{{ t.tsumitate.proxy }}」（{{ t.symbol }}）で代用しています。</p>
+          {% elif t.tsumitate.nav_fund %}
+          <p class="yutai-source">値動き・チャートは「{{ t.tsumitate.nav_fund }}」の基準価額（1万口あたり・円建て、協会コード {{ t.symbol }}）です。海外の値動きは1営業日あとに反映されます。</p>
           {% endif %}
         </div>
         {% endif %}

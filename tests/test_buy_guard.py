@@ -83,6 +83,7 @@ def test_benchmark_for_and_backfill():
     assert track_record.benchmark_for("PAYP", "holding", markets) == "^GSPC"
     assert track_record.benchmark_for("BTC-USD", "candidate", markets) is None
     assert track_record.benchmark_for("03311112", "holding", markets) is None
+    assert track_record.benchmark_for("9I312179", "holding", markets) is None  # 英字を含む協会コード（楽天・全米株式）
     assert track_record.benchmark_for("2559.T", "tsumitate_fund", markets) is None
 
     record = track_record._empty_record()

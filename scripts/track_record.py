@@ -367,9 +367,12 @@ def benchmark_for(symbol: str, group: str, markets: dict[str, str]) -> str | Non
         return None
     if symbol in markets:
         return BENCHMARK_BY_MARKET.get(markets[symbol])
-    if symbol.endswith("-USD") or symbol.isdigit():
+    if symbol.endswith(".T"):
+        return BENCHMARK_BY_MARKET["JP"]
+    # 暗号資産（-USD）と投資信託の協会コード（03311112・9I312179 のように数字で始まる8桁）
+    if symbol.endswith("-USD") or symbol[:1].isdigit():
         return None
-    return BENCHMARK_BY_MARKET["JP"] if symbol.endswith(".T") else BENCHMARK_BY_MARKET["US"]
+    return BENCHMARK_BY_MARKET["US"]
 
 
 def index_close_before(daily_closes: dict[str, float], date_str: str) -> float | None:

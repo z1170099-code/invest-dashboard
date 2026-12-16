@@ -577,7 +577,7 @@ def test_build_tsumitate_fund_view_sorts_by_score_and_adds_index_info():
     ]
     view = gr._build_tsumitate_fund_view(results)
     assert [v["symbol"] for v in view] == ["2559.T", "1321.T"]
-    assert view[0]["tsumitate"] == {"index": "MSCI ACWI", "proxy": "", "example_funds": [], "frame": "つみたて投資枠"}
+    assert view[0]["tsumitate"] == {"index": "MSCI ACWI", "proxy": "", "nav_fund": "", "example_funds": [], "frame": "つみたて投資枠"}
     assert view[1]["tsumitate"]["example_funds"] == ["eMAXIS Slim 国内株式（日経平均）"]
 
 
@@ -651,6 +651,37 @@ def test_generate_report_marks_growth_only_fund_in_tsumitate_section(tmp_path):
     assert "成長投資枠のみ" in gold
     assert "成長投資枠の代表的なファンド例" in gold
     assert "つみたて投資枠では買えません" in gold
+
+
+def test_generate_report_says_fund_nav_is_the_fund_itself(tmp_path):
+    """楽天の4本（2026-12-16〜）はETFで代用せず、ファンドそのものの基準価額を使うことをカードに出す。"""
+    from pathlib import Path
+
+    import track_record
+
+    funds = [
+        _analysis("9I312179", "米国株式（全米・小型株まで）", 20, "買い候補", market="投信",
+                  tsumitate={"index": "米国の株式市場ほぼ全体", "nav_fund": "楽天・全米株式インデックス・ファンド",
+                             "example_funds": ["楽天・全米株式インデックス・ファンド"]}),
+        _analysis("2633.T", "米国株式（S&P500）", 18, "買い候補", market="ETF",
+                  tsumitate={"index": "S&P500", "proxy": "NEXT FUNDS S&P500指数（為替ヘッジなし）連動型上場投信"}),
+    ]
+    output = tmp_path / "index.html"
+    gr.generate_report(
+        [], [], [], [],
+        track_record.build_accuracy_summary(track_record.load_track_record(tmp_path / "none.json")),
+        Path(__file__).resolve().parent.parent / "templates",
+        output,
+        tsumitate_fund_results=funds,
+    )
+    section = output.read_text(encoding="utf-8").split('id="tsumitate"')[1].split("</section>")[0]
+
+    def card(symbol):
+        return section.split(f'id="ticker-{symbol}"')[1].split('<details class="card')[0]
+
+    rakuten, sp500 = card("9I312179"), card("2633.T")
+    assert "「楽天・全米株式インデックス・ファンド」の基準価額" in rakuten and "代用" not in rakuten
+    assert "で代用しています" in sp500 and "基準価額" not in sp500
 
 
 def test_apply_low_reliability_shows_watch_without_touching_original():

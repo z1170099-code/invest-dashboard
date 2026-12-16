@@ -376,6 +376,17 @@ def test_build_prompt_includes_tsumitate_section():
     assert analyze._build_tsumitate_section(None) == ""
 
 
+def test_tsumitate_section_for_nav_fund_says_it_is_the_fund_itself():
+    section = analyze._build_tsumitate_section(
+        {"index": "米国の株式市場ほぼ全体", "nav_fund": "楽天・全米株式インデックス・ファンド",
+         "example_funds": ["楽天・全米株式インデックス・ファンド"]}
+    )
+    assert "連動する投資信託「楽天・全米株式インデックス・ファンド」" in section
+    assert "このファンドの基準価額" in section
+    assert "ETF" not in section and "代用" not in section
+    assert "horizonは原則「中長期」" in section
+
+
 def test_tsumitate_section_for_growth_frame_explains_non_stock_asset():
     section = analyze._build_tsumitate_section(
         {"index": "国内の金価格", "example_funds": ["三菱UFJ 純金ファンド"], "nisa_frame": "成長投資枠"}

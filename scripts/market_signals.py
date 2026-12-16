@@ -87,8 +87,8 @@ def _market_of(symbol: str) -> str | None:
         return None  # 暗号資産
     if symbol.endswith(".T"):
         return BENCHMARK_BY_MARKET["JP"]
-    if symbol.isdigit():
-        return None  # 投資信託（協会コード）
+    if symbol[:1].isdigit():
+        return None  # 投資信託（協会コード。楽天の 9I312179 のように英字を含むものもある）
     return BENCHMARK_BY_MARKET["US"]
 
 

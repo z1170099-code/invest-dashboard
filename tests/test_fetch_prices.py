@@ -196,3 +196,24 @@ def test_benchmark_uses_same_point_in_time(monkeypatch):
     assert fp._fetch_benchmark_stats("1306.T")["latest_close"] == 98.0
     stats = fp.fetch_price_stats("8593.T")
     assert stats["latest_close"] == 98.0 and stats["price_basis"] == "open"
+
+
+def test_tsumitate_funds_read_from_nav_csv_are_set_up_consistently():
+    """つみたて投資枠の一覧で、ファンドそのものの基準価額を読むもの（楽天の4本、2026-12-16〜）の設定の形。"""
+    from pathlib import Path
+
+    import yaml
+
+    path = Path(__file__).resolve().parent.parent / "config" / "tsumitate_funds.yaml"
+    funds = yaml.safe_load(path.read_text(encoding="utf-8"))["funds"]
+    symbols = [f["symbol"] for f in funds]
+    assert len(symbols) == len(set(symbols))
+    nav = [f for f in funds if f.get("nav_csv")]
+    assert {f["symbol"] for f in nav} == {"9I312179", "9I311179", "9I31117B", "9I311181"}
+    for f in nav:
+        info = f["tsumitate"]
+        assert len(f["symbol"]) == 8 and f["symbol"][0].isdigit()  # 協会コード
+        assert f"associFundCd={f['symbol']}" in f["nav_csv"] and "isinCd=JP90C000" in f["nav_csv"]
+        assert info["nav_fund"].startswith("楽天・") and info["nav_fund"] in info["example_funds"]
+        assert not info.get("proxy")  # ETFで代用していない
+        assert f["market"] == "投信"

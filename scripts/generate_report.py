@@ -479,7 +479,7 @@ def _apply_low_reliability(results: list[dict], low_themes: dict[str, dict]) -> 
 
 
 def _build_tsumitate_fund_view(results: list[dict]) -> list[dict]:
-    """つみたて投資枠の指数（値動きはETFで代用）をスコア順に並べ、連動指数・ファンド例を添える。
+    """つみたて投資枠の指数（値動きはETFで代用。nav_fund のものは投資信託の基準価額）をスコア順に並べ、連動指数・ファンド例を添える。
 
     frame は買えるNISAの枠。金のように成長投資枠でしか買えないものは、カードにその旨を出す。
     """
@@ -490,6 +490,7 @@ def _build_tsumitate_fund_view(results: list[dict]) -> list[dict]:
         view["tsumitate"] = {
             "index": info.get("index", ""),
             "proxy": info.get("proxy", ""),
+            "nav_fund": info.get("nav_fund", ""),
             "example_funds": info.get("example_funds") or [],
             "frame": info.get("nisa_frame") or "つみたて投資枠",
         }
