@@ -41,7 +41,8 @@ _TOKYO_CLOSE = dt.time(15, 30)
 
 
 def _is_tokyo_symbol(symbol: str) -> bool:
-    return symbol.endswith(".T") or symbol in ("^N225", "^TPX")
+    # 日経平均（^N225）は含めない。ホームの日経平均は、朝の取引中の値を「取引中」として出す作り（market_quote.py）のため
+    return symbol.endswith(".T")
 
 
 def drop_todays_bar_during_tokyo_session(symbol: str, history: pd.DataFrame, now: dt.datetime | None = None) -> pd.DataFrame:
@@ -279,6 +280,9 @@ def _fetch_benchmark_stats(symbol: str) -> dict | None:
     if history is None or history.empty:
         logger.warning("価格データが空でした: %s", symbol)
         return None
+    # 個別銘柄と同じ時点（前の営業日の終値）にそろえる。そろえないと、指数（TOPIXの代わりの1306.T・業種別ETF）
+    # だけ取引途中の値段になり、銘柄の値動きを指数と比べた差がずれる
+    history = drop_todays_bar_during_tokyo_session(symbol, history)
     closes = history["Close"].dropna()
     stats = _stats_from_closes(symbol, closes)
     if stats:

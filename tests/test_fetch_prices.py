@@ -164,3 +164,26 @@ def test_drop_todays_bar_during_tokyo_session():
     assert len(drop("NVDA", hist, morning)) == 3  # 米国株はそのまま
     yesterday_only = hist.iloc[:2]
     assert len(drop("8593.T", yesterday_only, morning)) == 2  # 今日の行がまだ無ければそのまま
+
+
+def test_benchmark_uses_same_point_in_time(monkeypatch):
+    import datetime as dt
+    import pandas as pd
+    import fetch_prices as fp
+
+    idx = pd.to_datetime(["2026-12-14", "2026-12-15", "2026-12-16"]).tz_localize(fp._JST)
+    hist = pd.DataFrame({"Close": [100.0, 102.0, 99.0], "Volume": [1, 1, 1]}, index=idx)
+
+    class _T:
+        def __init__(self, s):
+            pass
+
+        def history(self, **k):
+            return hist
+
+    monkeypatch.setattr(fp.yf, "Ticker", _T)
+    real = fp.drop_todays_bar_during_tokyo_session
+    monkeypatch.setattr(fp, "drop_todays_bar_during_tokyo_session",
+                        lambda s, h: real(s, h, dt.datetime(2026, 12, 16, 9, 40, tzinfo=fp._JST)))
+    assert fp._fetch_benchmark_stats("1306.T")["latest_close"] == 102.0
+    assert fp.fetch_price_stats("8593.T")["latest_close"] == 102.0
