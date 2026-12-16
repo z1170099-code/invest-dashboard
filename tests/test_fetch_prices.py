@@ -150,20 +150,28 @@ def test_drop_untraded_last_bar():
     assert len(drop_untraded_last_bar(index_like)) == 3
 
 
-def test_drop_todays_bar_during_tokyo_session():
+def test_tokyo_session_bar_uses_todays_open():
     import datetime as dt
     import pandas as pd
-    from fetch_prices import _JST, drop_todays_bar_during_tokyo_session as drop
+    from fetch_prices import _JST, tokyo_session_bar as bar
 
     idx = pd.to_datetime(["2026-12-14", "2026-12-15", "2026-12-16"]).tz_localize(_JST)
-    hist = pd.DataFrame({"Close": [100.0, 102.0, 102.0], "Volume": [5000, 6000, 1200]}, index=idx)
+    hist = pd.DataFrame({"Open": [99.0, 101.0, 104.0], "Close": [100.0, 102.0, 105.0], "Volume": [5000, 6000, 1200]}, index=idx)
     morning = dt.datetime(2026, 12, 16, 9, 40, tzinfo=_JST)
     evening = dt.datetime(2026, 12, 16, 16, 0, tzinfo=_JST)
-    assert list(drop("8593.T", hist, morning)["Close"]) == [100.0, 102.0]
-    assert len(drop("8593.T", hist, evening)) == 3  # 取引が終わった後は今日の終値を使う
-    assert len(drop("NVDA", hist, morning)) == 3  # 米国株はそのまま
-    yesterday_only = hist.iloc[:2]
-    assert len(drop("8593.T", yesterday_only, morning)) == 2  # 今日の行がまだ無ければそのまま
+    out = bar("8593.T", hist, morning)
+    assert list(out["Close"]) == [100.0, 102.0, 104.0] and out.attrs["price_basis"] == "open"
+    assert list(hist["Close"]) == [100.0, 102.0, 105.0]  # 元のデータは変えない
+    assert list(bar("8593.T", hist, evening)["Close"]) == [100.0, 102.0, 105.0]  # 取引が終わった後は今日の終値
+    assert list(bar("NVDA", hist, morning)["Close"]) == [100.0, 102.0, 105.0]  # 米国株はそのまま
+    # 前日の終値のまま置かれた行（出来高が無い）は除き、前の営業日の終値
+    placeholder = hist.copy()
+    placeholder.iloc[-1] = [102.0, 102.0, float("nan")]
+    out = bar("8593.T", placeholder, morning)
+    assert list(out["Close"]) == [100.0, 102.0] and out.attrs["price_basis"] == "prev_close"
+    # 今日の行がまだ無い（9:20ごろより前）
+    out = bar("8593.T", hist.iloc[:2], morning)
+    assert list(out["Close"]) == [100.0, 102.0] and out.attrs["price_basis"] == "prev_close"
 
 
 def test_benchmark_uses_same_point_in_time(monkeypatch):
@@ -172,7 +180,7 @@ def test_benchmark_uses_same_point_in_time(monkeypatch):
     import fetch_prices as fp
 
     idx = pd.to_datetime(["2026-12-14", "2026-12-15", "2026-12-16"]).tz_localize(fp._JST)
-    hist = pd.DataFrame({"Close": [100.0, 102.0, 99.0], "Volume": [1, 1, 1]}, index=idx)
+    hist = pd.DataFrame({"Open": [100.0, 101.0, 98.0], "Close": [100.0, 102.0, 99.0], "Volume": [1, 1, 1]}, index=idx)
 
     class _T:
         def __init__(self, s):
@@ -182,8 +190,9 @@ def test_benchmark_uses_same_point_in_time(monkeypatch):
             return hist
 
     monkeypatch.setattr(fp.yf, "Ticker", _T)
-    real = fp.drop_todays_bar_during_tokyo_session
-    monkeypatch.setattr(fp, "drop_todays_bar_during_tokyo_session",
+    real = fp.tokyo_session_bar
+    monkeypatch.setattr(fp, "tokyo_session_bar",
                         lambda s, h: real(s, h, dt.datetime(2026, 12, 16, 9, 40, tzinfo=fp._JST)))
-    assert fp._fetch_benchmark_stats("1306.T")["latest_close"] == 102.0
-    assert fp.fetch_price_stats("8593.T")["latest_close"] == 102.0
+    assert fp._fetch_benchmark_stats("1306.T")["latest_close"] == 98.0
+    stats = fp.fetch_price_stats("8593.T")
+    assert stats["latest_close"] == 98.0 and stats["price_basis"] == "open"
