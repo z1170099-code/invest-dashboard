@@ -75,6 +75,14 @@ AIの判定そのもの（ai_recommendation）は残し、track_record では通
 買い候補の「急落の途中」と対になる形で、高値に近い（強い）株の売り候補は外れやすく、高値から大きく下がった
 （弱い）株の買い候補も外れやすい。52週高値に近い株はその後も強い傾向があることは、長い期間の研究でも知られている
 （George・Hwang 2004）。業種の代表銘柄の売り候補では、高値に近いかどうかで差が無かった（54%と54%）。
+
+2026-12-17 から、業種別ETF（sector）の買い候補もすべて様子見に下げる（sector_buy。ユーザーの「分野別の成績も
+上げてほしい」から、ユーザーが選んだ）。これで業種別ETFは買い候補も売り候補も様子見になり、業種全体の強さを
+スコアの並び順で見る物差しになる。10/25〜12/2 の業種別ETFの買い候補は、10営業日後の指数比で57%（220件・20本）、
+同じETFを14日に1回だけ数えると48%（33件）で、10/20〜11/9 の70%から 11/10〜 56%、11/24〜 39%と下がっていた。
+分野ごとの成績はETFが1日1件ずつ入るので、ETFの行が多くを占めていた。条件で分ける案（値動きの荒いETFだけ下げる）は、
+ETFの値動きそのものでも荒い3分の1が指数を上回ったのは37%（ほかは62%）だったが、指数が上げた10日では逆
+（45%と32%）で、相場の向きに賭けるのと同じだったため入れなかった。
 """
 
 HOT_1M_PCT = 20.0
@@ -90,6 +98,7 @@ REASON_LABELS = {
     "member": "業種の代表銘柄の買い候補",
     "weak_news": "ニュースの裏付けが弱い買い候補",
     "volatile": "値動きの荒い銘柄",
+    "sector_buy": "業種別ETFの買い候補",
     "member_sell": "業種の代表銘柄の売り候補",
     "sector_sell": "業種別ETFの売り候補",
     "near_high_sell": "高値に近い銘柄の売り候補",
@@ -148,8 +157,8 @@ def volatility_reason(price_stats: dict | None) -> tuple[str, str] | None:
 def apply_buy_guard(results: list[dict], group: str | None = None) -> int:
     """当てはまる買い候補を様子見に下げる（in-place）。下げた件数を返す。
 
-    理由は株価の動き（急騰・急落）を先に見て、無ければ判定の中身（短期・業種の代表銘柄・ニュース）、
-    最後に値動きの荒さを見る。
+    業種別ETF（group "sector"）はすべて sector_buy（2026-12-17〜）。それ以外は、株価の動き（急騰・急落）を先に見て、
+    無ければ判定の中身（短期・業種の代表銘柄・ニュース）、最後に値動きの荒さを見る。
 
     暗号資産は値動きの幅が株と違い、この集計にも入れていないため対象にしない。
     すでに下げた結果にもう一度かけても変わらない（分析に失敗して前回の判定を埋めた後にもかけるため）。
@@ -158,9 +167,14 @@ def apply_buy_guard(results: list[dict], group: str | None = None) -> int:
     for r in results:
         if r.get("recommendation") != "買い候補" or r.get("market") == "暗号資産":
             continue
-        found = (
-            guard_reason(r.get("price_stats")) or judgment_reason(r, group) or volatility_reason(r.get("price_stats"))
-        )
+        why = "このような買い候補はその後の成績（指数との比較）が悪かったためです。"
+        if group == "sector":
+            found = ("sector_buy", REASON_LABELS["sector_buy"])
+            why = "業種別ETFの買い候補が指数を上回った割合は半分ほどで、当てにならなかったためです。業種の強さはスコアの並び順で見てください。"
+        else:
+            found = (
+                guard_reason(r.get("price_stats")) or judgment_reason(r, group) or volatility_reason(r.get("price_stats"))
+            )
         if not found:
             continue
         key, text = found
@@ -170,7 +184,7 @@ def apply_buy_guard(results: list[dict], group: str | None = None) -> int:
         r["guard_note"] = (
             f"{text}のため、様子見として表示しています（AIの判定: 買い候補"
             + (f" {score:+d}" if isinstance(score, int) else "")
-            + "）。過去の判定では、このような買い候補はその後の成績（指数との比較）が悪かったためです。"
+            + f"）。過去の判定では、{why}"
         )
         count += 1
     return count

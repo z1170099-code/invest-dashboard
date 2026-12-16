@@ -331,19 +331,21 @@ def main() -> None:
 
     # 急騰の直後・急落の途中、短期、業種の代表銘柄、ニュースの裏付けが弱い、値動きの荒い買い候補は、表示上「様子見」に下げる（buy_guard.py）。
     # 的中率の記録より前にかけ、AIの判定のまま「下げた判定」として別に答え合わせする。
+    # 業種別ETFの買い候補は、すべて様子見に下げる（2026-12-17〜）。
     guard_groups = (
         (watchlist_results, "watchlist"),
         (candidate_results, "candidate"),
         (yutai_results, "yutai"),
         (dividend_results, "dividend"),
         (sector_member_results, "sector_member"),
+        (sector_results, "sector"),
     )
     guarded = sum(apply_buy_guard(results, group) for results, group in guard_groups)
     if guarded:
         logger.info("過去の検証で外れやすかった買い候補%d件を、様子見として表示します。", guarded)
     # 業種の代表銘柄・業種別ETFの売り候補も、当たりがくじ引きと同じくらいだったため様子見に下げる（2026-12-16〜）。
     # ほかのリストでは、52週高値から30%以内（高値に近い）銘柄の売り候補だけを下げる（2026-12-17〜）。
-    sell_guard_groups = guard_groups + ((sector_results, "sector"),)
+    sell_guard_groups = guard_groups
     guarded_sells = sum(apply_sell_guard(results, group) for results, group in sell_guard_groups)
     if guarded_sells:
         logger.info("業種の代表銘柄・業種別ETF・高値に近い銘柄の売り候補%d件を、様子見として表示します。", guarded_sells)

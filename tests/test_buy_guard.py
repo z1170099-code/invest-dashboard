@@ -414,3 +414,28 @@ def test_sell_guard_downgrades_sells_near_the_52_week_high(monkeypatch):
     history.apply_group_results(h, "candidate", [near])
     text = analyze._build_reflection_section(h["candidate:7203.T"], 100.0)
     assert "（高値に近い銘柄の売り候補だったため、ダッシュボードでは様子見として表示）" in text
+
+
+def test_sector_etf_buys_are_all_downgraded(monkeypatch):
+    calm = {**_buy("1621.T", score=35), "theme": "医薬品", "horizon": "中長期", "subscores": {"news": 40}}
+    calm["price_stats"]["volatility_60d_annual_pct"] = 20.0
+    sell = _buy("1631.T", recommendation="売り候補", score=-25)
+    assert buy_guard.apply_buy_guard([calm, sell], "sector") == 1
+    assert calm["recommendation"] == "様子見"
+    assert calm["guard"] == {"reason": "sector_buy", "ai_recommendation": "買い候補"}
+    assert "業種別ETFの買い候補のため、様子見として表示しています（AIの判定: 買い候補 +35）" in calm["guard_note"]
+    assert "スコアの並び順で見てください" in calm["guard_note"]
+    assert sell["recommendation"] == "売り候補"  # 売り候補は apply_sell_guard（sector_sell）で下げる
+    assert buy_guard.apply_buy_guard([calm], "sector") == 0  # 2回かけても変わらない
+    # ほかのグループでは、急騰などの理由が無ければ下げない
+    plain = {**_buy("7203.T"), "horizon": "中長期", "subscores": {"news": 40}}
+    plain["price_stats"]["volatility_60d_annual_pct"] = 20.0
+    assert buy_guard.apply_buy_guard([plain], "watchlist") == 0
+
+    monkeypatch.setattr(track_record, "_today", lambda: dt.date(2026, 12, 17))
+    record = track_record._empty_record()
+    track_record.record_predictions(record, "sector", [calm])
+    assert record["pending"][0]["guarded"] == "sector_buy" and record["pending"][0]["recommendation"] == "買い候補"
+    record["summary_guarded_relative"] = {"sector_buy": {"correct": 1, "incorrect": 1, "neutral": 0}}
+    rows = track_record.build_accuracy_summary(record)["guarded_breakdown"]
+    assert rows[0]["label"] == "業種別ETFの買い候補" and rows[0]["relative_accuracy_pct"] == 50
