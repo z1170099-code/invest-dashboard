@@ -511,9 +511,14 @@ def _format_price_section(price_stats: dict | None) -> str:
             text += f"（{benchmark_name(benchmark_symbol)}比 {relative:+.2f}%）"
         return f"{label}: {text}\n"
 
+    if price_stats.get("price_basis") == "open":
+        latest_line = (f"今日の始値: {price_stats.get('latest_close')}（日本株は取引時間中のため、今日の始値を最新の値段として"
+                       "使っています。前日比は前の営業日の終値→今日の始値）\n")
+    else:
+        latest_line = f"直近終値: {price_stats.get('latest_close')}\n"
     return (
-        f"直近終値: {price_stats.get('latest_close')}\n"
-        f"前日比: {_fmt_pct(price_stats.get('change_1d_pct'))}\n"
+        latest_line
+        + f"前日比: {_fmt_pct(price_stats.get('change_1d_pct'))}\n"
         + fmt_period("change_1w_pct", "1週間騰落率")
         + fmt_period("change_1m_pct", "1ヶ月騰落率")
         + fmt_period("change_3m_pct", "3ヶ月騰落率")

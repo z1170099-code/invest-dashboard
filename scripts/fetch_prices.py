@@ -4,8 +4,10 @@
 """
 
 import csv
+import datetime as dt
 import io
 import logging
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 import requests
@@ -29,7 +31,63 @@ def fetch_price_stats(symbol: str) -> dict | None:
         logger.warning("価格データが空でした: %s", symbol)
         return None
 
-    return _stats_from_closes(symbol, drop_untraded_last_bar(history)["Close"].dropna())
+    history = tokyo_session_bar(symbol, drop_untraded_last_bar(history))
+    stats = _stats_from_closes(symbol, history["Close"].dropna())
+    if stats and history.attrs.get("price_basis"):
+        stats["price_basis"] = history.attrs["price_basis"]
+    return stats
+
+
+_JST = ZoneInfo("Asia/Tokyo")
+# 東証の取引が終わる時刻（2024-11 から 15:30）。これより前は今日の行は取引の途中
+_TOKYO_CLOSE = dt.time(15, 30)
+
+
+def _is_tokyo_symbol(symbol: str) -> bool:
+    # 日経平均（^N225）は含めない。ホームの日経平均は、朝の取引中の値を「取引中」として出す作り（market_quote.py）のため
+    return symbol.endswith(".T")
+
+
+# 取引時間中に取った東証の銘柄が、どの値段を使ったかの数（ログ用）。open=今日の始値・prev_close=前の営業日の終値
+price_basis_counts: dict[str, int] = {}
+
+
+def tokyo_session_bar(symbol: str, history: pd.DataFrame, now: dt.datetime | None = None) -> pd.DataFrame:
+    """東証の銘柄を取引時間中に取ったときは、今日の行の値段を「今日の始値」にする（2026-12-16〜、ユーザーの指定）。
+
+    朝の更新を 9:00 に早めてから、取引の始まりに取った銘柄の前日比が +0.00% になった（12/15 は39銘柄、
+    12/16 は46銘柄）。Yahoo が今日の行を前日の終値のまま置いているためだった。また更新は2時間半ほど
+    かかり、取引途中の値段は銘柄を取る時刻でまちまちになる。そこで、取引時間中（15:30より前）に取った
+    東証の銘柄は、取る時刻で変わらない「今日の始値」でそろえる（前日比は、前の営業日の終値→今日の始値）。
+
+    今日の行がまだ無い・出来高が無い（まだ取引が無い、または前日の終値のまま置かれた行）ときは、その行を除き、
+    前の営業日の終値を使う。Yahoo の値は20分ほど遅れるため、9:20ごろより前に取った銘柄はこちらになる。
+    米国株は日本の朝には取引が終わっているので、そのまま。使った値段は history.attrs["price_basis"] に入れる。
+    """
+    if not _is_tokyo_symbol(symbol) or len(history) < 2:
+        return history
+    now = now or dt.datetime.now(tz=_JST)
+    if now.time() >= _TOKYO_CLOSE:
+        return history
+    last = history.index[-1]
+    last_date = (last.tz_convert(_JST) if getattr(last, "tzinfo", None) else last).date()
+    if last_date < now.date():
+        out = history  # 今日の行がまだ無い（取引前・休みの日）
+        basis = "prev_close"
+    else:
+        row = history.iloc[-1]
+        volume, open_ = row.get("Volume"), row.get("Open")
+        traded = isinstance(volume, (int, float)) and volume == volume and volume > 0
+        if traded and isinstance(open_, (int, float)) and open_ == open_ and open_ > 0:
+            out = history.copy()
+            out.iloc[-1, out.columns.get_loc("Close")] = open_
+            basis = "open"
+        else:
+            out = history.iloc[:-1].copy()
+            basis = "prev_close"
+    price_basis_counts[basis] = price_basis_counts.get(basis, 0) + 1
+    out.attrs["price_basis"] = basis
+    return out
 
 
 def drop_untraded_last_bar(history: pd.DataFrame) -> pd.DataFrame:
@@ -165,12 +223,17 @@ def fetch_all_price_stats(tickers: list[dict]) -> dict[str, dict | None]:
     1銘柄の失敗が他の銘柄の処理を止めないようにする。
     """
     results: dict[str, dict | None] = {}
+    before = dict(price_basis_counts)
     for ticker in tickers:
         symbol = ticker["symbol"]
         if ticker.get("nav_csv"):
             results[symbol] = fetch_fund_nav_stats(symbol, ticker["nav_csv"])
         else:
             results[symbol] = fetch_price_stats(symbol)
+    used = {k: v - before.get(k, 0) for k, v in price_basis_counts.items() if v - before.get(k, 0)}
+    if used:
+        logger.info("日本株の値段: 今日の始値 %d銘柄・前の営業日の終値 %d銘柄（取引時間中に取ったため）",
+                    used.get("open", 0), used.get("prev_close", 0))
     return results
 
 
@@ -246,6 +309,9 @@ def _fetch_benchmark_stats(symbol: str) -> dict | None:
     if history is None or history.empty:
         logger.warning("価格データが空でした: %s", symbol)
         return None
+    # 個別銘柄と同じ時点（今日の始値か、前の営業日の終値）にそろえる。そろえないと、指数（TOPIXの代わりの1306.T・業種別ETF）
+    # だけ取引途中の値段になり、銘柄の値動きを指数と比べた差がずれる
+    history = tokyo_session_bar(symbol, history)
     closes = history["Close"].dropna()
     stats = _stats_from_closes(symbol, closes)
     if stats:
