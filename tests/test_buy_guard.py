@@ -294,3 +294,80 @@ def test_sell_guard_downgrades_member_and_sector_etf_sells_only(monkeypatch):
     assert entry["recommendation"] == "売り候補" and entry["guard_reason"] == "member_sell"
     text = analyze._build_reflection_section(entry, 100.0)
     assert "前回の判断: 売り候補（スコア -30）（業種の代表銘柄の売り候補だったため、ダッシュボードでは様子見として表示）" in text
+
+
+def _pick_buy(symbol, vol=22.0, score=24, **extra):
+    r = {**_buy(symbol, score=score), "theme": "通信", "horizon": "中長期", **extra}
+    r["price_stats"].update(volatility_60d_annual_pct=vol, benchmark_symbol="1306.T")
+    return r
+
+
+def test_mark_picks_conditions_groups_and_low_themes():
+    ok, edge = _pick_buy("9432.T"), _pick_buy("4519.T", vol=29.9, score=26)
+    rough, high = _pick_buy("RTX", vol=30.0), _pick_buy("JPM", score=27)
+    no_vol = _pick_buy("PG")
+    no_vol["price_stats"].pop("volatility_60d_annual_pct")
+    waiting = _pick_buy("7203.T", recommendation="様子見")
+    crypto = _pick_buy("BTC-USD", market="暗号資産")
+    low = _pick_buy("8306.T", theme="金融")
+    results = [ok, edge, rough, high, no_vol, waiting, crypto, low]
+    assert buy_guard.mark_picks(results, "watchlist", {"金融": {"accuracy_pct": 20.0}}) == 2
+    assert ok["pick"] is True and edge["pick"] is True
+    assert all("pick" not in r for r in (rough, high, no_vol, waiting, crypto, low))
+    # 業種の代表銘柄・業種別ETF・保有銘柄には付けない
+    for group in ("sector_member", "sector", "holding", None):
+        assert buy_guard.mark_picks([_pick_buy("9433.T")], group) == 0
+    # かけ直すと、条件から外れたものの印は消える（前回の判定で埋めたときなど）
+    ok["score"] = 30
+    assert buy_guard.mark_picks(results, "watchlist") == 2  # edge と low（分野の指定なし）
+    assert "pick" not in ok and low["pick"] is True
+
+
+def test_pick_is_recorded_scored_and_shown(monkeypatch, tmp_path):
+    from pathlib import Path
+
+    import generate_report as gr
+
+    monkeypatch.setattr(track_record, "_today", lambda: dt.date(2026, 12, 17))
+    record = track_record._empty_record()
+    pick, plain = _pick_buy("9432.T"), _pick_buy("RTX", vol=40.0, score=30)
+    buy_guard.mark_picks([pick, plain], "watchlist")
+    track_record.record_predictions(record, "watchlist", [pick, plain], {"1306.T": 100.0})
+    by = {p["symbol"]: p for p in record["pending"]}
+    assert by["9432.T"]["pick"] is True and "pick" not in by["RTX"]
+    assert by["9432.T"]["resolve_after"] == "2027-06-15"  # 中長期なので180日後
+
+    # 約10営業日後の途中経過: 9432.T は +5%、TOPIX は +1% → 指数より上で当たり
+    monkeypatch.setattr(track_record, "_today", lambda: dt.date(2026, 12, 31))
+    prices = {"9432.T": 105.0, "RTX": 90.0, "1306.T": 101.0}
+    assert track_record.check_interim(record, prices) == 2
+    summary = track_record.build_accuracy_summary(record)
+    assert summary["pick"]["interim"]["accuracy_pct"] == 100 and summary["pick"]["interim"]["sample_size"] == 1
+    assert round(summary["pick"]["interim"]["avg_excess_pct"], 1) == 4.0
+    assert summary["pick"]["resolved"] is None and summary["pick"]["pending_count"] == 1
+
+    # 180日後の答え合わせ: 厳選の分にも、ふつうの買い候補の的中率にも入る
+    monkeypatch.setattr(track_record, "_today", lambda: dt.date(2027, 6, 15))
+    track_record.resolve_predictions(record, {"9432.T": 90.0, "RTX": 90.0, "1306.T": 100.0})
+    assert record["summary_pick"] == {track_record.PICK_LABEL: {"correct": 0, "incorrect": 1, "neutral": 0}}
+    assert record["summary_relative"]["買い候補"]["incorrect"] == 2
+    resolved = track_record.pick_breakdown(record)["resolved"]
+    assert resolved["accuracy_pct"] == 0 and resolved["avg_excess_pct"] is None
+
+    # ページ: カードの「厳選」の印、売買サマリーの厳選の一覧、的中率の欄
+    accuracy = {**summary, "counting_since": "2026-12-17"}
+    output = tmp_path / "index.html"
+    gr.generate_report(
+        [pick, plain], [], [], [], accuracy, Path(__file__).resolve().parent.parent / "templates", output,
+    )
+    html = output.read_text(encoding="utf-8")
+    card = html.split('id="ticker-9432.T"')[1].split("</details>")[0]
+    assert '<span class="pick-tag">厳選</span>' in card
+    assert '<span class="pick-tag">' not in html.split('id="ticker-RTX"')[1].split("</details>")[0]
+    picks = html.split('id="picks"')[1].split("</div>")[0]
+    assert "9432.T" in picks and "RTX" not in picks and "1件" in picks
+    assert "年率30%未満で、スコアが26以下" in picks
+    acc = html.split('id="accuracy"')[1].split("</section>")[0]
+    assert "2026年12月17日からの判定だけで数え直しています" in acc
+    box = acc.split('id="pick-accuracy"')[1].split("<h3>")[1]  # 次の欄の見出しまで
+    assert "100%（1件）" in box and "+4.0%" in box and "データなし" in box

@@ -74,3 +74,25 @@ def test_add_moving_averages():
     short = {}
     fp.add_moving_averages(short, closes.head(60))
     assert short["ma_200"] is None and short["ma_50"] is not None
+
+
+def test_buy_call_performance_adds_pick_row_regardless_of_score():
+    benchmarks = {"1306.T": _bench(440, 0, 0, daily={"2026-10-31": 400}), "^GSPC": _bench(6600, 0, 0)}
+    pending = [
+        # 「厳選」の印: スコア18でもリストの行とは別に「厳選」の行で数える（リストの行には入らない）
+        {"group": "watchlist", "symbol": "9432.T", "recommendation": "買い候補", "score": 18, "pick": True,
+         "date": "2026-11-02", "price_at_prediction": 100},
+        # スコア22の厳選は、リストの行と厳選の行の両方で数える
+        {"group": "candidate", "symbol": "4519.T", "recommendation": "買い候補", "score": 22, "pick": True,
+         "date": "2026-11-02", "price_at_prediction": 100},
+        # 様子見に下げた判定は、印があっても数えない
+        {"group": "candidate", "symbol": "RTX", "recommendation": "買い候補", "score": 22, "pick": True,
+         "guarded": "volatile", "date": "2026-11-02", "price_at_prediction": 100},
+    ]
+    rows = ms.buy_call_performance(pending, {"9432.T": 115, "4519.T": 105, "RTX": 50}, benchmarks, TODAY)
+    by = {r["group"]: r for r in rows}
+    assert list(by) == ["candidate", "pick"]  # 厳選の行は最後
+    assert by["candidate"]["n"] == 1
+    assert by["pick"]["n"] == 2 and by["pick"]["label"].startswith("厳選の買い候補")
+    # TOPIX は +10%: 9432.T は +15%（勝ち）、4519.T は +5%（負け）
+    assert by["pick"]["beat_index_pct"] == 50 and round(by["pick"]["avg_excess_pct"], 1) == 0.0

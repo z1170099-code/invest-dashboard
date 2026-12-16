@@ -21,7 +21,7 @@ from fetch_prices import (
     fetch_sector_benchmarks,
 )
 from generate_report import generate_report
-from buy_guard import apply_buy_guard, apply_sell_guard
+from buy_guard import PICK_GROUPS, apply_buy_guard, apply_sell_guard, mark_picks
 from market_quote import NIKKEI, fill_missing_closes, nikkei_quote, quote_view, read_market_json, write_market_json
 from market_signals import buy_call_performance, market_regime, sector_situation
 from history import apply_group_results, fill_failed_from_history, load_history, save_history
@@ -36,6 +36,7 @@ from track_record import (
     build_accuracy_summary,
     check_interim,
     load_track_record,
+    low_reliability_themes,
     record_predictions,
     resolve_predictions,
     save_track_record,
@@ -57,6 +58,10 @@ _TEMPLATES_DIR = _ROOT / "templates"
 _OUTPUT_PATH = _ROOT / "docs" / "index.html"
 _HISTORY_PATH = _ROOT / "data" / "analysis_history.json"
 _TRACK_RECORD_PATH = _ROOT / "data" / "track_record.json"
+# ページに出す的中率は、この日以降の判定だけで数え直す（2026-12-17〜、ユーザーが選んだ）。
+# それより前の判定も入った記録（track_record.json）は、AIへの成績の伝達と「的中率の低い分野」の決まりに使い続ける。
+_PAGE_RECORD_PATH = _ROOT / "data" / "track_record_page.json"
+PAGE_RECORD_SINCE = "2026-12-17"
 _SELL_SIGNALS_PATH = _ROOT / "data" / "sell_signals.json"
 _TRADE_RULES_PATH = _ROOT / "data" / "trade_rules.json"
 
@@ -207,6 +212,7 @@ def main() -> None:
 
     history = load_history(_HISTORY_PATH)
     track_record = load_track_record(_TRACK_RECORD_PATH)
+    page_record = load_track_record(_PAGE_RECORD_PATH)
     # 分析前（＝前回実行までに確定した分）の的中率をAIへの入力として使う。
     # 今回の分析結果で確定する分は、今回のプロンプトには間に合わないため次回以降に反映される。
     accuracy_summary_for_prompt = build_accuracy_summary(track_record)
@@ -362,9 +368,11 @@ def main() -> None:
     backfilled = backfill_benchmark_prices(track_record, benchmarks, markets)
     if backfilled:
         logger.info("判定%d件に、判定日の指数（日本株はTOPIX）の終値を書き足し・書き直しました。", backfilled)
+    backfill_benchmark_prices(page_record, benchmarks, markets)
     # 答え合わせ（pending から消える）より前に、リストごとの過去の買い候補の成績を出す。
+    # ページの数字なので、数え直した記録（PAGE_RECORD_SINCE 以降の判定）で数える。
     group_performance = buy_call_performance(
-        track_record["pending"], current_prices, benchmarks, dt.datetime.now(tz=ZoneInfo("Asia/Tokyo")).date()
+        page_record["pending"], current_prices, benchmarks, dt.datetime.now(tz=ZoneInfo("Asia/Tokyo")).date()
     )
     # 業種全体の物差しとも比べて採点し、指数比の外れを「業種全体の動き」と「銘柄選び」に分ける（2026-12-02〜）。
     sector_context = {
@@ -373,10 +381,24 @@ def main() -> None:
         "markets": markets,
     }
     resolve_predictions(track_record, current_prices, sector_context)
+    resolve_predictions(page_record, current_prices, sector_context)
     # 答え合わせ（30日後）を待たずに、判定から約10営業日たった時点の途中成績を記録する（2026-12-02〜）。
     interim = check_interim(track_record, current_prices, sector_context)
     if interim:
         logger.info("判定から約10営業日たった%d件に、途中成績を記録しました。", interim)
+    check_interim(page_record, current_prices, sector_context)
+
+    # 「厳選」の印（buy_guard.mark_picks、2026-12-17〜）。的中率の低い分野は、それより前の判定も入った記録で決める。
+    low_themes = low_reliability_themes(track_record)
+    pick_groups = {
+        "watchlist": watchlist_results, "candidate": candidate_results,
+        "yutai": yutai_results, "dividend": dividend_results,
+    }
+    picks = sum(mark_picks(pick_groups[group], group, low_themes) for group in PICK_GROUPS)
+    logger.info("「厳選」の印を付けた買い候補: %d件", picks)
+
+    today_str = dt.datetime.now(tz=ZoneInfo("Asia/Tokyo")).date().isoformat()
+    records = (track_record, page_record) if today_str >= PAGE_RECORD_SINCE else (track_record,)
     for group, results in (
         ("watchlist", watchlist_results),
         ("candidate", candidate_results),
@@ -387,9 +409,13 @@ def main() -> None:
         ("tsumitate_fund", tsumitate_fund_results),
         ("holding", portfolio_results),
     ):
-        record_predictions(track_record, group, results, benchmark_prices, sector_context)
-    # レポート表示用は、今回確定した分も反映した最新の的中率を使う。
-    accuracy_summary = build_accuracy_summary(track_record)
+        for record in records:
+            record_predictions(record, group, results, benchmark_prices, sector_context)
+    # レポート表示用は、今回確定した分も反映した最新の的中率を使う。ページの数字は数え直した記録から出すが、
+    # 「的中率の低い分野」（様子見に下げる決まり）は、それより前の判定も入った記録のまま。
+    accuracy_summary = build_accuracy_summary(page_record)
+    accuracy_summary["low_reliability_themes"] = low_reliability_themes(track_record)
+    accuracy_summary["counting_since"] = PAGE_RECORD_SINCE
 
     # 分析できなかった銘柄が多い日はメールで知らせる（下で前回の判定を埋める前に数える）
     failed_alert = failed_analysis_alert({
@@ -423,6 +449,8 @@ def main() -> None:
             apply_buy_guard(results, group)
         for results, group in sell_guard_groups:
             apply_sell_guard(results, group)
+        for group in PICK_GROUPS:
+            mark_picks(pick_groups[group], group, low_themes)
 
     # sell_once を設定した保有銘柄は、条件を満たした最初の日に1回だけ売却の合図を出す。
     sell_signals = load_signals(_SELL_SIGNALS_PATH)
@@ -508,6 +536,7 @@ def main() -> None:
 
     try:
         save_track_record(_TRACK_RECORD_PATH, track_record)
+        save_track_record(_PAGE_RECORD_PATH, page_record)
     except Exception:
         logger.exception("的中率記録の保存に失敗しましたが、レポートは正常に生成されています。")
 

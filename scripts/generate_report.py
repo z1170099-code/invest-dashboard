@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 from jinja2 import Environment, FileSystemLoader
 
 from analyze import holding_account, profit_taking_applies
+from buy_guard import PICK_MAX_SCORE, PICK_MAX_VOLATILITY_PCT
 from buy_guard import REASON_LABELS as GUARD_REASON_LABELS
 from sell_once import describe as describe_sell_once
 from trade_rules import describe as describe_trade_rules
@@ -198,6 +199,8 @@ def _build_view_model(result: dict, group: str = "") -> dict:
         "guard_note": result.get("guard_note"),
         "guard_label": GUARD_REASON_LABELS.get((result.get("guard") or {}).get("reason")),
         "guarded_buy": (result.get("guard") or {}).get("ai_recommendation") == "買い候補",
+        # 「厳選」の印（buy_guard.mark_picks、2026-12-17〜）。的中率の低い分野で様子見にした表示では付けない
+        "is_pick": bool(result.get("pick")) and result.get("recommendation") == "買い候補",
         "volatility_60d": price_stats.get("volatility_60d_annual_pct"),
         "model": result.get("model"),
         "latest_close": price_stats.get("latest_close"),
@@ -865,6 +868,11 @@ def _build_volatile_wait(combined: list[dict]) -> list[dict]:
     return sorted(items, key=lambda t: -t["score"])[:VOLATILE_WAIT_MAX_ITEMS]
 
 
+def _build_picks(combined: list[dict]) -> list[dict]:
+    """「厳選」の印の付いた買い候補（2026-12-17〜）を、スコアの高い順に並べる（combined は銘柄の重複なし）。"""
+    return sorted((t for t in combined if t.get("is_pick")), key=lambda t: -(t.get("score") or 0))
+
+
 def _build_summary_by_horizon(combined: list[dict]) -> list[dict]:
     """売買サマリーを中長期・短期に分ける。
 
@@ -969,6 +977,7 @@ def generate_report(
     )
     summary_sections = _build_summary_by_horizon(summary_sources)
     volatile_wait = _build_volatile_wait(summary_sources)
+    picks = _build_picks(summary_sources)
     theme_allocation, theme_allocation_excluded_count = _build_theme_allocation(portfolio_results)
     nisa_usage = _build_nisa_usage(portfolio_results)
     tsumitate_usage = _build_tsumitate_usage(
@@ -1005,6 +1014,9 @@ def generate_report(
         summary_sections=summary_sections,
         volatile_wait=volatile_wait,
         volatile_wait_min_score=VOLATILE_WAIT_MIN_SCORE,
+        picks=picks,
+        pick_max_volatility=PICK_MAX_VOLATILITY_PCT,
+        pick_max_score=PICK_MAX_SCORE,
         market_state=market_state,
         group_performance=group_performance or [],
         summary_min_abs_score=SUMMARY_MIN_ABS_SCORE,

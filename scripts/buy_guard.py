@@ -53,6 +53,14 @@ AIの判定そのもの（ai_recommendation）は残し、track_record では通
 10/20〜11/9 の判定の分で、11/10〜11/23 は52%→55%、11/24〜 は43%→49%だった。当たらない判定を見せないための
 決まりで、AIの判定が良くなるわけではない。売り候補は1日約40件から約5〜9件に減る。買い候補と同じく、AIの判定
 （売り候補）のまま記録し、summary_guarded の member_sell・sector_sell で別に答え合わせする。
+
+2026-12-17 から、上の決まりで残った買い候補のうち、直近3か月の値動きが年率30%未満で、AIのスコアが26以下のものに
+「厳選」の印を付ける（mark_picks。ユーザーの「買い候補の的中率を80%ほどまで頑張ってほしい」から、ユーザーが選んだ）。
+買い候補はそのままで、印を付けたものの的中率を track_record の summary_pick で別に数える。業種別ETFを除いた
+12/2 までの買い候補では、10営業日後の指数比で87%（182件）、同じ銘柄を14日に1回だけ数えると78%（46件・23銘柄）、
+20営業日後は86%だった。ただし 11/24〜 の判定は62%（8件）で、10〜11月の急落の時期に値動きのおだやかな株が
+指数より強かったことによるところが大きい。12/15 に日本株の点数の重みを変えたので、スコアの区切りがこれからも
+同じように効くかは分からない。1か月ほど、印を付けた分の当たりを見てから次を決める。
 """
 
 HOT_1M_PCT = 20.0
@@ -80,6 +88,11 @@ _REASON_NOTES = {
 
 # 売り候補を様子見に下げるグループと、その理由のキー（2026-12-16〜）
 SELL_GUARD_GROUPS = {"sector_member": "member_sell", "sector": "sector_sell"}
+
+# 「厳選」の印の条件（2026-12-17〜）。業種別ETF・業種の代表銘柄（買い候補はすべて様子見）・つみたて枠・保有銘柄は対象外
+PICK_MAX_VOLATILITY_PCT = 30.0
+PICK_MAX_SCORE = 26
+PICK_GROUPS = ("watchlist", "candidate", "yutai", "dividend")
 
 
 def guard_reason(price_stats: dict | None) -> tuple[str, str] | None:
@@ -166,6 +179,34 @@ def apply_sell_guard(results: list[dict], group: str | None = None) -> int:
             + (f" {score:+d}" if isinstance(score, int) else "")
             + "）。過去の判定では、このような売り候補が指数より下がった割合は半分ほどで、当てにならなかったためです。"
         )
+        count += 1
+    return count
+
+
+def is_pick(result: dict) -> bool:
+    """様子見に下げられずに残った買い候補が「厳選」の条件に合うか（値動きが年率30%未満・スコア26以下）。"""
+    if result.get("recommendation") != "買い候補" or result.get("market") == "暗号資産":
+        return False
+    vol = (result.get("price_stats") or {}).get("volatility_60d_annual_pct")
+    score = result.get("score")
+    return (
+        isinstance(vol, (int, float)) and vol < PICK_MAX_VOLATILITY_PCT
+        and isinstance(score, int) and score <= PICK_MAX_SCORE
+    )
+
+
+def mark_picks(results: list[dict], group: str | None = None, low_themes: dict | None = None) -> int:
+    """条件に合う買い候補に pick=True を付ける（in-place、2026-12-17〜）。付けた件数を返す。
+
+    様子見に下げる決まり（apply_buy_guard）の後にかける。的中率の低い分野（low_themes）の買い候補は、
+    ページで様子見として表示されるので付けない。もう一度かけると付け直す（前回の判定を埋めた後にもかけるため）。
+    """
+    count = 0
+    for r in results:
+        r.pop("pick", None)
+        if group not in PICK_GROUPS or r.get("theme") in (low_themes or {}) or not is_pick(r):
+            continue
+        r["pick"] = True
         count += 1
     return count
 

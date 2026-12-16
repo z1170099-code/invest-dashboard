@@ -141,6 +141,8 @@ _EMPTY_RECORD = {
     # buy_guard で様子見に下げた買い候補・売り候補（理由ごと）。通常の的中率とは分けて答え合わせする。
     "summary_guarded": {},
     "summary_guarded_relative": {},
+    # 「厳選」の印を付けた買い候補（buy_guard.mark_picks、2026-12-17〜）の答え合わせ。指数比があれば指数比で数える。
+    "summary_pick": {},
     # 答え合わせ済みの判定の、判定日ごと・テーマごとの件数（直近 RECENT_WINDOW_DAYS 日の分野の成績に使う）。
     "recent_by_theme": {},
     # 同じく、業種全体の物差しと比べた採点（判定日ごと・テーマごと・判定の種類ごと。2026-12-02〜、_add_sector_outcome）。
@@ -254,6 +256,8 @@ def record_predictions(
             extra["model"] = r["model"]
         if guard.get("reason"):
             extra["guarded"] = guard["reason"]
+        if r.get("pick"):
+            extra["pick"] = True
         sector_symbol = sector_symbol_for({"symbol": r["symbol"], "group": group, "theme": r.get("theme")}, sectors)
         sector_price = ((sectors or {}).get("stats", {}).get(sector_symbol) or {}).get("latest_close") if sector_symbol else None
         if isinstance(sector_price, (int, float)):
@@ -486,6 +490,8 @@ def resolve_predictions(record: dict, current_prices: dict[str, float], sectors:
             if relative_outcome:
                 _add_outcome(record["summary_guarded_relative"], p["guarded"], relative_outcome)
             continue
+        if p.get("pick"):
+            _add_outcome(record.setdefault("summary_pick", {}), PICK_LABEL, relative_outcome or outcome)
         if relative_outcome:
             _add_outcome(record["summary_relative"], p["recommendation"], relative_outcome)
             if p.get("theme"):
@@ -625,6 +631,39 @@ def interim_breakdown(record: dict, today: dt.date | None = None) -> list[dict]:
         values = excess.get(row["recommendation"])
         row["avg_excess_pct"] = sum(values) / len(values) if values else None
     return rows
+
+
+PICK_LABEL = "厳選の買い候補"
+
+
+def pick_breakdown(record: dict) -> dict:
+    """「厳選」の印を付けた買い候補の成績（2026-12-17〜）。
+
+    interim: 判定から INTERIM_AFTER_DAYS 日の途中経過（印を付けた判定は中長期だけなので、180日間は pending に残る。
+             期間で区切らず全部数える）。avg_excess_pct は指数との差の平均。
+    resolved: 答え合わせ済みの分（summary_pick）。どちらも無ければ None。
+    """
+    buckets, excess = {}, []
+    for p in record["pending"]:
+        interim = p.get("interim")
+        if not p.get("pick") or not interim:
+            continue
+        _add_outcome(buckets, PICK_LABEL, interim["outcome"])
+        if interim.get("excess_pct") is not None:
+            excess.append(interim["excess_pct"])
+    interim_rows = _bucketed_breakdown(buckets, "recommendation")
+    resolved_rows = _bucketed_breakdown(record.get("summary_pick") or {}, "recommendation")
+    interim_row = interim_rows[0] if interim_rows else None
+    if interim_row:
+        interim_row["avg_excess_pct"] = sum(excess) / len(excess) if excess else None
+    resolved_row = resolved_rows[0] if resolved_rows else None
+    if resolved_row:
+        resolved_row["avg_excess_pct"] = None  # 答え合わせ済みの分は件数だけを数えている
+    return {
+        "interim": interim_row,
+        "resolved": resolved_row,
+        "pending_count": sum(1 for p in record["pending"] if p.get("pick")),
+    }
 
 
 def recent_theme_breakdown(record: dict, today: dt.date | None = None) -> list[dict]:
@@ -883,6 +922,7 @@ def build_accuracy_summary(record: dict) -> dict:
         "interim_window_days": INTERIM_WINDOW_DAYS,
         "recent_theme_breakdown": recent_theme_breakdown(record),
         "recent_window_days": RECENT_WINDOW_DAYS,
+        "pick": pick_breakdown(record),
     }
 
 

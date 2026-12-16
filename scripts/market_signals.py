@@ -111,7 +111,13 @@ def buy_call_performance(
     cutoff = (today - dt.timedelta(days=min_age_days)).isoformat()
     sums: dict[str, dict] = {}
     for p in pending:
-        if p.get("recommendation") != "買い候補" or (p.get("score") or 0) < min_score or p.get("date", "") > cutoff:
+        if p.get("recommendation") != "買い候補" or p.get("date", "") > cutoff:
+            continue
+        # 「厳選」の印の付いた買い候補（2026-12-17〜）は、スコアに関係なく最後の行にまとめて数える
+        keys = [p["group"]] if (p.get("score") or 0) >= min_score else []
+        if p.get("pick"):
+            keys.append("pick")
+        if not keys:
             continue
         if p.get("guarded"):
             continue  # 急騰・急落で様子見に下げた判定は、サマリーに載っていないので数えない
@@ -121,21 +127,24 @@ def buy_call_performance(
         if not index_symbol or not isinstance(now, (int, float)) or not then:
             continue
         ret = (now / then - 1) * 100
-        bucket = sums.setdefault(p["group"], {"n": 0, "ret": 0.0, "excess_n": 0, "excess": 0.0, "wins": 0})
-        bucket["n"] += 1
-        bucket["ret"] += ret
         benchmark = (benchmarks or {}).get(index_symbol) or {}
         recorded = p.get("benchmark_price_at_prediction") if p.get("benchmark_symbol") in (None, index_symbol) else None
         index_then = recorded or _index_close_before(benchmark, p["date"])
         index_now = benchmark.get("latest_close")
+        excess = None
         if isinstance(index_then, (int, float)) and index_then and isinstance(index_now, (int, float)):
             excess = ret - (index_now / index_then - 1) * 100
-            bucket["excess_n"] += 1
-            bucket["excess"] += excess
-            bucket["wins"] += excess > 0
+        for key in keys:
+            bucket = sums.setdefault(key, {"n": 0, "ret": 0.0, "excess_n": 0, "excess": 0.0, "wins": 0})
+            bucket["n"] += 1
+            bucket["ret"] += ret
+            if excess is not None:
+                bucket["excess_n"] += 1
+                bucket["excess"] += excess
+                bucket["wins"] += excess > 0
 
     rows = []
-    for group, label in SUMMARY_GROUPS:
+    for group, label in SUMMARY_GROUPS + (("pick", "厳選の買い候補（どのリストでも）"),):
         b = sums.get(group)
         if not b:
             continue

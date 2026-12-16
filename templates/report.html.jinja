@@ -768,6 +768,18 @@
     padding: 1px 7px;
     white-space: nowrap;
   }
+  /* 「厳選」の印（2026-12-17〜）。条件は buy_guard.is_pick */
+  .pick-tag {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--up-text);
+    background: var(--up-soft);
+    border-radius: 6px;
+    padding: 1px 7px;
+    white-space: nowrap;
+  }
 
   .yutai-box {
     background: var(--surface-2);
@@ -1548,6 +1560,7 @@
         </div>
         <div class="cs-meta">
           <span class="status-chip"><span class="status-dot"></span>{{ t.status_icon }} {{ t.recommendation }}<span class="cs-score">{{ t.score_display }}</span></span>
+          {% if t.is_pick %}<span class="pick-tag">厳選</span>{% endif %}
           {% if t.stale_note %}<span class="stale-tag">{{ t.stale_note }}</span>{% endif %}
           {% if t.reliability_note %}<span class="stale-tag">的中率の低い分野</span>{% endif %}
           {% if t.guard_label %}<span class="stale-tag">{{ t.guard_label }}</span>{% endif %}
@@ -1816,6 +1829,25 @@
       </table>
     </div>
     {% endif %}
+    <div class="volatile-wait pick-box" id="picks">
+      <h3>厳選の買い候補 <span class="summary-count">{{ picks|length }}件</span></h3>
+      {% if picks %}
+      <ul class="summary-list">
+        {% for t in picks %}
+        <li data-symbol="{{ t.symbol }}">
+          <a class="summary-link" href="#{{ t.anchor_id }}">
+            <span class="summary-rank">{{ loop.index }}</span>
+            <span class="summary-main"><span class="summary-name">{{ t.name }}</span><span class="summary-group">{{ t.group }}{% if t.volatility_60d is not none %}・値動きの荒さ 年率{{ "%.0f"|format(t.volatility_60d) }}%{% endif %}</span></span>
+            <span class="summary-score buy">{{ t.score_display }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="summary-empty">本日は該当する銘柄がありません。</p>
+      {% endif %}
+      <p class="summary-note">AIの買い候補のうち、直近3か月の値動きの荒さが年率{{ "%.0f"|format(pick_max_volatility) }}%未満で、スコアが{{ pick_max_score }}以下のものです（ウォッチリスト・注目テーマ銘柄・株主優待・高配当株から。業種の代表銘柄と的中率の低い分野は除く）。2026年8〜12月の判定を数え直すと、この条件の買い候補が約10営業日後に指数を上回った割合は約8割でした（同じ銘柄は14日に1回として46件・23銘柄。約20営業日後でも8割台）。ただし当てはまった銘柄は少なく、11月下旬からの分では6割ほどです。12月15日にスコアの付け方も変わったため、この先も同じとは限りません。2026年12月17日からの成績を、「AIの的中率」の欄で別に数えています。</p>
+    </div>
     {% if summary_sections|length > 1 %}
     {# 期間の切り替え。JavaScript が動かないときは、両方の期間が縦に並ぶ #}
     <div class="segmented" id="summary-switch" role="tablist" aria-label="判定の期間" hidden>
@@ -2257,6 +2289,26 @@
       昔の外れで、その分野をずっと避け続けないためです。分野を様子見にするのは、全期間でも直近{{ accuracy.recent_window_days }}日でも的中率が30%未満の分野だけです
       （相場の変わり目に1回外れただけの分野や、銘柄を足したばかりの分野までは下げないため）。
     </details>
+    {% if accuracy.counting_since %}
+    <p class="allocation-note">この欄の数字は、{{ accuracy.counting_since[:4] }}年{{ accuracy.counting_since[5:7]|int }}月{{ accuracy.counting_since[8:10]|int }}日からの判定だけで数え直しています。
+    それより前の判定の成績も消してはおらず、AIに伝える成績と、的中率の低い分野を様子見にする決まりには使い続けています。
+    途中経過は判定から約10営業日、答え合わせは30日後（中長期は180日後）なので、それまでは「データなし」と表示されます。</p>
+    {% endif %}
+
+    {% if accuracy.pick %}
+    <div class="allocation-box" id="pick-accuracy">
+      <h3>厳選の買い候補の成績</h3>
+      {% for label, b in (("約10営業日後", accuracy.pick.interim), ("180日後", accuracy.pick.resolved)) %}
+      <div class="allocation-row">
+        <span class="allocation-label">{{ label }}</span>
+        <div class="score-track"><div class="score-fill" style="width: {{ (b.accuracy_pct if b else 0) or 0 }}%;"></div></div>
+        <span class="allocation-amount">{% if b and b.accuracy_pct is not none %}{{ "%.0f"|format(b.accuracy_pct) }}%（{{ b.sample_size }}件）{% else %}データなし{% endif %}</span>
+      </div>
+      {% if b and b.avg_excess_pct is not none %}<p class="allocation-note" style="margin-top:-4px">市場平均との差の平均 <span class="{{ 'gain-up' if b.avg_excess_pct > 0 else 'gain-down' }}">{{ "%+.1f"|format(b.avg_excess_pct) }}%</span></p>{% endif %}
+      {% endfor %}
+      <p class="allocation-note">「厳選」の印を付けた買い候補が、市場平均より上がった割合です（記録中 {{ accuracy.pick.pending_count }}件）。印の付く買い候補はどれも中長期の判定なので、答え合わせは180日後です。それまでは約10営業日後の途中経過で見てください（約8割という過去の数字も、この時点で数えたものです）。毎日同じ銘柄に印が付くと1日ごとに1件と数えるので、件数のわりに銘柄の数は少なくなります。</p>
+    </div>
+    {% endif %}
 
     {% if accuracy.interim_breakdown %}
     <div class="allocation-box">
