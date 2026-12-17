@@ -977,3 +977,26 @@ def test_generate_report_compares_ai_buys_with_buying_every_stock(tmp_path):
     assert "AIの買い候補は全銘柄より" in every and "7ポイント下" in every and "平均582銘柄" in every
     pick = html.split('id="pick-all-stocks-all"')[1]
     assert "22ポイント上" in pick and "（4日分）" in pick
+
+
+def test_generate_report_compares_ai_sells_with_selling_every_stock(tmp_path):
+    """途中経過の欄に「同じ日に全銘柄を売った場合」も並べる（2026-12-18〜）。"""
+    from pathlib import Path
+
+    import track_record
+
+    summary = track_record.build_accuracy_summary(track_record.load_track_record(tmp_path / "none.json"))
+    summary["interim_breakdown"] = [{"recommendation": "売り候補", "sample_size": 30, "correct": 16,
+                                     "accuracy_pct": 53.3, "avg_excess_pct": -0.4}]
+    summary["all_stocks_sell"] = {"sample_size": 30, "ai_accuracy_pct": 53.3, "ai_avg_excess_pct": -0.4,
+                                  "all_accuracy_pct": 41.0, "all_avg_excess_pct": 0.2, "days": 6, "stocks": 581}
+    output = tmp_path / "index.html"
+    gr.generate_report([], [], [], [], summary, Path(__file__).resolve().parent.parent / "templates", output)
+    html = output.read_text(encoding="utf-8")
+    assert 'id="all-stocks-ai"' not in html  # 買い候補の比較が無いときは出さない
+    ai = html.split('id="all-stocks-sell-ai"')[1]
+    assert "AIの売り候補" in ai and "53%（30件）" in ai
+    every = html.split('id="all-stocks-sell-all"')[1]
+    assert "同じ日に全銘柄を売った場合" in every and "41%" in every
+    assert "AIの売り候補は全銘柄より" in every and "12ポイント上" in every
+    assert "全部売っていたら1%以上下回った割合" in every and "平均581銘柄" in every and "（6日分）" in every

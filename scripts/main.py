@@ -435,6 +435,7 @@ def main() -> None:
     accuracy_summary["low_reliability_themes"] = low_reliability_themes(track_record)
     accuracy_summary["counting_since"] = PAGE_RECORD_SINCE
     accuracy_summary["all_stocks"] = all_stocks_baseline.compare_buys(page_record, all_stocks, today_date)
+    accuracy_summary["all_stocks_sell"] = all_stocks_baseline.compare_sells(page_record, all_stocks, today_date)
     accuracy_summary["pick_all_stocks"] = all_stocks_baseline.compare_buys(page_record, all_stocks, today_date, pick_only=True)
 
     # 分析できなかった銘柄が多い日はメールで知らせる（下で前回の判定を埋める前に数える）

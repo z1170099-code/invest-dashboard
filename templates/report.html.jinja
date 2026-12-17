@@ -2299,21 +2299,23 @@
     {% endif %}
 
     {# AIの買い候補と「同じ日に全銘柄を買った場合」を並べる（2026-12-18〜、all_stocks_baseline.compare_buys） #}
-    {% macro all_stocks_rows(c, ai_label, row_id) %}
+    {% macro all_stocks_rows(c, ai_label, row_id, sell=False) %}
       <div class="allocation-row" id="{{ row_id }}-ai">
         <span class="allocation-label">{{ ai_label }}</span>
         <div class="score-track"><div class="score-fill" style="width: {{ c.ai_accuracy_pct or 0 }}%;"></div></div>
         <span class="allocation-amount">{% if c.ai_accuracy_pct is not none %}{{ "%.0f"|format(c.ai_accuracy_pct) }}%（{{ c.sample_size }}件）{% else %}データなし{% endif %}</span>
       </div>
       <div class="allocation-row" id="{{ row_id }}-all">
-        <span class="allocation-label">同じ日に全銘柄を買った場合</span>
+        <span class="allocation-label">同じ日に全銘柄を{{ '売った' if sell else '買った' }}場合</span>
         <div class="score-track"><div class="score-fill" style="width: {{ c.all_accuracy_pct or 0 }}%; background: var(--text-muted);"></div></div>
         <span class="allocation-amount">{{ "%.0f"|format(c.all_accuracy_pct) }}%</span>
       </div>
       {% if c.ai_accuracy_pct is not none %}{% set gap = c.ai_accuracy_pct - c.all_accuracy_pct %}
-      <p class="allocation-note" style="margin-top:-4px">AIの買い候補は全銘柄より <span class="{{ 'gain-up' if gap >= 0 else 'gain-down' }}">{{ "%.0f"|format(gap|abs) }}ポイント{{ '上' if gap >= 0 else '下' }}</span>（市場平均との差の平均は AI {{ "%+.1f"|format(c.ai_avg_excess_pct) }}%・全銘柄 {{ "%+.1f"|format(c.all_avg_excess_pct) }}%）</p>
+      <p class="allocation-note" style="margin-top:-4px">AIの{{ '売り候補' if sell else '買い候補' }}は全銘柄より <span class="{{ 'gain-up' if gap >= 0 else 'gain-down' }}">{{ "%.0f"|format(gap|abs) }}ポイント{{ '上' if gap >= 0 else '下' }}</span>（市場平均との差の平均は AI {{ "%+.1f"|format(c.ai_avg_excess_pct) }}%・全銘柄 {{ "%+.1f"|format(c.all_avg_excess_pct) }}%）</p>
       {% endif %}
-      <p class="allocation-note">「全銘柄」は、AIが判定したのと同じ日にこのページで見ていた日本株・米国株（平均{{ c.stocks }}銘柄。業種別ETF・つみたて投資枠・投資信託は除く）を全部買っていたら、約10営業日後に市場平均を1%以上上回った割合です。AIの買い候補と同じ日・同じ市場どうしで比べています（{{ c.days }}日分）。AIの買い候補のほうが上なら、銘柄を選んだ意味があったことになります。</p>
+    {% endmacro %}
+    {% macro all_stocks_note(c, with_sell=False) %}
+      <p class="allocation-note">「全銘柄」は、AIが判定したのと同じ日にこのページで見ていた日本株・米国株（平均{{ c.stocks }}銘柄。業種別ETF・つみたて投資枠・投資信託は除く）です。全部買っていたら約10営業日後に市場平均を1%以上上回った割合{% if with_sell %}、全部売っていたら1%以上下回った割合{% endif %}を、AIの判定と同じ日・同じ市場どうしで比べています（{{ c.days }}日分）。AIの判定のほうが上なら、銘柄を選んだ意味があったことになります。{% if with_sell %}売り候補は、市場平均との差の平均が全銘柄より低いほど良い判定です。{% endif %}</p>
     {% endmacro %}
 
     {% if accuracy.pick %}
@@ -2327,7 +2329,7 @@
       </div>
       {% if b and b.avg_excess_pct is not none %}<p class="allocation-note" style="margin-top:-4px">市場平均との差の平均 <span class="{{ 'gain-up' if b.avg_excess_pct > 0 else 'gain-down' }}">{{ "%+.1f"|format(b.avg_excess_pct) }}%</span></p>{% endif %}
       {% endfor %}
-      {% if accuracy.pick_all_stocks %}{{ all_stocks_rows(accuracy.pick_all_stocks, "厳選（約10営業日後）", "pick-all-stocks") }}{% endif %}
+      {% if accuracy.pick_all_stocks %}{{ all_stocks_rows(accuracy.pick_all_stocks, "厳選（約10営業日後）", "pick-all-stocks") }}{{ all_stocks_note(accuracy.pick_all_stocks) }}{% endif %}
       <p class="allocation-note">「厳選」の印を付けた買い候補が、市場平均より上がった割合です（記録中 {{ accuracy.pick.pending_count }}件）。印の付く買い候補はどれも中長期の判定なので、答え合わせは180日後です。それまでは約10営業日後の途中経過で見てください（約8割という過去の数字も、この時点で数えたものです）。毎日同じ銘柄に印が付くと1日ごとに1件と数えるので、件数のわりに銘柄の数は少なくなります。</p>
     </div>
     {% endif %}
@@ -2344,6 +2346,8 @@
       {% if b.avg_excess_pct is not none %}<p class="allocation-note" style="margin-top:-4px">市場平均との差の平均 <span class="{{ 'gain-up' if (b.avg_excess_pct > 0) == (b.recommendation == '買い候補') else 'gain-down' }}">{{ "%+.1f"|format(b.avg_excess_pct) }}%</span></p>{% endif %}
       {% endfor %}
       {% if accuracy.all_stocks %}{{ all_stocks_rows(accuracy.all_stocks, "AIの買い候補", "all-stocks") }}{% endif %}
+      {% if accuracy.all_stocks_sell %}{{ all_stocks_rows(accuracy.all_stocks_sell, "AIの売り候補", "all-stocks-sell", sell=True) }}{% endif %}
+      {% if accuracy.all_stocks or accuracy.all_stocks_sell %}{{ all_stocks_note(accuracy.all_stocks or accuracy.all_stocks_sell, accuracy.all_stocks_sell) }}{% endif %}
       {% for b in accuracy.score_band_breakdown or [] %}
       <div class="allocation-row" id="{{ 'score-band-high' if b.high else 'score-band-low' }}">
         <span class="allocation-label">{% if b.high %}スコア+{{ accuracy.score_band_high }}以上の買い候補{% else %}スコア+15〜+{{ accuracy.score_band_high - 1 }}の買い候補{% endif %}</span>

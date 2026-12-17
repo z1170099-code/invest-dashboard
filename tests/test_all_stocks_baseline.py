@@ -82,3 +82,23 @@ def test_save_and_load_round_trip(tmp_path):
             "baseline": {}}
     asb.save(path, data)
     assert asb.load(path) == data
+
+
+def test_compare_sells_uses_the_share_of_stocks_that_fell():
+    """売り候補は「同じ日に全銘柄を売った場合」（指数より1%以上下がった割合 = 100 − 買った場合）と比べる。"""
+    data = {"snapshots": {}, "baseline": {
+        "2026-12-01": {"JP": {"accuracy_pct": 40.0, "avg_excess_pct": -0.5, "stocks": 400}},
+        "2026-12-02": {"US": {"accuracy_pct": 70.0, "avg_excess_pct": 1.2, "stocks": 170}},
+    }}
+    sell = {"recommendation": "売り候補"}
+    record = {"pending": [
+        {**_call("2026-12-01", -3.0), **sell},  # 当たり
+        {**_call("2026-12-02", 2.0, market="US"), **sell},  # 外れ
+        {**_call("2026-12-01", -4.0, guarded="near_high_sell"), **sell},  # 様子見に下げた判定は数えない
+        _call("2026-12-01", 5.0),  # 買い候補は入れない
+    ]}
+    c = asb.compare_sells(record, data, dt.date(2026, 12, 18))
+    assert c["sample_size"] == 2 and c["ai_accuracy_pct"] == 50.0
+    assert c["all_accuracy_pct"] == 45.0  # (60 + 30) / 2
+    assert c["ai_avg_excess_pct"] == -0.5 and round(c["all_avg_excess_pct"], 2) == 0.35
+    assert asb.compare_buys(record, data, dt.date(2026, 12, 18))["sample_size"] == 1

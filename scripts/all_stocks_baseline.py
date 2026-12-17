@@ -14,6 +14,9 @@ AIの買い候補の的中率（指数より1%以上上がった割合）だけ�
    採点した日の控えは消す（ファイルが大きくならないように）。
 3. ページでは、途中成績のあるAIの買い候補1件ごとに、その判定日・市場の「全銘柄」の当たりを並べて平均する
    （compare_buys）。AIの側も、全銘柄の成績がある判定だけで数える。
+4. 売り候補も同じように「同じ日に全銘柄を売った場合」と比べる（2026-12-18〜、ユーザーの「売り候補も全銘柄を売った
+   場合と比べて出して」）。全銘柄のうち指数より1%以上下がった割合で、買った場合の当たりの裏返し
+   （±1%以内を除くので 100 − 買った場合の当たり）。同じ調べでは、AIの売り候補・売却検討が50.0%、全銘柄が40.3%だった。
 """
 
 import datetime as dt
@@ -115,18 +118,30 @@ def check_baseline(data: dict, current_prices: dict[str, float], today: dt.date)
 
 
 def compare_buys(record: dict, data: dict, today: dt.date, pick_only: bool = False) -> dict | None:
-    """途中成績のあるAIの買い候補と、同じ日・同じ市場の全銘柄を買った場合の当たりを並べる。
+    """途中成績のあるAIの買い候補と、同じ日・同じ市場の全銘柄を買った場合の当たりを並べる（compare_calls）。"""
+    return compare_calls(record, data, today, "買い候補", pick_only)
 
-    pick_only=False: 直近 INTERIM_WINDOW_DAYS 日の買い候補（様子見に下げたものは除く。interim_breakdown と同じ）。
+
+def compare_sells(record: dict, data: dict, today: dt.date) -> dict | None:
+    """途中成績のあるAIの売り候補と、同じ日・同じ市場の全銘柄を売った場合の当たりを並べる（compare_calls）。"""
+    return compare_calls(record, data, today, "売り候補")
+
+
+def compare_calls(record: dict, data: dict, today: dt.date, recommendation: str, pick_only: bool = False) -> dict | None:
+    """途中成績のあるAIの判定と、同じ日・同じ市場の全銘柄を買った（売った）場合の当たりを並べる。
+
+    買い候補: 全銘柄のうち指数より1%以上上がった割合と比べる。売り候補: 1%以上下がった割合（100 − 買った場合）と比べる。
+    pick_only=False: 直近 INTERIM_WINDOW_DAYS 日の判定（様子見に下げたものは除く。interim_breakdown と同じ）。
     pick_only=True : 「厳選」の印の付いた買い候補（期間で区切らない。pick_breakdown と同じ）。
     全銘柄の成績がある判定が1件も無ければ None。
     """
+    sell = recommendation != "買い候補"
     cutoff = (today - dt.timedelta(days=INTERIM_WINDOW_DAYS)).isoformat()
     ai = {"correct": 0, "incorrect": 0, "neutral": 0}
     ai_excess, all_acc, all_excess, dates, stocks = [], [], [], set(), []
     for p in record["pending"]:
         interim = p.get("interim") or {}
-        if p.get("recommendation") != "買い候補" or interim.get("excess_pct") is None:
+        if p.get("recommendation") != recommendation or interim.get("excess_pct") is None:
             continue
         if pick_only:
             if not p.get("pick"):
@@ -139,7 +154,7 @@ def compare_buys(record: dict, data: dict, today: dt.date, pick_only: bool = Fal
             continue
         ai[interim["outcome"]] += 1
         ai_excess.append(interim["excess_pct"])
-        all_acc.append(base["accuracy_pct"])
+        all_acc.append(100 - base["accuracy_pct"] if sell else base["accuracy_pct"])
         all_excess.append(base["avg_excess_pct"])
         stocks.append(base["stocks"])
         dates.add(p["date"])
