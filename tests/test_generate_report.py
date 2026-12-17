@@ -950,3 +950,30 @@ def test_generate_report_shows_score_band_rows_in_interim_box(tmp_path):
     low = html.split('id="score-band-low"')[1]
     assert "スコア+15〜+24の買い候補" in low and "50%（30件）" in low
     assert "様子見に下げたものも含めたAIの買い候補" in html
+
+
+def test_generate_report_compares_ai_buys_with_buying_every_stock(tmp_path):
+    """途中経過と厳選の欄に「同じ日に全銘柄を買った場合」を並べる（2026-12-18〜）。"""
+    from pathlib import Path
+
+    import track_record
+
+    summary = track_record.build_accuracy_summary(track_record.load_track_record(tmp_path / "none.json"))
+    summary["interim_breakdown"] = [{"recommendation": "買い候補", "sample_size": 40, "correct": 18,
+                                     "accuracy_pct": 45.0, "avg_excess_pct": 0.2}]
+    summary["all_stocks"] = {"sample_size": 38, "ai_accuracy_pct": 39.3, "ai_avg_excess_pct": -0.8,
+                             "all_accuracy_pct": 46.0, "all_avg_excess_pct": 0.1, "days": 9, "stocks": 582}
+    summary["pick"] = {"interim": {"recommendation": "厳選の買い候補", "sample_size": 10, "correct": 7,
+                                   "accuracy_pct": 70.0, "avg_excess_pct": 1.5}, "resolved": None, "pending_count": 10}
+    summary["pick_all_stocks"] = {"sample_size": 10, "ai_accuracy_pct": 70.0, "ai_avg_excess_pct": 1.5,
+                                  "all_accuracy_pct": 48.0, "all_avg_excess_pct": 0.0, "days": 4, "stocks": 580}
+    output = tmp_path / "index.html"
+    gr.generate_report([], [], [], [], summary, Path(__file__).resolve().parent.parent / "templates", output)
+    html = output.read_text(encoding="utf-8")
+    ai = html.split('id="all-stocks-ai"')[1]
+    assert "AIの買い候補" in ai and "39%（38件）" in ai
+    every = html.split('id="all-stocks-all"')[1]
+    assert "同じ日に全銘柄を買った場合" in every and "46%" in every
+    assert "AIの買い候補は全銘柄より" in every and "7ポイント下" in every and "平均582銘柄" in every
+    pick = html.split('id="pick-all-stocks-all"')[1]
+    assert "22ポイント上" in pick and "（4日分）" in pick

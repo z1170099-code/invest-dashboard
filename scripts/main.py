@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 import yaml
 from dotenv import load_dotenv
 
+import all_stocks_baseline
 from analyze import active_profit_taking, analyze_all, analyze_all_holdings, build_sector_peer_table
 from fetch_news import fetch_macro_news, fetch_ticker_news
 from benchmarks import BENCHMARK_BY_MARKET, sector_benchmark_map
@@ -62,6 +63,8 @@ _TRACK_RECORD_PATH = _ROOT / "data" / "track_record.json"
 # それより前の判定も入った記録（track_record.json）は、AIへの成績の伝達と「的中率の低い分野」の決まりに使い続ける。
 _PAGE_RECORD_PATH = _ROOT / "data" / "track_record_page.json"
 PAGE_RECORD_SINCE = "2026-12-17"
+# 「同じ日に全銘柄を買った場合」と比べるための、全銘柄の値段の控えと採点結果（2026-12-18〜、all_stocks_baseline）
+_ALL_STOCKS_PATH = _ROOT / "data" / "all_stocks_baseline.json"
 _SELL_SIGNALS_PATH = _ROOT / "data" / "sell_signals.json"
 _TRADE_RULES_PATH = _ROOT / "data" / "trade_rules.json"
 
@@ -390,6 +393,18 @@ def main() -> None:
     if interim:
         logger.info("判定から約10営業日たった%d件に、途中成績を記録しました。", interim)
     check_interim(page_record, current_prices, sector_context)
+    # 同じ日に全銘柄を買った場合の途中成績（2026-12-18〜）。AIの途中成績と同じ日・同じ値段で採点し、今日の値段を控える。
+    today_date = dt.datetime.now(tz=ZoneInfo("Asia/Tokyo")).date()
+    all_stocks = all_stocks_baseline.load(_ALL_STOCKS_PATH)
+    scored_days = all_stocks_baseline.check_baseline(all_stocks, current_prices, today_date)
+    if scored_days:
+        logger.info("全銘柄を買った場合の途中成績を%d日分記録しました。", scored_days)
+    universe = all_stocks_baseline.universe_results(
+        watchlist_results, candidate_results, yutai_results, dividend_results, sector_member_results, portfolio_results
+    )
+    snapped = all_stocks_baseline.record_snapshot(all_stocks, today_date.isoformat(), universe, benchmark_prices)
+    if snapped:
+        logger.info("全銘柄（%d銘柄）の今日の値段を控えました。", snapped)
 
     # 「厳選」の印（buy_guard.mark_picks、2026-12-17〜）。的中率の低い分野は、それより前の判定も入った記録で決める。
     low_themes = low_reliability_themes(track_record)
@@ -419,6 +434,8 @@ def main() -> None:
     accuracy_summary = build_accuracy_summary(page_record)
     accuracy_summary["low_reliability_themes"] = low_reliability_themes(track_record)
     accuracy_summary["counting_since"] = PAGE_RECORD_SINCE
+    accuracy_summary["all_stocks"] = all_stocks_baseline.compare_buys(page_record, all_stocks, today_date)
+    accuracy_summary["pick_all_stocks"] = all_stocks_baseline.compare_buys(page_record, all_stocks, today_date, pick_only=True)
 
     # 分析できなかった銘柄が多い日はメールで知らせる（下で前回の判定を埋める前に数える）
     failed_alert = failed_analysis_alert({
@@ -540,6 +557,7 @@ def main() -> None:
     try:
         save_track_record(_TRACK_RECORD_PATH, track_record)
         save_track_record(_PAGE_RECORD_PATH, page_record)
+        all_stocks_baseline.save(_ALL_STOCKS_PATH, all_stocks)
     except Exception:
         logger.exception("的中率記録の保存に失敗しましたが、レポートは正常に生成されています。")
 
