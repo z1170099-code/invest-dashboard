@@ -440,3 +440,28 @@ def test_sector_etf_buys_are_all_downgraded(monkeypatch):
     record["summary_guarded_relative"] = {"sector_buy": {"correct": 1, "incorrect": 1, "neutral": 0}}
     rows = track_record.build_accuracy_summary(record)["guarded_breakdown"]
     assert rows[0]["label"] == "業種別ETFの買い候補" and rows[0]["relative_accuracy_pct"] == 50
+
+
+def _band_summary(high_pct, low_pct, n=20):
+    def row(high, pct):
+        return {"band": "x", "high": high, "sample_size": n, "correct": round(n * pct / 100),
+                "accuracy_pct": pct, "avg_excess_pct": -1.0 if high else 0.5}
+    return {"interim_breakdown": [], "interim_after_days": 14, "interim_window_days": 30, "score_band_high": 25,
+            "score_band_breakdown": [row(True, high_pct), row(False, low_pct)]}
+
+
+def test_accuracy_section_warns_when_high_score_buys_do_worse():
+    """スコアの高い買い候補のほうが外れているときだけ警告する（2026-12-18〜）。"""
+    text = analyze._build_accuracy_section(_band_summary(30.0, 45.0), {"買い候補"})
+    assert "直近30日に出したスコア+25以上の買い候補（ダッシュボードで様子見に下げたものも含む）: 20件中6件" in text
+    assert "スコア+15〜+24の買い候補" in text
+    assert "警告: スコアの高い買い候補のほうが、低い買い候補より外れています（30%と45%）" in text
+    assert "同じ材料" in text
+
+    better = analyze._build_accuracy_section(_band_summary(55.0, 45.0), {"買い候補"})
+    assert "スコアの高い買い候補のほうが当たっています" in better and "警告" not in better
+    close = analyze._build_accuracy_section(_band_summary(43.0, 45.0), {"買い候補"})
+    assert "スコア+25以上" in close and "警告" not in close and "当たっています" not in close
+    # 件数が足りない・売りだけの銘柄には伝えない
+    assert analyze._build_accuracy_section(_band_summary(30.0, 45.0, n=3), {"買い候補"}) == ""
+    assert analyze._build_accuracy_section(_band_summary(30.0, 45.0), {"売却検討"}) == ""

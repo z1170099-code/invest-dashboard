@@ -927,3 +927,26 @@ def test_build_volatile_wait_lists_high_score_volatile_guarded_buys():
         v("G", 25, 35.0),  # 境目はどちらも含む
     ]
     assert [t["symbol"] for t in _build_volatile_wait(items)] == ["B", "A", "G"]
+
+
+def test_generate_report_shows_score_band_rows_in_interim_box(tmp_path):
+    """途中経過の欄に、スコア25以上と15〜24の買い候補の行を出す（2026-12-18〜）。"""
+    from pathlib import Path
+
+    import track_record
+
+    summary = track_record.build_accuracy_summary(track_record.load_track_record(tmp_path / "none.json"))
+    summary["interim_breakdown"] = [{"recommendation": "買い候補", "sample_size": 40, "correct": 18,
+                                     "accuracy_pct": 45.0, "avg_excess_pct": 0.2}]
+    summary["score_band_breakdown"] = [
+        {"band": "スコア25以上", "high": True, "sample_size": 12, "correct": 3, "accuracy_pct": 25.0, "avg_excess_pct": -2.0},
+        {"band": "スコア25未満", "high": False, "sample_size": 30, "correct": 15, "accuracy_pct": 50.0, "avg_excess_pct": 0.4},
+    ]
+    output = tmp_path / "index.html"
+    gr.generate_report([], [], [], [], summary, Path(__file__).resolve().parent.parent / "templates", output)
+    html = output.read_text(encoding="utf-8")
+    high = html.split('id="score-band-high"')[1].split("</div>\n      </div>")[0]
+    assert "スコア+25以上の買い候補" in high and "25%（12件）" in high
+    low = html.split('id="score-band-low"')[1]
+    assert "スコア+15〜+24の買い候補" in low and "50%（30件）" in low
+    assert "様子見に下げたものも含めたAIの買い候補" in html

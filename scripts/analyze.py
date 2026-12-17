@@ -468,8 +468,6 @@ def _build_interim_block(accuracy_summary: dict, relevant: set[str]) -> str:
         b for b in accuracy_summary.get("interim_breakdown", [])
         if b["recommendation"] in relevant and b["sample_size"] >= _MIN_SAMPLE_FOR_PROMPT
     ]
-    if not rows:
-        return ""
     window = accuracy_summary.get("interim_window_days")
     after = accuracy_summary.get("interim_after_days")
     lines = []
@@ -480,11 +478,54 @@ def _build_interim_block(accuracy_summary: dict, relevant: set[str]) -> str:
             f"- 直近{window}日に出した{b['recommendation']}: {b['sample_size']}件中{b['correct']}件が指数を{verb}います"
             f"（的中率{b['accuracy_pct']:.0f}%{excess}）。{_describe_trend(b['accuracy_pct'])}"
         )
+    if "買い候補" in relevant:
+        lines += _build_score_band_lines(accuracy_summary)
+    if not lines:
+        return ""
     return (
         f"\n【最近の判定の途中経過（判定から{after}日（約10営業日）たった時点の値動きを、同じ期間の指数"
         "（日本株はTOPIX、米国株はS&P500）と比べたもの。30日後の答え合わせより早く、いまの相場で判定が"
         "合っているかを示す）】\n" + "\n".join(lines) + "\n"
     )
+
+
+# スコアの高い買い候補と低い買い候補の的中率がこれだけ離れたら、どちらが当たっているかを伝える（ポイント）
+_SCORE_BAND_GAP_PCT = 5
+
+
+def _build_score_band_lines(accuracy_summary: dict) -> list[str]:
+    """買い候補をスコアの高い・低いに分けた途中成績の行（2026-12-18〜、track_record.score_band_breakdown）。
+
+    指数比で採点するようになった 11/25 から、確信度別（|スコア|60以上）の的中率はプロンプトに入っていない。
+    そもそも買い候補のスコアは60にほとんど届かないため、AIは自分の高いスコアが当たっているかを知らなかった。
+    高いほうが外れているときだけ警告し、当たっているときはそのまま続けてよいと伝える（相場で入れ替わるため）。
+    """
+    rows = {b["high"]: b for b in accuracy_summary.get("score_band_breakdown", [])
+            if b["sample_size"] >= _MIN_SAMPLE_FOR_PROMPT and b["accuracy_pct"] is not None}
+    if len(rows) < 2:
+        return []
+    border = accuracy_summary.get("score_band_high", 25)
+    window = accuracy_summary.get("interim_window_days")
+    hi, lo = rows[True], rows[False]
+    lines = []
+    for b, label in ((hi, f"スコア+{border}以上"), (lo, f"スコア+{_RECOMMENDATION_THRESHOLD}〜+{border - 1}")):
+        excess = f"、指数との差の平均{b['avg_excess_pct']:+.1f}%" if b.get("avg_excess_pct") is not None else ""
+        lines.append(f"- 直近{window}日に出した{label}の買い候補（ダッシュボードで様子見に下げたものも含む）: "
+                     f"{b['sample_size']}件中{b['correct']}件が指数を上回っています（的中率{b['accuracy_pct']:.0f}%{excess}）。")
+    gap = hi["accuracy_pct"] - lo["accuracy_pct"]
+    if gap <= -_SCORE_BAND_GAP_PCT:
+        lines.append(
+            f"- 警告: スコアの高い買い候補のほうが、低い買い候補より外れています（{hi['accuracy_pct']:.0f}%と"
+            f"{lo['accuracy_pct']:.0f}%）。いまの相場では、高いスコアが当たりやすさを表せていません。"
+            "3つの観点を高くするのは、それぞれに別の根拠があるときだけにしてください。株価がすでに上がったことと、"
+            "上がった理由のニュースは同じ材料なので、それだけで値動きとニュースの両方を高くしないでください。"
+        )
+    elif gap >= _SCORE_BAND_GAP_PCT:
+        lines.append(
+            f"- スコアの高い買い候補のほうが当たっています（{hi['accuracy_pct']:.0f}%と{lo['accuracy_pct']:.0f}%）。"
+            "点の高さと当たりやすさが合っているので、いまの付け方を続けてよいです。"
+        )
+    return lines
 
 
 def _fmt_pct(value) -> str:

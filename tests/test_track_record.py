@@ -704,3 +704,38 @@ def test_dump_track_record_keeps_content_and_puts_one_pending_per_line():
     assert '    {"id":"a","symbol":"7203.T","name":"トヨタ"},' in text.splitlines()
     empty = track_record._empty_record()
     assert json.loads(track_record.dump_track_record(empty)) == empty
+
+
+def test_score_band_breakdown_splits_buys_at_25_and_keeps_guarded(monkeypatch):
+    """買い候補をスコア25以上と未満に分けた途中成績（2026-12-18〜）。様子見に下げた判定も、AIの点として数える。"""
+    monkeypatch.setattr(tr, "_today", lambda: dt.date(2026, 12, 18))
+
+    def entry(symbol, score, excess, date="2026-12-01", **extra):
+        p = _pending_entry(symbol=symbol, date=date, score=score)
+        outcome = "correct" if excess > 1 else "incorrect" if excess < -1 else "neutral"
+        p["interim"] = {"date": "2026-12-15", "change_pct": excess, "excess_pct": excess, "outcome": outcome}
+        p.update(extra)
+        return p
+
+    record = tr._empty_record()
+    record["pending"] = [
+        entry("A", 30, -5.0),
+        entry("B", 25, -3.0, guarded="volatile"),  # 様子見に下げた判定も数える
+        entry("C", 40, 4.0),
+        entry("D", 15, 3.0),
+        entry("E", 24, 2.0),
+        entry("F", 20, -2.0),
+        entry("G", 50, 9.0, date="2026-11-10"),  # 30日より前 → 数えない
+        {**entry("H", 35, -9.0), "recommendation": "売り候補"},  # 買い候補だけ
+    ]
+    no_index = entry("I", 30, 5.0)
+    no_index["interim"]["excess_pct"] = None  # 指数と比べていない（つみたて枠など）→ 数えない
+    record["pending"].append(no_index)
+
+    rows = tr.score_band_breakdown(record)
+    assert [r["band"] for r in rows] == ["スコア25以上", "スコア25未満"]
+    high, low = rows
+    assert high["high"] and high["sample_size"] == 3 and high["correct"] == 1 and round(high["avg_excess_pct"], 2) == -1.33
+    assert not low["high"] and low["sample_size"] == 3 and low["correct"] == 2
+    summary = tr.build_accuracy_summary(record)
+    assert summary["score_band_high"] == 25 and len(summary["score_band_breakdown"]) == 2

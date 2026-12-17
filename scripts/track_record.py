@@ -636,6 +636,46 @@ def interim_breakdown(record: dict, today: dt.date | None = None) -> list[dict]:
     return rows
 
 
+# 買い候補をスコアで2つに分けて途中成績を比べる境目（2026-12-18〜）。
+# 8/12〜12/4 の買い候補を、判定から10営業日後に「同じ日に同じ市場の全銘柄を買った場合」と比べると、
+# スコア15〜19が−2.4ポイント・20〜24が−0.3に対して、25〜29は−10.7・30以上は−10.0だった
+# （全部で2,661件。3観点が残っている 11/1〜12/4 の1,964件を、12/15 からの日本株の重みで計算し直しても、
+# 30以上は−10.0のままだった）。
+# ただし計算し直したスコアで、11/1〜20 の判定では30以上が+6.9、11/21〜12/4 では−12.3と時期で入れ替わり、点の付け方の形
+# （値動きとニュースの点が両方高い、など）で分けても同じように入れ替わった。2015年からの株価でも
+# 「直近1か月で上がって高値に近い株はその後弱い」とは言えなかった。決まりで固定せず、AIに自分の
+# 最近の成績として伝え、高いスコアのほうが外れているときだけ警告する（analyze._build_score_band_lines）。
+SCORE_BAND_HIGH = 25
+
+
+def score_band_breakdown(record: dict, today: dt.date | None = None) -> list[dict]:
+    """直近 INTERIM_WINDOW_DAYS 日に出した買い候補の途中成績を、スコア SCORE_BAND_HIGH 以上と未満に分けて集計する。
+
+    様子見に下げた判定も含める（AIが付けた点そのものの当たり外れを伝えるため）。指数と比べた途中成績が
+    ある判定だけを数える（つみたて投資枠・暗号資産のように指数と比べない判定は、値上がり・値下がりの
+    採点が混ざらないよう除く）。高いほうを先に並べる。
+    """
+    today = today or _today()
+    cutoff = (today - dt.timedelta(days=INTERIM_WINDOW_DAYS)).isoformat()
+    high, low = f"スコア{SCORE_BAND_HIGH}以上", f"スコア{SCORE_BAND_HIGH}未満"
+    buckets, excess = {}, {}
+    for p in record["pending"]:
+        interim = p.get("interim")
+        score = p.get("score")
+        if (not interim or p["recommendation"] != "買い候補" or p["date"] < cutoff
+                or interim.get("excess_pct") is None or not isinstance(score, (int, float))):
+            continue
+        band = high if score >= SCORE_BAND_HIGH else low
+        _add_outcome(buckets, band, interim["outcome"])
+        excess.setdefault(band, []).append(interim["excess_pct"])
+    rows = sorted(_bucketed_breakdown(buckets, "band"), key=lambda b: 0 if b["band"] == high else 1)
+    for row in rows:
+        values = excess.get(row["band"])
+        row["avg_excess_pct"] = sum(values) / len(values) if values else None
+        row["high"] = row["band"] == high
+    return rows
+
+
 PICK_LABEL = "厳選の買い候補"
 
 
@@ -923,6 +963,8 @@ def build_accuracy_summary(record: dict) -> dict:
         "low_reliability_themes": low_reliability_themes(record),
         "relative_rescore": record.get("relative_rescore"),
         "interim_breakdown": interim_breakdown(record),
+        "score_band_breakdown": score_band_breakdown(record),
+        "score_band_high": SCORE_BAND_HIGH,
         "interim_after_days": INTERIM_AFTER_DAYS,
         "interim_window_days": INTERIM_WINDOW_DAYS,
         "recent_theme_breakdown": recent_theme_breakdown(record),
