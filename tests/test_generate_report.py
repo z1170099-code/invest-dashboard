@@ -952,51 +952,39 @@ def test_generate_report_shows_score_band_rows_in_interim_box(tmp_path):
     assert "様子見に下げたものも含めたAIの買い候補" in html
 
 
-def test_generate_report_compares_ai_buys_with_buying_every_stock(tmp_path):
-    """途中経過と厳選の欄に「同じ日に全銘柄を買った場合」を並べる（2026-12-18〜）。"""
+def test_generate_report_compares_buying_every_call_with_the_market(tmp_path):
+    """買い候補・売り候補・厳選を全部買った（売った）場合を、同じ日に市場平均を買った場合と並べる（2026-12-18〜）。"""
     from pathlib import Path
 
     import track_record
 
     summary = track_record.build_accuracy_summary(track_record.load_track_record(tmp_path / "none.json"))
+    templates = Path(__file__).resolve().parent.parent / "templates"
+    empty = tmp_path / "empty.html"
+    gr.generate_report([], [], [], [], summary, templates, empty)
+    assert 'id="buy-vs-market"' not in empty.read_text(encoding="utf-8")
+
     summary["interim_breakdown"] = [{"recommendation": "買い候補", "sample_size": 40, "correct": 18,
-                                     "accuracy_pct": 45.0, "avg_excess_pct": 0.2}]
-    summary["all_stocks"] = {"sample_size": 38, "ai_accuracy_pct": 39.3, "ai_avg_excess_pct": -0.8,
-                             "all_accuracy_pct": 46.0, "all_avg_excess_pct": 0.1, "days": 9, "stocks": 582}
+                                     "accuracy_pct": 45.0, "avg_excess_pct": -0.7}]
     summary["pick"] = {"interim": {"recommendation": "厳選の買い候補", "sample_size": 10, "correct": 7,
                                    "accuracy_pct": 70.0, "avg_excess_pct": 1.5}, "resolved": None, "pending_count": 10}
-    summary["pick_all_stocks"] = {"sample_size": 10, "ai_accuracy_pct": 70.0, "ai_avg_excess_pct": 1.5,
-                                  "all_accuracy_pct": 48.0, "all_avg_excess_pct": 0.0, "days": 4, "stocks": 580}
+    summary["vs_market"] = {
+        "buy": {"sample_size": 40, "avg_change_pct": 1.8, "market_change_pct": 2.5, "gap_pct": -0.7},
+        "sell": {"sample_size": 12, "avg_change_pct": -1.2, "market_change_pct": 2.0, "gap_pct": -3.2},
+        "pick": {"sample_size": 10, "avg_change_pct": 3.0, "market_change_pct": 1.5, "gap_pct": 1.5},
+    }
     output = tmp_path / "index.html"
-    gr.generate_report([], [], [], [], summary, Path(__file__).resolve().parent.parent / "templates", output)
+    gr.generate_report([], [], [], [], summary, templates, output)
     html = output.read_text(encoding="utf-8")
-    ai = html.split('id="all-stocks-ai"')[1]
-    assert "AIの買い候補" in ai and "39%（38件）" in ai
-    every = html.split('id="all-stocks-all"')[1]
-    assert "同じ日に全銘柄を買った場合" in every and "46%" in every
-    assert "AIの買い候補は全銘柄より" in every and "7ポイント下" in every and "平均582銘柄" in every
-    pick = html.split('id="pick-all-stocks-all"')[1]
-    assert "22ポイント上" in pick and "（4日分）" in pick
-
-
-def test_generate_report_compares_ai_sells_with_selling_every_stock(tmp_path):
-    """途中経過の欄に「同じ日に全銘柄を売った場合」も並べる（2026-12-18〜）。"""
-    from pathlib import Path
-
-    import track_record
-
-    summary = track_record.build_accuracy_summary(track_record.load_track_record(tmp_path / "none.json"))
-    summary["interim_breakdown"] = [{"recommendation": "売り候補", "sample_size": 30, "correct": 16,
-                                     "accuracy_pct": 53.3, "avg_excess_pct": -0.4}]
-    summary["all_stocks_sell"] = {"sample_size": 30, "ai_accuracy_pct": 53.3, "ai_avg_excess_pct": -0.4,
-                                  "all_accuracy_pct": 41.0, "all_avg_excess_pct": 0.2, "days": 6, "stocks": 581}
-    output = tmp_path / "index.html"
-    gr.generate_report([], [], [], [], summary, Path(__file__).resolve().parent.parent / "templates", output)
-    html = output.read_text(encoding="utf-8")
-    assert 'id="all-stocks-ai"' not in html  # 買い候補の比較が無いときは出さない
-    ai = html.split('id="all-stocks-sell-ai"')[1]
-    assert "AIの売り候補" in ai and "53%（30件）" in ai
-    every = html.split('id="all-stocks-sell-all"')[1]
-    assert "同じ日に全銘柄を売った場合" in every and "41%" in every
-    assert "AIの売り候補は全銘柄より" in every and "12ポイント上" in every
-    assert "全部売っていたら1%以上下回った割合" in every and "平均581銘柄" in every and "（6日分）" in every
+    buy = html.split('id="buy-vs-market"')[1].split('id="sell-vs-market"')[0]
+    assert "買い候補を全部買った場合" in buy and "+1.8%" in buy and "40件の平均" in buy
+    assert "同じ日に市場平均を買った場合" in buy and "+2.5%" in buy
+    assert "買い候補を全部買った場合は、市場平均より" in buy and "0.7ポイント下" in buy and "gain-down" in buy
+    sell = html.split('id="sell-vs-market"')[1].split("</p>")[0]
+    assert "売り候補を全部売った場合" in sell and "-1.2%" in sell and "売った株のその後の値動き" in sell and "12件の平均" in sell
+    assert "同じ日からの市場平均" in sell and "+2.0%" in sell
+    assert "売った株は市場平均より" in sell and "3.2ポイント下がった" in sell and "gain-up" in sell
+    pick = html.split('id="pick-vs-market"')[1].split("</p>")[0]
+    assert "厳選を全部買った場合" in pick and "+3.0%" in pick and "1.5ポイント上" in pick and "gain-up" in pick
+    assert "売り候補は、売った株がその後どれだけ動いたかで" in html
+    assert "全銘柄を買った場合" not in html and "全銘柄を売った場合" not in html

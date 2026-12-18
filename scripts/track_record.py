@@ -709,6 +709,50 @@ def pick_breakdown(record: dict) -> dict:
     }
 
 
+def _all_calls_vs_market(calls: list[dict]) -> dict | None:
+    """判定を全部同じ金額ずつ買った場合と、同じ日に市場平均を買った場合の、途中経過の時点での値上がり率。
+
+    同じ金額ずつ買ったときの値上がり率は、1件ごとの値上がり率の平均と同じになる。市場平均の値上がり率は、
+    同じ判定の値上がり率から指数との差を引いて戻す（_excess_return_pct の逆）。日本株と米国株が混ざるときは、
+    それぞれの判定の日・市場の指数を、判定の数の割合で混ぜたことになる。
+    """
+    scored = [p["interim"] for p in calls]
+    if not scored:
+        return None
+    change = sum(i["change_pct"] for i in scored) / len(scored)
+    market = sum(i["change_pct"] - i["excess_pct"] for i in scored) / len(scored)
+    return {
+        "sample_size": len(scored),
+        "avg_change_pct": change,
+        "market_change_pct": market,
+        "gap_pct": change - market,
+    }
+
+
+def all_calls_vs_market(record: dict, today: dt.date | None = None) -> dict:
+    """買い候補・売り候補・厳選の買い候補を全部買った（売った）場合を、市場平均と比べる（2026-12-18〜）。
+
+    buy / sell: 直近 INTERIM_WINDOW_DAYS 日に出した買い候補・売り候補のうち、様子見に下げていないもの
+                （interim_breakdown と同じ判定）。
+    pick: 厳選の印を付けた買い候補（pick_breakdown と同じく期間で区切らない）。
+    どれも判定から INTERIM_AFTER_DAYS 日の途中経過で、指数と比べた判定だけを数える（つみたて投資枠・
+    暗号資産のように指数と比べない判定は除く）。判定が無ければ None。
+    """
+    today = today or _today()
+    cutoff = (today - dt.timedelta(days=INTERIM_WINDOW_DAYS)).isoformat()
+    scored = [
+        p for p in record["pending"]
+        if p.get("interim") and p["interim"].get("excess_pct") is not None
+        and isinstance(p["interim"].get("change_pct"), (int, float))
+    ]
+    recent = [p for p in scored if not p.get("guarded") and p["date"] >= cutoff]
+    return {
+        "buy": _all_calls_vs_market([p for p in recent if p["recommendation"] == "買い候補"]),
+        "sell": _all_calls_vs_market([p for p in recent if p["recommendation"] == "売り候補"]),
+        "pick": _all_calls_vs_market([p for p in scored if p.get("pick")]),
+    }
+
+
 def recent_theme_breakdown(record: dict, today: dt.date | None = None) -> list[dict]:
     """直近 RECENT_WINDOW_DAYS 日に出した判定の、テーマごとの成績。
 
@@ -970,6 +1014,7 @@ def build_accuracy_summary(record: dict) -> dict:
         "recent_theme_breakdown": recent_theme_breakdown(record),
         "recent_window_days": RECENT_WINDOW_DAYS,
         "pick": pick_breakdown(record),
+        "vs_market": all_calls_vs_market(record),
     }
 
 

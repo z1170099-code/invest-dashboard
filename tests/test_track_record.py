@@ -739,3 +739,35 @@ def test_score_band_breakdown_splits_buys_at_25_and_keeps_guarded(monkeypatch):
     assert not low["high"] and low["sample_size"] == 3 and low["correct"] == 2
     summary = tr.build_accuracy_summary(record)
     assert summary["score_band_high"] == 25 and len(summary["score_band_breakdown"]) == 2
+
+
+def test_all_calls_vs_market_compares_buying_every_call_with_the_index(monkeypatch):
+    """買い候補・売り候補・厳選を全部同じ金額ずつ買った（売った）場合と、同じ日に市場平均を買った場合（2026-12-18〜）。"""
+    monkeypatch.setattr(tr, "_today", lambda: dt.date(2026, 12, 18))
+
+    def entry(symbol, change, excess, rec="買い候補", date="2026-12-01", **extra):
+        p = _pending_entry(symbol=symbol, date=date)
+        p["recommendation"] = rec
+        p["interim"] = {"date": "2026-12-15", "change_pct": change, "excess_pct": excess, "outcome": "neutral"}
+        p.update(extra)
+        return p
+
+    record = tr._empty_record()
+    assert tr.all_calls_vs_market(record) == {"buy": None, "sell": None, "pick": None}
+    record["pending"] = [
+        entry("A", 5.0, 3.0),  # 市場平均 +2.0
+        entry("B", -1.0, -4.0),  # 市場平均 +3.0
+        entry("C", 9.0, 9.0, guarded="volatile"),  # 様子見に下げた → 数えない
+        entry("D", 9.0, 9.0, date="2026-11-10"),  # 30日より前 → 数えない
+        entry("E", -3.0, -5.0, rec="売り候補"),  # 市場平均 +2.0
+        entry("F", 2.0, 1.0, rec="売却検討"),  # 売却検討は数えない
+        entry("G", 4.0, 1.0, pick=True, date="2026-11-01"),  # 厳選は期間で区切らない
+        entry("H", 7.0, None),  # 指数と比べていない（つみたて枠など）→ 数えない
+        _pending_entry(symbol="I", date="2026-12-10"),  # 途中経過がまだ
+    ]
+
+    result = tr.all_calls_vs_market(record)
+    assert result["buy"] == {"sample_size": 2, "avg_change_pct": 2.0, "market_change_pct": 2.5, "gap_pct": -0.5}
+    assert result["sell"] == {"sample_size": 1, "avg_change_pct": -3.0, "market_change_pct": 2.0, "gap_pct": -5.0}
+    assert result["pick"] == {"sample_size": 1, "avg_change_pct": 4.0, "market_change_pct": 3.0, "gap_pct": 1.0}
+    assert tr.build_accuracy_summary(record)["vs_market"] == result
