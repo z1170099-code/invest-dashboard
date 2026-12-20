@@ -611,3 +611,18 @@ def test_combine_subscores_japan_weights():
     assert analyze.combine_subscores({"trend": 60, "news": 20, "macro": 40}, "US") == (42, "買い候補")
     assert analyze.combine_subscores({"trend": 60, "news": 20, "macro": 40}) == (42, "買い候補")
 
+
+
+def test_active_profit_taking_without_deadline():
+    from analyze import _build_profit_taking_section, active_profit_taking
+
+    policy = {"profit_taking": True, "profit_taking_accounts": ["PayPay証券"]}
+    result = active_profit_taking(policy, dt.date(2027, 6, 1))
+    assert result == {"until": None, "days_left": None, "accounts": ["PayPay証券"]}
+    assert active_profit_taking({"profit_taking_accounts": ["PayPay証券"]}) is None
+    assert active_profit_taking({"profit_taking": False}) is None
+
+    text = _build_profit_taking_section(result, 5.0)
+    assert "期限なし" in text and "None" not in text
+    text = _build_profit_taking_section(result, -3.0)
+    assert "今後1か月程度で含み益に転じる" in text and "None" not in text
