@@ -206,7 +206,10 @@ def main() -> None:
     tsumitate_entries = (tsumitate_config or {}).get("tsumitate", [])
     profit_taking = active_profit_taking(sell_policy, dt.datetime.now(tz=ZoneInfo("Asia/Tokyo")).date())
     if profit_taking:
-        logger.info("利確優先モード有効（%sまで、残り%d日）", profit_taking["until"], profit_taking["days_left"])
+        if profit_taking.get("until"):
+            logger.info("利確優先モード有効（%sまで、残り%d日）", profit_taking["until"], profit_taking["days_left"])
+        else:
+            logger.info("利確優先モード有効（期限なし）")
 
     if not tickers:
         raise RuntimeError("config/watchlist.yaml に銘柄が1件も登録されていません。")

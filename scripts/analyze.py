@@ -860,10 +860,18 @@ def active_profit_taking(sell_policy: dict | None, today: dt.date | None = None)
     """利確優先モードが有効なら {"until": 期限日(str), "days_left": 残り日数, "accounts": 対象口座} を返す。無効ならNone。
 
     accounts は sell_policy.yaml の profit_taking_accounts（無ければNone＝全口座が対象）。
+    profit_taking: true で期限（profit_taking_until）を書かなければ、期限なしで有効
+    （until・days_left は None）。2026-12-20 のユーザーの指示で 12/31 の期限を撤廃した。
     """
-    until_str = (sell_policy or {}).get("profit_taking_until")
+    policy = sell_policy or {}
+    until_str = policy.get("profit_taking_until")
     if not until_str:
-        return None
+        if policy.get("profit_taking") is not True:
+            return None
+        result = {"until": None, "days_left": None}
+        if policy.get("profit_taking_accounts"):
+            result["accounts"] = list(policy["profit_taking_accounts"])
+        return result
     try:
         until = dt.date.fromisoformat(str(until_str))
     except ValueError:
@@ -882,25 +890,35 @@ def active_profit_taking(sell_policy: dict | None, today: dt.date | None = None)
 def _build_profit_taking_section(profit_taking: dict | None, gain_loss_pct) -> str:
     if not profit_taking:
         return ""
-    until = profit_taking["until"]
-    days_left = profit_taking["days_left"]
+    until = profit_taking.get("until")
+    days_left = profit_taking.get("days_left")
+    if until:
+        heading = f"【ユーザーの売却方針（{until}まで・利確優先、残り{days_left}日）】"
+        by_when = f"{until}までに"
+        horizon = "期限までの残り期間で"
+        recover = "期限までに"
+    else:
+        heading = "【ユーザーの売却方針（利確優先・期限なし）】"
+        by_when = ""
+        horizon = "今後1か月程度で"
+        recover = "今後1か月程度で"
 
     if isinstance(gain_loss_pct, (int, float)) and gain_loss_pct > 0:
         return f"""
-【ユーザーの売却方針（{until}まで・利確優先、残り{days_left}日）】
-ユーザーは{until}までに、含み益が出ている銘柄をなるべく利益確定したいと考えています。
+{heading}
+ユーザーは{by_when}含み益が出ている銘柄をなるべく利益確定したいと考えています。
 この銘柄は現在、購入価格から{gain_loss_pct:+.2f}%の含み益です。
 今後の値下がりが見込まれる材料（中長期トレンドの鈍化、指数比での弱さ、悪材料のニュース、
 52週高値からの反落、直近の下落基調など）が一つでもあれば「売却検討」としてください。
-「保有継続」とするのは、期限までの残り期間でさらに上昇が続くと考えられる明確な根拠が
+「保有継続」とするのは、{horizon}さらに上昇が続くと考えられる明確な根拠が
 ある場合に限ってください。その場合も、含み益が消えるリスクをrisksに必ず記載してください。
 この方針は通常の「中長期トレンドを主たる根拠にする」という判断軸より優先してください。
 """
     return f"""
-【ユーザーの売却方針（{until}まで・利確優先、残り{days_left}日）】
-ユーザーは{until}までに含み益のある銘柄を優先的に利益確定したいと考えています。
+{heading}
+ユーザーは{by_when}含み益のある銘柄を優先的に利益確定したいと考えています。
 この銘柄は現在含み益が出ていないため、利確の対象ではありません。通常どおり判断し、
-期限までに含み益に転じる見込みがあるかどうかも理由に含めてください。
+{recover}含み益に転じる見込みがあるかどうかも理由に含めてください。
 """
 
 

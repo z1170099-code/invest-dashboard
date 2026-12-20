@@ -2022,11 +2022,11 @@
       <h3 class="account-heading">{{ g.account }} <span class="summary-count">{{ g.holdings|length }}件{% if g.sell_count %}・売却検討{{ g.sell_count }}件{% endif %}</span></h3>
       {% if g.profit_taking %}
       <details class="section-note warn">
-        <summary>💰 利確優先モード適用中（{{ g.profit_taking.until }}まで・残り{{ g.profit_taking.days_left }}日）</summary>
+        <summary>💰 利確優先モード適用中（{% if g.profit_taking.until %}{{ g.profit_taking.until }}まで・残り{{ g.profit_taking.days_left }}日{% else %}期限なし{% endif %}）</summary>
         この口座で含み益が出ている銘柄は、今後の値下がりが見込まれる材料が少しでもあればAIが「売却検討」と
         判定するように設定しています。含み損の銘柄は通常どおりの判断です。
-        1回だけの売却合図を設定した銘柄は、このモードではなく「期限までにさらに値上がりが見込めるか」で判定します。
-        期限を過ぎると自動で通常の判断に戻ります（設定は <code>config/sell_policy.yaml</code>）。
+        1回だけの売却合図を設定した銘柄は、このモードではなく「この先さらに値上がりが見込めるか」で判定します。
+        {% if g.profit_taking.until %}期限を過ぎると自動で通常の判断に戻ります{% else %}期限は設けていないので、設定を変えるまで続きます{% endif %}（設定は <code>config/sell_policy.yaml</code>）。
       </details>
       {% endif %}
       <div class="card-list">
