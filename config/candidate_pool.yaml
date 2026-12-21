@@ -680,3 +680,156 @@ candidates:
     theme: "セキュリティ"
     risk_level: "high"
     nisa_growth_eligible: true
+
+  # 半導体・AI（米国、2026-12-21、ユーザーの指定）。AVGO・MU・AMAT は業種の代表銘柄にもあり、判定を使い回す
+  # 半導体
+
+  - symbol: "AVGO"
+    name: "Broadcom"
+    market: "US"
+    theme: "半導体"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "MU"
+    name: "Micron Technology"
+    market: "US"
+    theme: "半導体"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "ARM"
+    name: "Arm Holdings"
+    market: "US"
+    theme: "半導体"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "INTC"
+    name: "Intel"
+    market: "US"
+    theme: "半導体"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "MRVL"
+    name: "Marvell Technology"
+    market: "US"
+    theme: "半導体"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "ASML"
+    name: "ASML Holding"
+    market: "US"
+    theme: "半導体"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "ALAB"
+    name: "Astera Labs"
+    market: "US"
+    theme: "半導体"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "CRDO"
+    name: "Credo Technology Group"
+    market: "US"
+    theme: "半導体"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "AMAT"
+    name: "Applied Materials"
+    market: "US"
+    theme: "半導体"
+    risk_level: "high"
+    nisa_growth_eligible: true
+  # AIインフラ
+
+  - symbol: "SMCI"
+    name: "Super Micro Computer"
+    market: "US"
+    theme: "AIインフラ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "DELL"
+    name: "Dell Technologies"
+    market: "US"
+    theme: "AIインフラ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "VRT"
+    name: "Vertiv Holdings"
+    market: "US"
+    theme: "AIインフラ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "CRWV"
+    name: "CoreWeave"
+    market: "US"
+    theme: "AIインフラ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "NBIS"
+    name: "Nebius Group"
+    market: "US"
+    theme: "AIインフラ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+  # AI・ソフトウェア
+
+  - symbol: "SNOW"
+    name: "Snowflake"
+    market: "US"
+    theme: "AI・ソフトウェア"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "AI"
+    name: "C3.ai"
+    market: "US"
+    theme: "AI・ソフトウェア"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "BBAI"
+    name: "BigBear.ai"
+    market: "US"
+    theme: "AI・ソフトウェア"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "PATH"
+    name: "UiPath"
+    market: "US"
+    theme: "AI・ソフトウェア"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "APP"
+    name: "AppLovin"
+    market: "US"
+    theme: "AI・ソフトウェア"
+    risk_level: "high"
+    nisa_growth_eligible: true
+  # 量子コンピューター
+
+  - symbol: "IONQ"
+    name: "IonQ"
+    market: "US"
+    theme: "量子コンピューター"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "RGTI"
+    name: "Rigetti Computing"
+    market: "US"
+    theme: "量子コンピューター"
+    risk_level: "high"
+    nisa_growth_eligible: true
