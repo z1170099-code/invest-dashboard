@@ -294,3 +294,259 @@ candidates:
     theme: "生活必需品"
     risk_level: "high"
     nisa_growth_eligible: true
+
+  # --- 日本株の追加（2026-12-21、ユーザーの指定で日本株を約50銘柄にした） ---
+  # 業種の代表銘柄（sectors.yaml）と重なる銘柄は、判定を使い回すので分析の回数は増えない
+  # 半導体
+
+  - symbol: "8035.T"
+    name: "東京エレクトロン"
+    market: "JP"
+    theme: "半導体"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "6146.T"
+    name: "ディスコ"
+    market: "JP"
+    theme: "半導体"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "6723.T"
+    name: "ルネサスエレクトロニクス"
+    market: "JP"
+    theme: "半導体"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "7735.T"
+    name: "SCREENホールディングス"
+    market: "JP"
+    theme: "半導体"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "3436.T"
+    name: "SUMCO"
+    market: "JP"
+    theme: "半導体"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "6526.T"
+    name: "ソシオネクスト"
+    market: "JP"
+    theme: "半導体"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "6963.T"
+    name: "ローム"
+    market: "JP"
+    theme: "半導体"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "4062.T"
+    name: "イビデン"
+    market: "JP"
+    theme: "半導体"
+    risk_level: "high"
+    nisa_growth_eligible: true
+  # AI・ソフトウェア（国内）
+
+  - symbol: "3993.T"
+    name: "PKSHA Technology"
+    market: "JP"
+    theme: "AI・ソフトウェア（国内）"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "4180.T"
+    name: "Appier Group"
+    market: "JP"
+    theme: "AI・ソフトウェア（国内）"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "4443.T"
+    name: "Sansan"
+    market: "JP"
+    theme: "AI・ソフトウェア（国内）"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "3778.T"
+    name: "さくらインターネット"
+    market: "JP"
+    theme: "AI・ソフトウェア（国内）"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "4776.T"
+    name: "サイボウズ"
+    market: "JP"
+    theme: "AI・ソフトウェア（国内）"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "3994.T"
+    name: "マネーフォワード"
+    market: "JP"
+    theme: "AI・ソフトウェア（国内）"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "4704.T"
+    name: "トレンドマイクロ"
+    market: "JP"
+    theme: "AI・ソフトウェア（国内）"
+    risk_level: "high"
+    nisa_growth_eligible: true
+  # 宇宙・ドローン
+
+  - symbol: "9348.T"
+    name: "ispace"
+    market: "JP"
+    theme: "宇宙・ドローン"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "186A.T"
+    name: "アストロスケールホールディングス"
+    market: "JP"
+    theme: "宇宙・ドローン"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "6232.T"
+    name: "ACSL"
+    market: "JP"
+    theme: "宇宙・ドローン"
+    risk_level: "high"
+    nisa_growth_eligible: true
+  # 防衛・地政学
+
+  - symbol: "7012.T"
+    name: "川崎重工業"
+    market: "JP"
+    theme: "防衛・地政学"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "7013.T"
+    name: "IHI"
+    market: "JP"
+    theme: "防衛・地政学"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "6701.T"
+    name: "NEC"
+    market: "JP"
+    theme: "防衛・地政学"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "7721.T"
+    name: "東京計器"
+    market: "JP"
+    theme: "防衛・地政学"
+    risk_level: "high"
+    nisa_growth_eligible: true
+  # 電力・原子力・電線
+
+  - symbol: "5803.T"
+    name: "フジクラ"
+    market: "JP"
+    theme: "電力・原子力・電線"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "5802.T"
+    name: "住友電気工業"
+    market: "JP"
+    theme: "電力・原子力・電線"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "5801.T"
+    name: "古河電気工業"
+    market: "JP"
+    theme: "電力・原子力・電線"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "5805.T"
+    name: "SWCC"
+    market: "JP"
+    theme: "電力・原子力・電線"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "1963.T"
+    name: "日揮ホールディングス"
+    market: "JP"
+    theme: "電力・原子力・電線"
+    risk_level: "high"
+    nisa_growth_eligible: true
+  # ロボット・自動化
+
+  - symbol: "6954.T"
+    name: "ファナック"
+    market: "JP"
+    theme: "ロボット・自動化"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "6506.T"
+    name: "安川電機"
+    market: "JP"
+    theme: "ロボット・自動化"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "6324.T"
+    name: "ハーモニック・ドライブ・システムズ"
+    market: "JP"
+    theme: "ロボット・自動化"
+    risk_level: "high"
+    nisa_growth_eligible: true
+  # 暗号資産関連
+
+  - symbol: "3350.T"
+    name: "メタプラネット"
+    market: "JP"
+    theme: "暗号資産関連"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "8473.T"
+    name: "SBIホールディングス"
+    market: "JP"
+    theme: "暗号資産関連"
+    risk_level: "high"
+    nisa_growth_eligible: true
+  # バイオ・創薬
+
+  - symbol: "4565.T"
+    name: "ネクセラファーマ"
+    market: "JP"
+    theme: "バイオ・創薬"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "4592.T"
+    name: "サンバイオ"
+    market: "JP"
+    theme: "バイオ・創薬"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "4587.T"
+    name: "ペプチドリーム"
+    market: "JP"
+    theme: "バイオ・創薬"
+    risk_level: "high"
+    nisa_growth_eligible: true
