@@ -1,0 +1,43 @@
+# 週・月単位のトレード（スイング）用の「別枠」です（2026-12-22〜）。
+#
+# ここに登録した銘柄は、AIの買い／売りの判定にはかけません。株価だけから、値動きの大きさ・同時に動く度合い・
+# 損失上限から逆算した買う金額の目安を出し、レポートの「週・月トレ（別枠）」に表示します。
+# AIの判定を出さないので、的中率（track_record）・サマリー・厳選・買い候補の成績には一切入りません。
+#
+# ⚠ これは当てる道具ではありません。個人の短期売買は、平均すると手数料を引いて負けるという研究が多く、
+#   ここでの検証でも、週・月のルール売買が買い持ちを上回りませんでした（レポート内の表）。
+# ⚠ 銘柄は「今のAI関連の勝ち組」を選んでいるため、過去の成績は実際より良く出ます（後知恵の偏り）。
+# 銘柄は自由に足したり消したりできます（日本株は 6857.T の形、米国株はそのまま）。
+
+# 1銘柄に使う資金の上限（資金に対する割合）。計算機の初期値
+max_share: 0.2
+
+stocks:
+  # 日本
+  - {symbol: "6857.T", name: "アドバンテスト", market: "JP"}
+  - {symbol: "8035.T", name: "東京エレクトロン", market: "JP"}
+  - {symbol: "6920.T", name: "レーザーテック", market: "JP"}
+  - {symbol: "6526.T", name: "ソシオネクスト", market: "JP"}
+  - {symbol: "3778.T", name: "さくらインターネット", market: "JP"}
+  - {symbol: "9984.T", name: "ソフトバンクG", market: "JP"}
+  - {symbol: "5803.T", name: "フジクラ", market: "JP"}
+  - {symbol: "6701.T", name: "NEC", market: "JP"}
+  - {symbol: "6702.T", name: "富士通", market: "JP"}
+  - {symbol: "6501.T", name: "日立", market: "JP"}
+  # 米国
+  - {symbol: "NVDA", name: "エヌビディア", market: "US"}
+  - {symbol: "AMD", name: "AMD", market: "US"}
+  - {symbol: "AVGO", name: "ブロードコム", market: "US"}
+  - {symbol: "MU", name: "マイクロン", market: "US"}
+  - {symbol: "SMCI", name: "スーパーマイクロ", market: "US"}
+  - {symbol: "PLTR", name: "パランティア", market: "US"}
+  - {symbol: "ARM", name: "アーム", market: "US"}
+  - {symbol: "TSM", name: "TSMC", market: "US"}
+  - {symbol: "MSFT", name: "マイクロソフト", market: "US"}
+  - {symbol: "GOOGL", name: "アルファベット", market: "US"}
+  - {symbol: "META", name: "メタ", market: "US"}
+  - {symbol: "AMZN", name: "アマゾン", market: "US"}
+  - {symbol: "ORCL", name: "オラクル", market: "US"}
+  - {symbol: "CRWD", name: "クラウドストライク", market: "US"}
+  - {symbol: "ANET", name: "アリスタ", market: "US"}
+  - {symbol: "VRT", name: "バーティブ", market: "US"}

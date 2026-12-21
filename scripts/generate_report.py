@@ -14,6 +14,7 @@ from analyze import holding_account, profit_taking_applies
 from buy_guard import PICK_MAX_SCORE, PICK_MAX_VOLATILITY_PCT
 from buy_guard import REASON_LABELS as GUARD_REASON_LABELS
 from sell_once import describe as describe_sell_once
+from swing import swing_json
 from trade_rules import describe as describe_trade_rules
 
 logger = logging.getLogger(__name__)
@@ -948,6 +949,7 @@ def generate_report(
     trade_rules: dict | None = None,
     dividend_results: list[dict] | None = None,
     dividend_config: dict | None = None,
+    swing: dict | None = None,
 ) -> None:
     low_themes = (accuracy_summary or {}).get("low_reliability_themes") or {}
     watchlist_results = _apply_low_reliability(watchlist_results, low_themes)
@@ -1032,6 +1034,9 @@ def generate_report(
         yutai=yutai_view,
         dividend=dividend_view,
         dividend_checked_on=(dividend_config or {}).get("checked_on"),
+        # 週・月トレの別枠（AIの判定なし・的中率に入れない、swing.py）
+        swing=swing,
+        swing_json=swing_json(swing) if swing else "",
         sectors=sector_view,
         tsumitate_funds=_build_tsumitate_fund_view(tsumitate_fund_results or []),
         yutai_budget_display=f"{yutai_budget:,.0f}円" if yutai_budget else None,
