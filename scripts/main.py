@@ -18,6 +18,7 @@ from fetch_prices import (
     fetch_all_price_stats,
     fetch_benchmarks,
     fetch_fundamentals,
+    fetch_in_parallel,
     fetch_sector_benchmarks,
 )
 from generate_report import generate_report
@@ -93,6 +94,7 @@ def _analyze_group(
         stats = price_stats_by_symbol.get(ticker["symbol"])
         attach_relative_performance(stats, ticker.get("market"), benchmarks)
         # 個別株（日本株・米国株）だけ財務データを添える。ETF・暗号資産には決算やPERが無いため。
+        # 財務データ（yfinance の info）は、同時に取ると遅くなり取れない銘柄も出たため、1銘柄ずつ取る（2026-12-22 に確認）。
         if stats and ticker.get("market") in ("JP", "US") and not ticker.get("sector"):
             stats["fundamentals"] = fetch_fundamentals(ticker["symbol"])
     # 業種別ETF・つみたて投資枠の指数は1本ずつ判定されるため、全体の騰落率の比較表を各プロンプトに添える。
@@ -110,8 +112,13 @@ def _analyze_group(
             ]
 
     logger.info("[%s] 個別銘柄のニュースを取得中...", label)
+
+    def fetch_news(t: dict) -> list[dict]:
+        return fetch_ticker_news(t.get("news_query") or t["name"], max_per_ticker)
+
+    # 同時に取って記事が0件だった銘柄は、1つずつ取り直す（同時に取ったことで断られた分を拾う）
     news_by_symbol = {
-        t["symbol"]: fetch_ticker_news(t.get("news_query") or t["name"], max_per_ticker) for t in tickers
+        t["symbol"]: articles or fetch_news(t) for t, articles in zip(tickers, fetch_in_parallel(fetch_news, tickers))
     }
 
     logger.info("[%s] Gemini APIで分析中...", label)

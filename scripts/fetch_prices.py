@@ -7,6 +7,8 @@ import csv
 import datetime as dt
 import io
 import logging
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -16,6 +18,18 @@ import yfinance as yf
 from benchmarks import ALL_BENCHMARK_SYMBOLS, BENCHMARK_BY_MARKET
 
 logger = logging.getLogger(__name__)
+
+# 株価・財務データ・ニュースを同時に取りに行く数。1銘柄ずつ順番に取ると、業種の代表銘柄だけで10分ほどかかっていた
+# （2026-12-21 の実行）。取りすぎると Yahoo や Google ニュースに断られるため、6本までにしている。
+FETCH_WORKERS = 6
+
+
+def fetch_in_parallel(fn, items: list, workers: int = FETCH_WORKERS) -> list:
+    """items の各要素に fn をかけた結果を、items と同じ順番のリストで返す。fn は例外を投げない（失敗は None などで返す）前提。"""
+    if len(items) <= 1 or workers <= 1:
+        return [fn(item) for item in items]
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return list(pool.map(fn, items))
 
 
 def fetch_price_stats(symbol: str) -> dict | None:
@@ -50,6 +64,7 @@ def _is_tokyo_symbol(symbol: str) -> bool:
 
 # 取引時間中に取った東証の銘柄が、どの値段を使ったかの数（ログ用）。open=今日の始値・prev_close=前の営業日の終値
 price_basis_counts: dict[str, int] = {}
+_price_basis_lock = threading.Lock()  # 株価を同時に取るため、数え間違いを防ぐ
 
 
 def tokyo_session_bar(symbol: str, history: pd.DataFrame, now: dt.datetime | None = None) -> pd.DataFrame:
@@ -85,7 +100,8 @@ def tokyo_session_bar(symbol: str, history: pd.DataFrame, now: dt.datetime | Non
         else:
             out = history.iloc[:-1].copy()
             basis = "prev_close"
-    price_basis_counts[basis] = price_basis_counts.get(basis, 0) + 1
+    with _price_basis_lock:
+        price_basis_counts[basis] = price_basis_counts.get(basis, 0) + 1
     out.attrs["price_basis"] = basis
     return out
 
@@ -222,14 +238,19 @@ def fetch_all_price_stats(tickers: list[dict]) -> dict[str, dict | None]:
     戻り値は symbol -> stats（取得失敗時はNone）の辞書。
     1銘柄の失敗が他の銘柄の処理を止めないようにする。
     """
-    results: dict[str, dict | None] = {}
-    before = dict(price_basis_counts)
-    for ticker in tickers:
-        symbol = ticker["symbol"]
+    def fetch_one(ticker: dict) -> dict | None:
         if ticker.get("nav_csv"):
-            results[symbol] = fetch_fund_nav_stats(symbol, ticker["nav_csv"])
-        else:
-            results[symbol] = fetch_price_stats(symbol)
+            return fetch_fund_nav_stats(ticker["symbol"], ticker["nav_csv"])
+        return fetch_price_stats(ticker["symbol"])
+
+    before = dict(price_basis_counts)
+    results: dict[str, dict | None] = {
+        t["symbol"]: stats for t, stats in zip(tickers, fetch_in_parallel(fetch_one, tickers))
+    }
+    # 同時に取って取れなかった銘柄は、1つずつ取り直す（同時に取ったことで断られた分を拾う。本当に無い銘柄は取り直しても None）
+    for ticker in tickers:
+        if results[ticker["symbol"]] is None:
+            results[ticker["symbol"]] = fetch_one(ticker)
     used = {k: v - before.get(k, 0) for k, v in price_basis_counts.items() if v - before.get(k, 0)}
     if used:
         logger.info("日本株の値段: 今日の始値 %d銘柄・前の営業日の終値 %d銘柄（取引時間中に取ったため）",

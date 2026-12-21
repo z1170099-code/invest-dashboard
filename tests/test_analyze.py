@@ -626,3 +626,32 @@ def test_active_profit_taking_without_deadline():
     assert "期限なし" in text and "None" not in text
     text = _build_profit_taking_section(result, -3.0)
     assert "今後1か月程度で含み益に転じる" in text and "None" not in text
+
+
+def test_wait_for_request_slot_counts_from_the_start_of_the_previous_request(monkeypatch):
+    """問い合わせの間隔は、前の問い合わせを始めた時刻から数える（返事を待った時間も間隔に含める、2026-12-22〜）。"""
+    now = [100.0]
+    sleeps = []
+    monkeypatch.setattr(analyze.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(analyze.time, "sleep", lambda s: (sleeps.append(s), now.__setitem__(0, now[0] + s)))
+    monkeypatch.setattr(analyze, "use_alt_ai", lambda: False)
+    monkeypatch.setattr(analyze, "_last_request_start", 0.0)
+
+    analyze._wait_for_request_slot()  # 最初の1回は待たない
+    assert sleeps == []
+    now[0] += 2.5  # 返事が返るまで2.5秒かかった
+    analyze._wait_for_request_slot()
+    assert sleeps == [2.0]  # 始めてから4.5秒になるまでの残りだけ待つ
+    now[0] += 6.0  # 返事に6秒かかったときは、もう待たない
+    analyze._wait_for_request_slot()
+    assert sleeps == [2.0]
+
+
+def test_wait_for_request_slot_does_not_wait_for_the_alternative_ai(monkeypatch):
+    """アプリBのAIは問い合わせの間隔を alt_ai の中で空けるので、ここでは待たない。"""
+    sleeps = []
+    monkeypatch.setattr(analyze.time, "sleep", sleeps.append)
+    monkeypatch.setattr(analyze, "use_alt_ai", lambda: True)
+    analyze._wait_for_request_slot()
+    analyze._wait_for_request_slot()
+    assert sleeps == []

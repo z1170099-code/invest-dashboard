@@ -217,3 +217,38 @@ def test_tsumitate_funds_read_from_nav_csv_are_set_up_consistently():
         assert info["nav_fund"].startswith("楽天・") and info["nav_fund"] in info["example_funds"]
         assert not info.get("proxy")  # ETFで代用していない
         assert f["market"] == "投信"
+
+
+def test_fetch_in_parallel_keeps_the_order_of_the_items():
+    """同時に取っても、結果は渡した順番のまま返る（2026-12-22〜）。"""
+    import time
+
+    import fetch_prices
+
+    def slow_first(n):
+        time.sleep(0.05 if n == 0 else 0)
+        return n * 10
+
+    assert fetch_prices.fetch_in_parallel(slow_first, list(range(8)), workers=4) == [n * 10 for n in range(8)]
+    assert fetch_prices.fetch_in_parallel(slow_first, [], workers=4) == []
+    assert fetch_prices.fetch_in_parallel(slow_first, [3], workers=4) == [30]
+
+
+def test_fetch_all_price_stats_retries_failures_one_by_one(monkeypatch):
+    """同時に取って取れなかった銘柄は、1つずつ取り直す。本当に取れない銘柄は None のまま。"""
+    import fetch_prices
+
+    calls = []
+
+    def fake_price_stats(symbol):
+        calls.append(symbol)
+        if symbol == "FLAKY" and calls.count("FLAKY") == 1:
+            return None  # 1回目だけ失敗
+        if symbol == "GONE":
+            return None
+        return {"symbol": symbol}
+
+    monkeypatch.setattr(fetch_prices, "fetch_price_stats", fake_price_stats)
+    result = fetch_prices.fetch_all_price_stats([{"symbol": "OK"}, {"symbol": "FLAKY"}, {"symbol": "GONE"}])
+    assert result == {"OK": {"symbol": "OK"}, "FLAKY": {"symbol": "FLAKY"}, "GONE": None}
+    assert calls.count("OK") == 1 and calls.count("FLAKY") == 2 and calls.count("GONE") == 2

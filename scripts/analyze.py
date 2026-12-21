@@ -36,6 +36,26 @@ PREMIUM_GROUPS = {"holding", "watchlist"}
 # この実行中に使えなくなったモデル（1日の上限に達した・モデルが見つからない）。_generate_jsonが追加する。
 _exhausted_models: set[str] = set()
 
+# Gemini への問い合わせを始める時刻の最短の間隔（秒）。無料枠は1分あたり15回までなので、15回/分になる4.0秒より
+# 少し余裕を持たせた 4.5秒（13回/分）にしている。以前は「返事が返ってから5秒待つ」作りで、返事を待つ2〜3秒ぶん
+# 余計に待っていた（1銘柄約7.5秒）。始めた時刻から数えれば、返事を待つ間も間隔に含められる（2026-12-22〜）。
+# 12/21 の実行では1分あたりの上限に当たった回は0回だった。上限に当たる日が続くなら、5.0 に戻す。
+_MIN_REQUEST_INTERVAL_SEC = 4.5
+_last_request_start = 0.0
+
+
+def _wait_for_request_slot() -> None:
+    """前の問い合わせを始めてから _MIN_REQUEST_INTERVAL_SEC 秒たつまで待ち、今回の開始時刻を控える。
+
+    アプリBのAIは問い合わせの間隔を alt_ai の中で空けるため、ここでは待たない。
+    """
+    global _last_request_start
+    if not use_alt_ai():
+        wait = _last_request_start + _MIN_REQUEST_INTERVAL_SEC - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+    _last_request_start = time.monotonic()
+
 
 def use_alt_ai() -> bool:
     """比較用のアプリB（main_b.py）では、Gemini の代わりに別の会社のAI（alt_ai.py）で分析する（2026-12-09〜）。"""
@@ -1144,11 +1164,8 @@ def analyze_all_holdings(
 ) -> list[dict]:
     client = _get_client()
     results = []
-    for i, holding in enumerate(holdings):
-        if i > 0:
-            # 無料枠のレート制限（1分あたり15リクエスト）に対し、4秒間隔だと
-            # ちょうど15回/分で余裕が無くリトライ等で超過しやすいため、5秒に広げている。
-            time.sleep(5)
+    for holding in holdings:
+        # 問い合わせの間隔は _wait_for_request_slot が、問い合わせを始める直前に空ける
         symbol = holding["symbol"]
         purchase_date = holding.get("purchase_date")
         previous = (history or {}).get(build_key(group, symbol, purchase_date))
@@ -1222,6 +1239,7 @@ def _try_models(
         attempts = 3 if current == _fallback_model() else 2
         for attempt in range(attempts):
             try:
+                _wait_for_request_slot()
                 response = client.models.generate_content(
                     model=current,
                     contents=prompt,
@@ -1366,13 +1384,8 @@ def analyze_all(
 ) -> list[dict]:
     client = _get_client()
     results = []
-    for i, ticker in enumerate(tickers):
-        if i > 0:
-            # 無料枠のレート制限（1分あたり15リクエスト）に対し、4秒間隔だと
-            # ちょうど15回/分で余裕が無くリトライ等で超過しやすいため、5秒に広げている。
-            # アプリBのAIは問い合わせの間隔を alt_ai の中で空けるため、ここでは待たない。
-            if not use_alt_ai():
-                time.sleep(5)
+    for ticker in tickers:
+        # 問い合わせの間隔は _wait_for_request_slot が、問い合わせを始める直前に空ける
         symbol = ticker["symbol"]
         previous = (history or {}).get(build_key(group, symbol))
         streak = get_streak(accuracy_summary, group, symbol)
