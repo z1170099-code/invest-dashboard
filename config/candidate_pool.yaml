@@ -401,7 +401,7 @@ candidates:
   - symbol: "4704.T"
     name: "トレンドマイクロ"
     market: "JP"
-    theme: "AI・ソフトウェア（国内）"
+    theme: "セキュリティ"
     risk_level: "high"
     nisa_growth_eligible: true
   # 宇宙・ドローン
@@ -548,5 +548,63 @@ candidates:
     name: "ペプチドリーム"
     market: "JP"
     theme: "バイオ・創薬"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  # セキュリティ対策（2026-12-21、ユーザーの指定。トレンドマイクロも上の AI・ソフトウェアからこのテーマに移した）
+
+  - symbol: "4493.T"
+    name: "サイバーセキュリティクラウド"
+    market: "JP"
+    theme: "セキュリティ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "3692.T"
+    name: "FFRIセキュリティ"
+    market: "JP"
+    theme: "セキュリティ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "2326.T"
+    name: "デジタルアーツ"
+    market: "JP"
+    theme: "セキュリティ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "4417.T"
+    name: "グローバルセキュリティエキスパート"
+    market: "JP"
+    theme: "セキュリティ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "4398.T"
+    name: "ブロードバンドセキュリティ"
+    market: "JP"
+    theme: "セキュリティ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "3042.T"
+    name: "セキュアヴェイル"
+    market: "JP"
+    theme: "セキュリティ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "9735.T"
+    name: "セコム"
+    market: "JP"
+    theme: "セキュリティ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "2331.T"
+    name: "ALSOK"
+    market: "JP"
+    theme: "セキュリティ"
     risk_level: "high"
     nisa_growth_eligible: true
