@@ -608,3 +608,75 @@ candidates:
     theme: "セキュリティ"
     risk_level: "high"
     nisa_growth_eligible: true
+
+  # セキュリティ対策（米国、2026-12-21、ユーザーの指定）。CRWD・PANWは業種の代表銘柄にもあり、判定を使い回す
+
+  - symbol: "CRWD"
+    name: "CrowdStrike Holdings"
+    market: "US"
+    theme: "セキュリティ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "PANW"
+    name: "Palo Alto Networks"
+    market: "US"
+    theme: "セキュリティ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "FTNT"
+    name: "Fortinet"
+    market: "US"
+    theme: "セキュリティ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "ZS"
+    name: "Zscaler"
+    market: "US"
+    theme: "セキュリティ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "NET"
+    name: "Cloudflare"
+    market: "US"
+    theme: "セキュリティ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "S"
+    name: "SentinelOne"
+    market: "US"
+    theme: "セキュリティ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "OKTA"
+    name: "Okta"
+    market: "US"
+    theme: "セキュリティ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "CHKP"
+    name: "Check Point Software Technologies"
+    market: "US"
+    theme: "セキュリティ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "RPD"
+    name: "Rapid7"
+    market: "US"
+    theme: "セキュリティ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "TENB"
+    name: "Tenable Holdings"
+    market: "US"
+    theme: "セキュリティ"
+    risk_level: "high"
+    nisa_growth_eligible: true
