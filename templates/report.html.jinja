@@ -641,6 +641,22 @@
   .fav-item.is-missing .fav-name { color: var(--text-muted); }
   .fav-note { font-size: 0.75rem; color: var(--text-muted); margin: 6px 2px 0; }
   @media (max-width: 360px) { .fav-link .spark { display: none; } }
+  /* 今日やること（ホームの一番上） */
+  .today { margin: 0 0 18px; }
+  .today-title { font-size: 1.1rem; margin: 4px 2px 10px; }
+  .today-box { margin-bottom: 12px; }
+  .today-head { font-size: 0.95rem; margin: 0 2px 6px; }
+  .today-box.sell .today-head { color: var(--down); }
+  .today-box.buy .today-head { color: var(--up); }
+  .today-note { font-size: 0.75rem; color: var(--text-muted); margin: 6px 2px 0; }
+  .today-more {
+    display: block; text-align: center; padding: 11px; border-radius: var(--radius);
+    background: var(--surface-1); border: 1px solid var(--border); font-weight: 700; text-decoration: none;
+  }
+  .upcoming-more { margin-top: 8px; }
+  .upcoming-more > summary { cursor: pointer; font-size: 0.85rem; font-weight: 700; color: var(--accent); padding: 6px 2px; }
+  /* タブで画面を切り替える（JavaScript が動くときだけ。動かないときは全部が縦に並ぶ） */
+  html.paged .wrap > .is-off { display: none !important; }
   /* 今後の予定（優待の権利付き最終日・売却期限） */
   .upcoming { margin: 0 0 18px; }
   .upcoming-title { font-size: 1rem; margin: 0 2px 8px; }
@@ -1460,6 +1476,58 @@
     </div>
   </section>
 
+  {# 2026-12-22: 開いてすぐ「今日やること」が分かるよう、売却を考える保有銘柄と買い候補だけをホームの一番上に出す #}
+  {% set today_sells = [] %}
+  {% for h in holdings %}
+    {% set why = [] %}
+    {% if h.recommendation == "売却検討" %}{% set _ = why.append("AIが売却検討") %}{% endif %}
+    {% if h.sell_once and h.sell_once.signaled %}{% set _ = why.append(h.sell_once.label) %}{% endif %}
+    {% if h.trade_rules and h.trade_rules.signaled %}{% for sg in h.trade_rules.signals %}{% set _ = why.append(sg.label) %}{% endfor %}{% endif %}
+    {% if why %}{% set _ = today_sells.append({"h": h, "why": why|join("・")}) %}{% endif %}
+  {% endfor %}
+  {% set main_buys = (summary_sections[0].buy if summary_sections else []) %}
+  <div class="today" id="today">
+    <h2 class="today-title">今日やること</h2>
+    <div class="today-box sell">
+      <h3 class="today-head">▼ 売るか考える保有銘柄 <span class="summary-count">{{ today_sells|length }}件</span></h3>
+      {% if today_sells %}
+      <ul class="summary-list">
+        {% for x in today_sells %}
+        <li data-symbol="{{ x.h.symbol }}">
+          <a class="summary-link" href="#holding-{{ x.h.symbol }}-{{ x.h.purchase_date }}">
+            <span class="summary-main"><span class="summary-name">{{ x.h.name }}</span><span class="summary-group">{{ x.why }}{% if x.h.account %}・{{ x.h.account }}{% endif %}</span></span>
+            {% if x.h.gain_loss_pct is not none %}<span class="chg-pill {{ 'up' if x.h.gain_loss_pct > 0 else 'down' }}">{{ x.h.gain_loss_display }}</span>{% endif %}
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="summary-empty">今日は売るか考える銘柄はありません。そのまま持っていて大丈夫という判定です。</p>
+      {% endif %}
+    </div>
+    <div class="today-box buy">
+      <h3 class="today-head">▲ 買うならこの銘柄 <span class="summary-count">{% if picks %}厳選{{ picks|length }}件{% else %}{{ main_buys[:5]|length }}件{% endif %}</span></h3>
+      {% set buy_list = picks[:5] if picks else main_buys[:5] %}
+      {% if buy_list %}
+      <ul class="summary-list">
+        {% for t in buy_list %}
+        <li data-symbol="{{ t.symbol }}">
+          <a class="summary-link" href="#{{ t.anchor_id }}">
+            <span class="summary-rank">{{ loop.index }}</span>
+            <span class="summary-main"><span class="summary-name">{{ t.name }}</span><span class="summary-group">{{ t.group }}</span></span>
+            <span class="summary-score buy">{{ t.score_display }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="today-note">{% if picks %}AIの買い候補のうち、値動きが穏やかで、これまでの記録で当たりやすかった条件のものです。{% else %}今日は厳選の条件に当てはまる銘柄がないため、AIの中長期の買い候補の上位を出しています。{% endif %}</p>
+      {% else %}
+      <p class="summary-empty">今日は買い候補がありません。無理に買わなくて大丈夫です。</p>
+      {% endif %}
+    </div>
+    <a class="today-more" href="#summary">売買サマリーをすべて見る <span aria-hidden="true">→</span></a>
+  </div>
+
   <div class="disclaimer">
     <span aria-hidden="true">⚠</span>
     <div>
@@ -1806,8 +1874,7 @@
   {% if upcoming_events %}
   <div class="upcoming" id="upcoming">
     <h3 class="upcoming-title">今後の予定 <span class="h2-count">{{ upcoming_window_days }}日以内</span></h3>
-    <ul class="upcoming-list">
-      {% for e in upcoming_events %}
+    {% macro upcoming_item(e) %}
       <li class="upcoming-item{% if e.soon %} soon{% endif %}">
         <time class="upcoming-date" datetime="{{ e.date }}"><span>{{ e.date_display }}</span><span class="upcoming-left">{{ e.days_left_display }}</span></time>
         <div class="upcoming-main">
@@ -1816,8 +1883,22 @@
           <span class="upcoming-note">{{ e.note }}</span>
         </div>
       </li>
+    {% endmacro %}
+    <ul class="upcoming-list">
+      {% for e in upcoming_events[:3] %}
+{{ upcoming_item(e) }}
       {% endfor %}
     </ul>
+    {% if upcoming_events|length > 3 %}
+    <details class="upcoming-more">
+      <summary>残り{{ upcoming_events|length - 3 }}件の予定を表示</summary>
+      <ul class="upcoming-list">
+        {% for e in upcoming_events[3:] %}
+{{ upcoming_item(e) }}
+        {% endfor %}
+      </ul>
+    </details>
+    {% endif %}
     <p class="fav-note">権利付き最終日は、土日・年末年始などを除いて数えた目安です。正確な日付は証券会社の画面で確認してください。</p>
   </div>
   {% endif %}
@@ -2876,31 +2957,76 @@
     });
   })();
   (function () {
-    // 上のタブと下のタブバーで、いま画面に表示しているセクションを強調する
+    // 2026-12-22: 長い1枚のページをやめ、上のタブ・下のタブバーで押した欄だけを表示する。
+    // ホーム（#top）は、日経平均・保有資産・今日やること・検索・今後の予定。
+    // ほかの欄の中の銘柄へのリンク（サマリーの銘柄名など）を押したときは、その銘柄がある欄に切り替えてから移動する。
+    var wrap = document.querySelector(".wrap");
     var nav = document.getElementById("section-nav");
-    if (!nav || !("IntersectionObserver" in window)) return;
+    if (!wrap || !nav) return;
     var links = Array.prototype.slice.call(document.querySelectorAll("#section-nav a, #tabbar a"));
-    var header = document.querySelector(".appbar");
-    var top = header ? header.offsetHeight : 64;
-    var visible = {};
-    var observer = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) { visible[entry.target.id] = entry.isIntersecting; });
-      var current = null;
-      document.querySelectorAll("section[id]").forEach(function (s) {
-        if (!current && visible[s.id]) current = s.id;
-      });
+    var pages = Array.prototype.slice.call(wrap.children).filter(function (el) {
+      return el.tagName === "SECTION" && el.id && el.id !== "top";
+    });
+    var homeParts = Array.prototype.slice.call(wrap.children).filter(function (el) {
+      return pages.indexOf(el) < 0 && el.tagName !== "FOOTER";
+    });
+    document.documentElement.classList.add("paged");
+    var current = null;
+    function pageOf(hash) {
+      if (!hash || hash.length < 2) return "top";
+      var el = document.getElementById(decodeURIComponent(hash.slice(1)));
+      if (!el) return null;
+      for (var i = 0; i < pages.length; i++) {
+        if (pages[i] === el || pages[i].contains(el)) return pages[i].id;
+      }
+      return "top";
+    }
+    function show(id) {
+      if (!id || id === current) return false;
+      current = id;
+      pages.forEach(function (p) { p.classList.toggle("is-off", p.id !== id); });
+      homeParts.forEach(function (el) { el.classList.toggle("is-off", id !== "top"); });
       links.forEach(function (a) {
-        var on = a.getAttribute("href").slice(1) === current;
+        var on = a.getAttribute("href").slice(1) === id;
         a.classList.toggle("active", on);
-        if (on) a.setAttribute("aria-current", "true");
+        if (on) a.setAttribute("aria-current", "page");
         else a.removeAttribute("aria-current");
         if (on && a.parentElement === nav) {
           var left = a.offsetLeft - nav.clientWidth / 2 + a.offsetWidth / 2;
           nav.scrollTo({ left: left, behavior: "smooth" });
         }
       });
-    }, { rootMargin: "-" + (top + 8) + "px 0px -55% 0px" });
-    document.querySelectorAll("section[id]").forEach(function (s) { observer.observe(s); });
+      return true;
+    }
+    // ほかの処理（折りたたんだカードを開くなど）やブラウザの移動より先に、表示する欄を切り替える
+    document.addEventListener("click", function (e) {
+      var link = e.target.closest('a[href^="#"]');
+      if (!link) return;
+      var href = link.getAttribute("href");
+      var id = pageOf(href);
+      var changed = show(id);
+      // 欄そのもの（タブ）を押したときは、その欄の一番上を出す
+      if (href === "#top" || href === "#" + id) {
+        e.preventDefault();
+        if (location.hash !== href) history.pushState(null, "", href);
+        window.scrollTo(0, 0);
+      } else if (changed && location.hash === href) {
+        // 同じリンクをもう一度押したときは hashchange が起きないので、ここで移動する
+        var el = document.getElementById(decodeURIComponent(href.slice(1)));
+        if (el) { e.preventDefault(); el.scrollIntoView(); }
+      }
+    }, true);
+    function fromHash() {
+      var id = pageOf(location.hash);
+      if (id) show(id);
+    }
+    window.addEventListener("hashchange", fromHash);
+    window.addEventListener("popstate", function () { fromHash(); if (pageOf(location.hash) === location.hash.slice(1) || !location.hash) window.scrollTo(0, 0); });
+    fromHash();
+    if (location.hash && location.hash !== "#top" && location.hash.slice(1) !== current) {
+      var target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (target) target.scrollIntoView();
+    }
   })();
   (function () {
     var button = document.getElementById("back-to-top");
