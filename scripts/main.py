@@ -28,7 +28,6 @@ from market_signals import buy_call_performance, market_regime, sector_situation
 from history import annotate_streaks, apply_group_results, fill_failed_from_history, load_history, save_history
 from notify import failed_analysis_alert, find_newly_flagged_sell, find_newly_strong_buy, send_notification_email, send_plain_email
 from sell_once import evaluate_sell_once, load_signals, save_signals
-from swing import build_swing
 from trade_rules import evaluate as evaluate_trade_rules
 from trade_rules import load_state as load_trade_rule_state
 from trade_rules import normalize_rules
@@ -56,7 +55,6 @@ logger = logging.getLogger(__name__)
 
 _ROOT = Path(__file__).resolve().parent.parent
 _CONFIG_DIR = _ROOT / "config"
-_DATA_DIR = _ROOT / "data"
 _TEMPLATES_DIR = _ROOT / "templates"
 _OUTPUT_PATH = _ROOT / "docs" / "index.html"
 _HISTORY_PATH = _ROOT / "data" / "analysis_history.json"
@@ -498,11 +496,6 @@ def main() -> None:
             r["trade_rule_state"] = state
     rule_alerts = [r for r in portfolio_results if (r.get("trade_rule_state") or {}).get("new")]
 
-    # 週・月トレの別枠（config/swing.yaml、2026-12-22〜）。AIの判定にはかけず、的中率の記録（track_record）・履歴（history）・
-    # サマリー・厳選にも渡さない。株価だけから計算した表示用のデータを、レポートにそのまま渡す。
-    swing_path = _CONFIG_DIR / "swing.yaml"
-    swing = build_swing(_load_yaml(swing_path) if swing_path.exists() else None, _DATA_DIR / "swing_backtest.json")
-
     logger.info("レポートを生成中...")
     generate_report(
         watchlist_results,
@@ -525,7 +518,6 @@ def main() -> None:
         trade_rules=trade_rules,
         dividend_results=dividend_results,
         dividend_config=dividend_config,
-        swing=swing,
     )
     # ページが開いたときに読む日経平均の値。夕方に update_market_quote.py がその日の終値で書き直す。
     write_market_json(_OUTPUT_PATH.parent / "market.json", nikkei)

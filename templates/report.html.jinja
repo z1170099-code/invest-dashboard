@@ -1005,20 +1005,6 @@
   .group-perf th { font-weight: 700; color: var(--text-muted); font-size: 0.72rem; }
   .group-perf td { font-weight: 600; }
   /* 分野ごとの成績を、業種全体の動きと銘柄選びに分けた表（的中率の欄） */
-  /* 週・月トレ（別枠）。的中率とは別の集計で、判定は出さない */
-  .swing-wrap { overflow-x: auto; margin-top: 8px; }
-  .swing-tbl { width: 100%; border-collapse: collapse; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
-  .swing-tbl th, .swing-tbl td { padding: 7px 6px; border-bottom: 1px solid var(--gridline); text-align: right; white-space: nowrap; }
-  .swing-tbl tr:last-child td { border-bottom: none; }
-  .swing-tbl th:first-child, .swing-tbl td:first-child { text-align: left; white-space: normal; min-width: 7em; }
-  .swing-tbl th { font-weight: 700; color: var(--text-muted); font-size: 0.72rem; vertical-align: bottom; }
-  .swing-tbl td { font-weight: 600; }
-  .swing-tbl .sw-code { display: block; font-size: 0.7rem; font-weight: 500; color: var(--text-muted); }
-  .swing-tbl.sw-result td { white-space: normal; text-align: left; vertical-align: top; }
-  .swing-tbl.sw-result td:first-child { min-width: 6em; color: var(--text-muted); }
-  .swing-calc { display: flex; flex-wrap: wrap; gap: 10px 14px; margin: 8px 0; }
-  .swing-calc label { display: flex; flex-direction: column; gap: 3px; font-size: 0.74rem; color: var(--text-muted); font-weight: 700; }
-  .swing-calc input, .swing-calc select { font: inherit; font-size: 0.9rem; padding: 7px 8px; border: 1px solid var(--gridline); border-radius: 8px; background: var(--surface, transparent); color: var(--text-primary); min-width: 8em; }
   .split-perf-wrap { overflow-x: auto; }
   .split-perf { width: 100%; border-collapse: collapse; font-size: 0.8rem; font-variant-numeric: tabular-nums; margin-top: 4px; }
   .split-perf th, .split-perf td { padding: 7px 5px; border-bottom: 1px solid var(--gridline); text-align: right; white-space: nowrap; }
@@ -1420,7 +1406,6 @@
     <a href="#watchlist">ウォッチリスト</a>
     <a href="#candidates">注目テーマ</a>
     <a href="#crypto">暗号資産</a>
-    {% if swing %}<a href="#swing">週・月トレ</a>{% endif %}
     <a href="#news">ニュース</a>
     <a href="#accuracy">的中率</a>
     <a href="#compare">AIくらべ</a>
@@ -2362,125 +2347,6 @@
     </details>
     {{ card_list(crypto, "暗号資産の候補銘柄が登録されていません。") }}
   </section>
-
-  {% if swing %}
-  <section id="swing">
-    <h2>週・月トレ（別枠） <span class="h2-count">{{ swing.universe_n }}銘柄</span></h2>
-    <details class="section-note warn" open>
-      <summary>⚠ ここはAIの買い・売りの判定を出さない別枠です</summary>
-      <ul>
-        <li><b>的中率・サマリー・厳選・買い候補の成績には入りません。</b>この枠はAIに判定させず、株価だけから数字を出しているので、記録（track_record）にも残していません。</li>
-        <li>個人の短期売買は、平均すると手数料を引いて負けるという研究が多くあります（台湾の全取引記録では、デイトレーダー全体の損益が15年連続でマイナス。Barber他）。週・月単位だけを調べた研究は見つかっていないため、これは間接的な根拠です。</li>
-        <li>だからここでは、当てる道具ではなく、<b>「1回でいくらまで失うか」から買う金額を決める道具</b>を出します。</li>
-      </ul>
-    </details>
-
-    <div class="allocation-box">
-      <h3>これだけ動く（{{ swing.period[0] }}〜{{ swing.period[1] }}の実際の値動き）</h3>
-      <p class="allocation-note" style="margin:0 0 6px">「週・月の幅（90%）」は、過去の週（5営業日）・月（20営業日）の変化の絶対値のうち、90%がこの幅以内に収まったという意味です。残り10%はそれを超えます。</p>
-      <div class="swing-wrap">
-        <table class="swing-tbl">
-          <thead><tr><th>銘柄</th><th>年率の値動き<br>(直近60日)</th><th>1日の平均幅<br>(ATR)</th><th>週の幅<br>(90%)</th><th>月の幅<br>(90%)</th><th>最悪の月</th><th>直近1年の<br>最大下落</th><th>50日線</th></tr></thead>
-          <tbody>
-          {% for r in swing.rows %}
-          <tr>
-            <td>{{ r.name }}<span class="sw-code">{{ r.symbol }}</span></td>
-            <td>{{ "%.0f"|format(r.vol_ann * 100) }}%</td>
-            <td>{{ "%.1f"|format(r.atr_pct * 100) }}%</td>
-            <td>±{{ "%.0f"|format(r.week_p90 * 100) }}%</td>
-            <td>±{{ "%.0f"|format(r.month_p90 * 100) }}%</td>
-            <td class="gain-down">{{ "%.0f"|format(r.worst_month * 100) }}%</td>
-            <td class="gain-down">{{ "%.0f"|format(r.dd_1y * 100) }}%</td>
-            <td>{{ "上" if r.above_ma50 else "下" }}</td>
-          </tr>
-          {% endfor %}
-          </tbody>
-        </table>
-      </div>
-      <p class="allocation-note"><b>一斉に動きます。</b>
-        {% if swing.avg_corr is not none %}週次リターンの平均相関は {{ "%.2f"|format(swing.avg_corr) }}。{% endif %}
-        全部を等金額で持った場合でも、最悪の月は {{ "%.0f"|format(swing.basket_worst_month * 100) }}%、期間中の最大下落は {{ "%.0f"|format(swing.basket_dd * 100) }}% でした。
-        銘柄を増やしても、同じ材料（半導体の需要・金利・AI投資の見直し）で同時に下がるので、分散にはなりにくいです。</p>
-
-      <h3>1回の損失上限から、買う金額を決める</h3>
-      <p class="allocation-note" style="margin:0 0 4px">「負けたらいくらまで」を先に決め、ストップ（やめる価格）までの幅で割ります。値動きの激しい銘柄ほど、買う金額は自然に小さくなります。入力した数字はこのページの中だけで使い、どこにも送りません。</p>
-      <div class="swing-calc">
-        <label>投資に使える資金（円）<input type="text" inputmode="numeric" id="sw-cap" value="1000000"></label>
-        <label>1回で失ってよい割合<select id="sw-risk"><option value="0.005">0.5%</option><option value="0.01" selected>1%</option><option value="0.02">2%</option><option value="0.03">3%</option></select></label>
-        <label>ストップ幅（1日の平均幅の何倍）<select id="sw-k"><option value="1.5">1.5倍（近い）</option><option value="2" selected>2倍</option><option value="3">3倍（遠い）</option></select></label>
-        <label>銘柄<select id="sw-sym">{% for r in swing.rows %}<option value="{{ r.symbol }}">{{ r.name }}</option>{% endfor %}</select></label>
-      </div>
-      <div id="sw-out" aria-live="polite"></div>
-      <p class="allocation-note">資金は円で入力します。米国株は、株価がドルのままなので、株数は目安です（為替で円換算して買う金額を決めてください）。決算や夜間のギャップでは、ストップの価格より不利な値段で約定することがあるので、実際の損失はこれより大きくなりえます。</p>
-    </div>
-
-    <div class="allocation-box">
-      <h3>週・月のルール売買は、持ち続けるより良かったのか（過去の検証）</h3>
-      {% if swing.backtest %}
-      <p class="allocation-note" style="margin:0 0 6px">{{ swing.backtest.period[0] }}〜{{ swing.backtest.period[1] }}、同じAI関連{{ swing.backtest.n }}銘柄。手数料は片道0.1%、先読みなし（翌営業日から効く）。この表は別のプログラム（AI投資アシスタント）で計算した結果を載せたもので、このページの毎日の更新では計算し直しません。</p>
-      <div class="swing-wrap">
-        <table class="swing-tbl">
-          <thead><tr><th>ルール</th><th>年率リターン</th><th>値動き(年率)</th><th>最大下落</th><th>シャープ</th><th>投資している日</th></tr></thead>
-          <tbody>
-          {% for key, x in swing.backtest.rules.items() %}
-          <tr>
-            <td>{{ x.name }}</td>
-            <td>{{ "%.1f"|format(x.cagr * 100) }}%</td>
-            <td>{{ "%.0f"|format(x.vol * 100) }}%</td>
-            <td class="gain-down">{{ "%.0f"|format(x.maxdd * 100) }}%</td>
-            <td>{% if x.sharpe is not none %}{{ "%.2f"|format(x.sharpe) }}{% else %}—{% endif %}</td>
-            <td>{{ "%.0f"|format(x.invested * 100) }}%</td>
-          </tr>
-          {% endfor %}
-          </tbody>
-        </table>
-      </div>
-      <p class="allocation-note">銘柄は「今のAI関連の勝ち組」を後から選んでいるので、買い持ちの成績は実際より良く出ます（後知恵の偏り）。ルールの数も少ない検証なので断定はできませんが、<b>頻繁に売買すると勝てる、とは言えない</b>結果です。</p>
-      {% else %}
-      <p class="allocation-note">検証の結果ファイル（data/swing_backtest.json）が見つかりません。</p>
-      {% endif %}
-    </div>
-
-    <details class="section-note info">
-      <summary>📝 始める前に決めておくこと</summary>
-      <ul>
-        <li><b>1回の損失上限</b>（上の計算機。資金の1%前後から）</li>
-        <li><b>やめる条件を価格で</b>（例: 買値からATRの2倍下、または50日線割れ）。決めたら動かさない</li>
-        <li><b>同時に持つ数</b>: 一斉に動くので、AI関連は合計で資金の一部（例: 3割まで）に</li>
-        <li><b>決算の前後</b>: 決算日はギャップ（寄り付きで大きく飛ぶ）で、ストップの価格では売れないことがある</li>
-        <li><b>税金・手数料</b>: 日本の特定口座は利益に約20%の課税。損失は他の株の利益と相殺でき、確定申告すれば3年繰り越せる（税務は税理士・国税庁で確認を）</li>
-      </ul>
-      数字は参考情報で、売買の指示ではありません。判断は自分で行い、最新の情報は各社のIRで確認してください。
-    </details>
-    <script type="application/json" id="swing-data">{{ swing_json|safe }}</script>
-    <script>
-    (function () {
-      var el = document.getElementById("swing-data");
-      if (!el) return;
-      var D = JSON.parse(el.textContent), out = document.getElementById("sw-out");
-      function $(id) { return document.getElementById(id); }
-      function pct(v, d) { return (v * 100).toFixed(d == null ? 1 : d) + "%"; }
-      function fmt(v, d) { return Number(v).toLocaleString("ja-JP", { maximumFractionDigits: d, minimumFractionDigits: d }); }
-      function calc() {
-        var sym = $("sw-sym").value, r = null, i;
-        for (i = 0; i < D.rows.length; i++) if (D.rows[i].symbol === sym) r = D.rows[i];
-        var cap = Number(($("sw-cap").value || "").replace(/[,，\s]/g, ""));
-        var rk = Number($("sw-risk").value), k = Number($("sw-k").value);
-        if (!r || !(cap > 0)) { out.textContent = ""; return; }
-        var stop = r.atr_pct * k, amt = Math.min(cap * rk / stop, cap * D.max_share), capped = amt >= cap * D.max_share;
-        var d = r.price < 100 ? 2 : 0, us = r.market === "US";
-        out.innerHTML = '<table class="swing-tbl sw-result"><tbody>'
-          + '<tr><td>ストップ幅</td><td><b>' + pct(stop) + '</b>（株価 ' + fmt(r.price, d) + ' → やめる価格 ' + fmt(r.price * (1 - stop), d) + (us ? ' ドル' : ' 円') + '）</td></tr>'
-          + '<tr><td>買う金額の上限</td><td><b>' + fmt(Math.round(amt), 0) + '円</b>（資金の' + pct(amt / cap, 0) + (capped ? '・1銘柄は資金の' + pct(D.max_share, 0) + 'まで' : '') + '）</td></tr>'
-          + '<tr><td>ストップに掛かったときの損失</td><td>約' + fmt(Math.round(amt * stop), 0) + '円（資金の' + pct(amt * stop / cap, 1) + '）</td></tr>'
-          + '<tr><td>この銘柄の月の幅</td><td>90%の月は±' + pct(r.month_p90, 0) + '以内（残り10%はそれを超える）</td></tr></tbody></table>';
-      }
-      ["sw-cap", "sw-risk", "sw-k", "sw-sym"].forEach(function (id) { $(id).addEventListener("input", calc); $(id).addEventListener("change", calc); });
-      calc();
-    })();
-    </script>
-  </section>
-  {% endif %}
 
   <section id="news">
     <h2>世界情勢・マクロ経済ニュース</h2>
