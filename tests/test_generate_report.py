@@ -988,3 +988,36 @@ def test_generate_report_compares_buying_every_call_with_the_market(tmp_path):
     assert "厳選を全部買った場合" in pick and "+3.0%" in pick and "1.5ポイント上" in pick and "gain-up" in pick
     assert "売り候補は、売った株がその後どれだけ動いたかで" in html
     assert "全銘柄を買った場合" not in html and "全銘柄を売った場合" not in html
+
+
+def test_generate_report_shows_streak_days_next_to_the_name(tmp_path):
+    """銘柄名の横と売買サマリーに、買い候補・売り候補・売却検討が何日連続かを出す（2026-12-22〜）。"""
+    from pathlib import Path
+
+    import track_record
+
+    assert gr._streak_label({"streak_days": 1}) == "初日"
+    assert gr._streak_label({"streak_days": 5}) == "5日連続"
+    assert gr._streak_label({"streak_days": None}) is None and gr._streak_label({}) is None
+
+    watch = [
+        _analysis("AAA", "連続中の銘柄", 40, "買い候補", streak_days=5),
+        _analysis("BBB", "新しい銘柄", 35, "買い候補", streak_days=1),
+        _analysis("CCC", "様子見の銘柄", 0, "様子見"),
+    ]
+    holdings = [_analysis("HHH", "保有銘柄", -30, "売却検討", streak_days=3, purchase_date="2026-01-01",
+                          purchase_price=900, amount_invested_jpy=1000, gain_loss_pct=-5.0)]
+    output = tmp_path / "index.html"
+    gr.generate_report(
+        watch, [], holdings, [],
+        track_record.build_accuracy_summary(track_record.load_track_record(tmp_path / "none.json")),
+        Path(__file__).resolve().parent.parent / "templates",
+        output,
+    )
+    html = output.read_text(encoding="utf-8")
+    assert '<span class="symbol">AAA</span><span class="streak-tag" title="買い候補が続いている日数">5日連続</span>' in html
+    assert '<span class="symbol">BBB</span><span class="streak-tag" title="買い候補が続いている日数">初日</span>' in html
+    assert '<span class="symbol">CCC</span></div>' in html  # 様子見には付けない
+    assert '<span class="symbol">HHH</span><span class="streak-tag" title="売却検討が続いている日数">3日連続</span>' in html
+    # 売買サマリーの行にも出る
+    assert '<span class="summary-name">連続中の銘柄</span><span class="streak-tag">5日連続</span>' in html

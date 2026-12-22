@@ -905,7 +905,20 @@
   }
   li:nth-child(-n+3) > .summary-link .summary-rank { background: var(--accent-soft); color: var(--accent); }
   .summary-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .summary-line { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
   .summary-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* 買い候補・売り候補・売却検討が何日続いているか（2026-12-22〜） */
+  .streak-tag {
+    flex: none;
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-radius: 6px;
+    padding: 0 6px;
+    white-space: nowrap;
+  }
   .summary-group { color: var(--text-muted); font-size: 0.7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .summary-score {
     flex: none;
@@ -1565,7 +1578,7 @@
           <span class="avatar rank-badge{% if rank is number and rank <= 3 %} top{% endif %}" aria-label="{{ rank }}位">{{ rank }}</span>
           <div class="cs-title">
             <div class="cs-name"><span class="name">{{ t.name }}</span></div>
-            <div class="cs-sub"><span class="symbol">{{ t.symbol }}</span>{% if t.dividend and t.dividend.yield_display %}<span class="cs-yield">{{ t.dividend.yield_display }}</span>{% elif t.theme %}<span>{{ t.theme }}</span>{% endif %}</div>
+            <div class="cs-sub"><span class="symbol">{{ t.symbol }}</span>{% if t.streak_label %}<span class="streak-tag" title="{{ t.recommendation }}が続いている日数">{{ t.streak_label }}</span>{% endif %}{% if t.dividend and t.dividend.yield_display %}<span class="cs-yield">{{ t.dividend.yield_display }}</span>{% elif t.theme %}<span>{{ t.theme }}</span>{% endif %}</div>
           </div>
           {{ spark(t.chart) }}
           <div class="cs-quote">
@@ -1709,7 +1722,7 @@
           <span class="avatar" aria-hidden="true">{{ h.name[:1] }}</span>
           <div class="cs-title">
             <div class="cs-name"><span class="name">{{ h.name }}</span></div>
-            <div class="cs-sub"><span class="symbol">{{ h.symbol }}</span>{% if h.account_type != "NISA" %}<span class="market-tag">{{ h.account_type }}</span>{% endif %}</div>
+            <div class="cs-sub"><span class="symbol">{{ h.symbol }}</span>{% if h.streak_label %}<span class="streak-tag" title="{{ h.recommendation }}が続いている日数">{{ h.streak_label }}</span>{% endif %}{% if h.account_type != "NISA" %}<span class="market-tag">{{ h.account_type }}</span>{% endif %}</div>
           </div>
           {{ spark(h.chart) }}
           <div class="cs-quote">
@@ -1766,7 +1779,7 @@
     <li data-symbol="{{ t.symbol }}">
       <a class="summary-link" href="#{{ t.anchor_id }}">
         <span class="summary-rank">{{ loop.index }}</span>
-        <span class="summary-main"><span class="summary-name">{{ t.name }}</span><span class="summary-group">{{ t.group }}</span></span>
+        <span class="summary-main"><span class="summary-line"><span class="summary-name">{{ t.name }}</span>{% if t.streak_label %}<span class="streak-tag">{{ t.streak_label }}</span>{% endif %}</span><span class="summary-group">{{ t.group }}</span></span>
         <span class="summary-score {{ side }}">{{ t.score_display }}</span>
       </a>
     </li>

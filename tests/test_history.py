@@ -120,3 +120,61 @@ def test_apply_group_results_does_not_touch_other_groups():
     results = []  # watchlistグループの結果が0件でも、holdingグループのエントリは残す
     apply_group_results(history, "watchlist", results)
     assert "holding:AAPL:2026-01-01" in history
+
+
+def test_next_streak_counts_days_of_the_same_action_call():
+    """買い候補・売り候補・売却検討が何日連続か（2026-12-22〜）。様子見などは数えない。"""
+    from history import next_streak
+
+    prev = {"date": "2026-12-20", "streak": {"recommendation": "買い候補", "days": 3}}
+    assert next_streak(prev, "買い候補", "2026-12-21") == 4
+    assert next_streak(prev, "買い候補", "2026-12-20") == 3  # 同じ日にもう一度実行しても増やさない
+    assert next_streak(prev, "買い候補", "2026-12-23") == 4  # 3日空いたところまでは連続とみなす
+    assert next_streak(prev, "買い候補", "2026-12-24") == 1  # 4日以上空いたら数え直す
+    assert next_streak(prev, "売り候補", "2026-12-21") == 1  # 判定が変わったら1日目
+    assert next_streak(prev, "様子見", "2026-12-21") is None
+    assert next_streak(prev, "保有継続", "2026-12-21") is None
+    assert next_streak(None, "売却検討", "2026-12-21") == 1
+    assert next_streak({"date": "2026-12-20"}, "買い候補", "2026-12-21") == 1  # この機能の前の記録
+
+
+def test_apply_group_results_stores_the_streak_of_the_shown_call():
+    """履歴には、ページに出す判定（様子見に下げたあと）の連続日数を残す。"""
+    import history as h
+
+    history = {"watchlist:A": {"date": "2000-01-01", "recommendation": "買い候補",
+                               "streak": {"recommendation": "買い候補", "days": 2}}}
+    today = h.today_str()
+    history["watchlist:A"]["date"] = (h.dt.date.fromisoformat(today) - h.dt.timedelta(days=1)).isoformat()
+    results = [
+        {"symbol": "A", "recommendation": "買い候補", "score": 30},
+        {"symbol": "B", "recommendation": "様子見", "score": 0, "guard": {"ai_recommendation": "買い候補", "reason": "volatile"}},
+    ]
+    h.apply_group_results(history, "watchlist", results)
+    assert history["watchlist:A"]["streak"] == {"recommendation": "買い候補", "days": 3}
+    assert "streak" not in history["watchlist:B"]  # 様子見に下げたので、AIは買い候補でもページの判定は様子見
+    assert history["watchlist:B"]["recommendation"] == "買い候補"
+
+
+def test_annotate_streaks_marks_results_and_keeps_the_previous_count_for_failures():
+    import history as h
+
+    today = h.today_str()
+    yesterday = (h.dt.date.fromisoformat(today) - h.dt.timedelta(days=1)).isoformat()
+    history = {
+        "candidate:A": {"date": yesterday, "streak": {"recommendation": "買い候補", "days": 4}},
+        "candidate:F": {"date": yesterday, "streak": {"recommendation": "売り候補", "days": 7}},
+        "holding:H:2026-01-01": {"date": yesterday, "streak": {"recommendation": "売却検討", "days": 2}},
+    }
+    results = [
+        {"symbol": "A", "recommendation": "買い候補"},
+        {"symbol": "N", "recommendation": "売り候補"},
+        {"symbol": "Q", "recommendation": "様子見"},
+        # 分析に失敗して前回の判定を表示している銘柄は、前回の連続日数のまま（増やさない）
+        {"symbol": "F", "recommendation": "売り候補", "analysis_failed": True},
+    ]
+    h.annotate_streaks(history, "candidate", results)
+    assert [r["streak_days"] for r in results] == [5, 1, None, 7]
+    holdings = [{"symbol": "H", "purchase_date": "2026-01-01", "recommendation": "売却検討"}]
+    h.annotate_streaks(history, "holding", holdings)
+    assert holdings[0]["streak_days"] == 3

@@ -169,6 +169,14 @@ def _build_key_metrics(price_stats: dict | None) -> list[dict]:
     return metrics
 
 
+def _streak_label(result: dict) -> str | None:
+    """銘柄名の横に出す連続日数。買い候補・売り候補・売却検討が何日続いているか（2026-12-22〜）。初日は「初日」。"""
+    days = result.get("streak_days")
+    if not isinstance(days, int) or days < 1:
+        return None
+    return "初日" if days == 1 else f"{days}日連続"
+
+
 def _build_view_model(result: dict, group: str = "") -> dict:
     price_stats = result.get("price_stats") or {}
     status = _STATUS_MAP.get(result.get("recommendation"), _STATUS_MAP["分析失敗"])
@@ -183,6 +191,7 @@ def _build_view_model(result: dict, group: str = "") -> dict:
         "theme": result.get("theme", ""),
         "group": group,
         "recommendation": result.get("recommendation", "分析失敗"),
+        "streak_label": _streak_label(result),
         "horizon": result.get("horizon"),
         "status_key": status["key"],
         "status_icon": status["icon"],
@@ -538,6 +547,7 @@ def _build_holding_view_model(result: dict) -> dict:
         "account": holding_account(result),
         "account_type": result.get("account_type") or "NISA",
         "recommendation": result.get("recommendation", "分析失敗"),
+        "streak_label": _streak_label(result),
         "status_key": status["key"],
         "status_icon": status["icon"],
         "reasoning": result.get("reasoning", ""),

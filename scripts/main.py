@@ -25,7 +25,7 @@ from generate_report import generate_report
 from buy_guard import PICK_GROUPS, apply_buy_guard, apply_sell_guard, mark_picks
 from market_quote import NIKKEI, fill_missing_closes, nikkei_quote, quote_view, read_market_json, write_market_json
 from market_signals import buy_call_performance, market_regime, sector_situation
-from history import apply_group_results, fill_failed_from_history, load_history, save_history
+from history import annotate_streaks, apply_group_results, fill_failed_from_history, load_history, save_history
 from notify import failed_analysis_alert, find_newly_flagged_sell, find_newly_strong_buy, send_notification_email, send_plain_email
 from sell_once import evaluate_sell_once, load_signals, save_signals
 from swing import build_swing
@@ -466,6 +466,19 @@ def main() -> None:
             apply_sell_guard(results, group)
         for group in PICK_GROUPS:
             mark_picks(pick_groups[group], group, low_themes)
+
+    # 買い候補・売り候補・売却検討が何日連続で出ているか（ページに出す判定で数える。様子見に下げたあと）
+    for group, results in (
+        ("watchlist", watchlist_results),
+        ("candidate", candidate_results),
+        ("yutai", yutai_results),
+        ("dividend", dividend_results),
+        ("sector", sector_results),
+        ("sector_member", sector_member_results),
+        ("tsumitate_fund", tsumitate_fund_results),
+        ("holding", portfolio_results),
+    ):
+        annotate_streaks(history, group, results)
 
     # sell_once を設定した保有銘柄は、条件を満たした最初の日に1回だけ売却の合図を出す。
     sell_signals = load_signals(_SELL_SIGNALS_PATH)
