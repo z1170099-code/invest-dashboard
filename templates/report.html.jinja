@@ -49,7 +49,7 @@
     --shadow: 0 1px 2px rgba(16,24,40,0.04), 0 2px 8px rgba(16,24,40,0.05);
     --radius: 16px;
     --maxw: 920px;
-    --header-h: 104px;
+    --header-h: 144px;
   }
   @media (prefers-color-scheme: dark) {
     :root:where(:not([data-theme="light"])) {
@@ -720,7 +720,13 @@
   .show-more:hover { background: var(--surface-2); }
   .show-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   /* 銘柄検索。結果の行はお気に入りと同じ見た目 */
-  .stock-search { margin: 0 0 18px; }
+  .stock-search { position: relative; max-width: var(--maxw); margin: 0 auto; padding: 6px 16px 2px; }
+  .search-panel {
+    position: absolute; left: 16px; right: 16px; top: calc(100% + 4px); z-index: 60;
+    max-height: min(60vh, 460px); overflow-y: auto; overscroll-behavior: contain;
+    padding: 4px 8px 8px; background: var(--surface-1);
+    border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+  }
   .search-field {
     display: flex; align-items: center; gap: 8px;
     background: var(--surface-1); border: 1px solid var(--border); border-radius: 999px;
@@ -1394,6 +1400,17 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/></svg>
     </button>
   </div>
+  {# 2026-12-23: どのタブからでも使えるよう、検索欄はホームの途中から上の固定部分に移した。結果は下に重ねて出す #}
+  <div class="stock-search" id="stock-search" role="search" hidden>
+    <label class="search-field">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input type="search" id="search-input" placeholder="銘柄名・コード・テーマで探す" aria-label="銘柄名・コード・テーマ・用語で探す" autocomplete="off" enterkeyhint="search">
+    </label>
+    <div class="search-panel" id="search-panel" hidden>
+      <p class="search-status" id="search-status" aria-live="polite"></p>
+      <ul class="fav-list" id="search-list" hidden></ul>
+    </div>
+  </div>
   <nav class="section-nav" id="section-nav" aria-label="セクションへ移動">
     <a href="#summary">サマリー</a>
     <a href="#guide">買い方</a>
@@ -1846,15 +1863,6 @@
     <p class="summary-empty">本日は該当する銘柄がありません。</p>
     {% endif %}
   {% endmacro %}
-
-  <div class="stock-search" id="stock-search" role="search" hidden>
-    <label class="search-field">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-      <input type="search" id="search-input" placeholder="銘柄名・コード・テーマ・用語で探す" aria-label="銘柄名・コード・テーマ・用語で探す" autocomplete="off" enterkeyhint="search">
-    </label>
-    <p class="search-status" id="search-status" aria-live="polite"></p>
-    <ul class="fav-list" id="search-list" hidden></ul>
-  </div>
 
   {% if upcoming_events %}
   <div class="upcoming" id="upcoming">
@@ -3185,6 +3193,7 @@
     var searchInput = document.getElementById("search-input");
     var searchList = document.getElementById("search-list");
     var searchStatus = document.getElementById("search-status");
+    var searchPanel = document.getElementById("search-panel");
     var SEARCH_MAX = 20;
     function norm(text) {
       // ひらがなはカタカナにそろえる（「とよた」でも「トヨタ」が見つかる）
@@ -3225,7 +3234,7 @@
       if (!searchInput) return;
       var q = norm(searchInput.value);
       searchList.textContent = "";
-      if (!q) { searchList.hidden = true; searchStatus.textContent = ""; return; }
+      if (!q) { searchPanel.hidden = true; searchList.hidden = true; searchStatus.textContent = ""; return; }
       var hits = searchIndex.filter(function (e) { return e.text.indexOf(q) >= 0; });
       var terms = termIndex.filter(function (t) { return t.text.indexOf(q) >= 0; });
       terms.forEach(function (t) { searchList.appendChild(termRow(t)); });
@@ -3240,7 +3249,19 @@
     }
     if (searchBox && searchIndex.length) {
       searchBox.hidden = false;
-      searchInput.addEventListener("input", renderSearch);
+      var openSearch = function () { renderSearch(); searchPanel.hidden = !norm(searchInput.value); };
+      searchInput.addEventListener("input", openSearch);
+      searchInput.addEventListener("focus", openSearch);
+      searchInput.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") searchPanel.hidden = true;
+        // スマホのキーボードの「検索」を押したら、キーボードを閉じて結果を見やすくする
+        if (e.key === "Enter" && !e.isComposing) searchInput.blur();
+      });
+      // 結果の銘柄を選んだとき・検索欄の外を押したときは結果を閉じる（結果の中の☆では閉じない）
+      document.addEventListener("click", function (e) {
+        if (e.target.closest("#search-list a")) { searchInput.value = ""; searchPanel.hidden = true; }
+        else if (e.target.isConnected && !searchBox.contains(e.target)) searchPanel.hidden = true;
+      });
     }
 
     Object.keys(cardsBySymbol).forEach(function (s) {
