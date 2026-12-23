@@ -2076,3 +2076,10 @@ candidates:
     theme: "防衛・地政学"
     risk_level: "high"
     nisa_growth_eligible: true
+
+  - symbol: "ANT"
+    name: "Anthropic"
+    market: "US"
+    theme: "AI（生成AI）"
+    risk_level: "high"
+    nisa_growth_eligible: true
