@@ -834,7 +834,8 @@ candidates:
     risk_level: "high"
     nisa_growth_eligible: true
 
-  # --- 2026-12-22 追加: 楽天証券アプリのテーマランキング（人気・急上昇）に出ていたテーマの銘柄 ---
+  # --- 2026-12-22 追加: 楽天証券アプリのテーマランキング（人気）に出ていたテーマの銘柄 ---
+  # 急上昇のテーマ（文具・葬祭・リースなど）の銘柄も一度入れたが、2026-12-23 のユーザーの指示で外した。
   # テーマ名は楽天証券の表示に合わせた。業種の代表銘柄（sectors.yaml）にもある銘柄は、そちらの判定と同じものを使う。
   # レアアース
   - symbol: "6330.T"
@@ -967,28 +968,6 @@ candidates:
     risk_level: "high"
     nisa_growth_eligible: true
 
-  # 太陽光発電関連
-  - symbol: "1407.T"
-    name: "ウエストホールディングス"
-    market: "JP"
-    theme: "太陽光発電関連"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "9519.T"
-    name: "レノバ"
-    market: "JP"
-    theme: "太陽光発電関連"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "6255.T"
-    name: "エヌ・ピー・シー"
-    market: "JP"
-    theme: "太陽光発電関連"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
   # データセンター
   - symbol: "3774.T"
     name: "インターネットイニシアティブ"
@@ -1038,269 +1017,6 @@ candidates:
     name: "石川製作所"
     market: "JP"
     theme: "防衛・地政学"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  # 中国関連
-  - symbol: "6301.T"
-    name: "コマツ"
-    market: "JP"
-    theme: "中国関連"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "4911.T"
-    name: "資生堂"
-    market: "JP"
-    theme: "中国関連"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  # 専門商社
-  - symbol: "8020.T"
-    name: "兼松"
-    market: "JP"
-    theme: "専門商社"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "8078.T"
-    name: "阪和興業"
-    market: "JP"
-    theme: "専門商社"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "9810.T"
-    name: "日鉄物産"
-    market: "JP"
-    theme: "専門商社"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  # 文具
-  - symbol: "7984.T"
-    name: "コクヨ"
-    market: "JP"
-    theme: "文具"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "7976.T"
-    name: "三菱鉛筆"
-    market: "JP"
-    theme: "文具"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "7962.T"
-    name: "キングジム"
-    market: "JP"
-    theme: "文具"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  # M&A
-  - symbol: "2127.T"
-    name: "日本M&Aセンターホールディングス"
-    market: "JP"
-    theme: "M&A"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "6080.T"
-    name: "M&Aキャピタルパートナーズ"
-    market: "JP"
-    theme: "M&A"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "9552.T"
-    name: "M&A総研ホールディングス"
-    market: "JP"
-    theme: "M&A"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  # 冷凍食品
-  - symbol: "2871.T"
-    name: "ニチレイ"
-    market: "JP"
-    theme: "冷凍食品"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "1332.T"
-    name: "ニッスイ"
-    market: "JP"
-    theme: "冷凍食品"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "2802.T"
-    name: "味の素"
-    market: "JP"
-    theme: "冷凍食品"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  # フィットネスクラブ
-  - symbol: "7085.T"
-    name: "カーブスホールディングス"
-    market: "JP"
-    theme: "フィットネスクラブ"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "2378.T"
-    name: "ルネサンス"
-    market: "JP"
-    theme: "フィットネスクラブ"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "4801.T"
-    name: "セントラルスポーツ"
-    market: "JP"
-    theme: "フィットネスクラブ"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "2928.T"
-    name: "RIZAPグループ"
-    market: "JP"
-    theme: "フィットネスクラブ"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  # リース
-  - symbol: "8591.T"
-    name: "オリックス"
-    market: "JP"
-    theme: "リース"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "8593.T"
-    name: "三菱HCキャピタル"
-    market: "JP"
-    theme: "リース"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "8439.T"
-    name: "東京センチュリー"
-    market: "JP"
-    theme: "リース"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "8424.T"
-    name: "芙蓉総合リース"
-    market: "JP"
-    theme: "リース"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  # 含み資産
-  - symbol: "8801.T"
-    name: "三井不動産"
-    market: "JP"
-    theme: "含み資産"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "8802.T"
-    name: "三菱地所"
-    market: "JP"
-    theme: "含み資産"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "8804.T"
-    name: "東京建物"
-    market: "JP"
-    theme: "含み資産"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  # IT関連
-  - symbol: "4307.T"
-    name: "野村総合研究所"
-    market: "JP"
-    theme: "IT関連"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "2327.T"
-    name: "日鉄ソリューションズ"
-    market: "JP"
-    theme: "IT関連"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "4768.T"
-    name: "大塚商会"
-    market: "JP"
-    theme: "IT関連"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  # ハードディスクドライブ
-  - symbol: "WDC"
-    name: "Western Digital"
-    market: "US"
-    theme: "ハードディスクドライブ"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "STX"
-    name: "Seagate Technology"
-    market: "US"
-    theme: "ハードディスクドライブ"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "6594.T"
-    name: "ニデック"
-    market: "JP"
-    theme: "ハードディスクドライブ"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "4004.T"
-    name: "レゾナック・ホールディングス"
-    market: "JP"
-    theme: "ハードディスクドライブ"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "7741.T"
-    name: "HOYA"
-    market: "JP"
-    theme: "ハードディスクドライブ"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  # 葬祭
-  - symbol: "9628.T"
-    name: "燦ホールディングス"
-    market: "JP"
-    theme: "葬祭"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "2485.T"
-    name: "ティア"
-    market: "JP"
-    theme: "葬祭"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "6184.T"
-    name: "鎌倉新書"
-    market: "JP"
-    theme: "葬祭"
     risk_level: "high"
     nisa_growth_eligible: true
 
@@ -1470,49 +1186,11 @@ candidates:
     risk_level: "high"
     nisa_growth_eligible: true
 
-  # フィットネスクラブ
-  - symbol: "PLNT"
-    name: "Planet Fitness"
-    market: "US"
-    theme: "フィットネスクラブ"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  # リース
-  - symbol: "URI"
-    name: "United Rentals"
-    market: "US"
-    theme: "リース"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
   # レアアース
   - symbol: "MP"
     name: "MP Materials"
     market: "US"
     theme: "レアアース"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  # 中国関連
-  - symbol: "BABA"
-    name: "Alibaba Group"
-    market: "US"
-    theme: "中国関連"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "PDD"
-    name: "PDD Holdings"
-    market: "US"
-    theme: "中国関連"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "BIDU"
-    name: "Baidu"
-    market: "US"
-    theme: "中国関連"
     risk_level: "high"
     nisa_growth_eligible: true
 
@@ -1563,14 +1241,6 @@ candidates:
     name: "Lumentum Holdings"
     market: "US"
     theme: "光電融合"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  # 冷凍食品
-  - symbol: "CAG"
-    name: "Conagra Brands"
-    market: "US"
-    theme: "冷凍食品"
     risk_level: "high"
     nisa_growth_eligible: true
 
@@ -1767,28 +1437,6 @@ candidates:
     risk_level: "high"
     nisa_growth_eligible: true
 
-  # 太陽光発電関連
-  - symbol: "FSLR"
-    name: "First Solar"
-    market: "US"
-    theme: "太陽光発電関連"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "ENPH"
-    name: "Enphase Energy"
-    market: "US"
-    theme: "太陽光発電関連"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "NEE"
-    name: "NextEra Energy"
-    market: "US"
-    theme: "太陽光発電関連"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
   # 宇宙・ドローン
   - symbol: "9412.T"
     name: "スカパーJSATホールディングス"
@@ -1797,8 +1445,8 @@ candidates:
     risk_level: "high"
     nisa_growth_eligible: true
 
-  - symbol: "5595.T"
-    name: "QPS研究所"
+  - symbol: "464A.T"
+    name: "QPSホールディングス"
     market: "JP"
     theme: "宇宙・ドローン"
     risk_level: "high"
@@ -1981,24 +1629,9 @@ candidates:
     risk_level: "high"
     nisa_growth_eligible: true
 
-  # 葬祭
-  - symbol: "SCI"
-    name: "Service Corporation International"
-    market: "US"
-    theme: "葬祭"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
   # 蓄電池
   - symbol: "6674.T"
     name: "GSユアサ"
-    market: "JP"
-    theme: "蓄電池"
-    risk_level: "high"
-    nisa_growth_eligible: true
-
-  - symbol: "4080.T"
-    name: "田中化学研究所"
     market: "JP"
     theme: "蓄電池"
     risk_level: "high"
@@ -2081,5 +1714,545 @@ candidates:
     name: "Anthropic"
     market: "US"
     theme: "AI（生成AI）"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  # --- 2026-12-23 追加: 楽天証券の「人気」のテーマの銘柄を増やした（急上昇のテーマを外した分の枠を使う） ---
+  # セキュリティ
+  - symbol: "4258.T"
+    name: "網屋"
+    market: "JP"
+    theme: "セキュリティ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  # 耐量子計算機暗号
+  - symbol: "3040.T"
+    name: "ソリトンシステムズ"
+    market: "JP"
+    theme: "耐量子計算機暗号"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "4288.T"
+    name: "アズジェント"
+    market: "JP"
+    theme: "耐量子計算機暗号"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "LAES"
+    name: "SEALSQ"
+    market: "US"
+    theme: "耐量子計算機暗号"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  # フィジカルAI
+  - symbol: "4425.T"
+    name: "Kudan"
+    market: "JP"
+    theme: "フィジカルAI"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "7779.T"
+    name: "CYBERDYNE"
+    market: "JP"
+    theme: "フィジカルAI"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "5885.T"
+    name: "ジーデップ・アドバンス"
+    market: "JP"
+    theme: "フィジカルAI"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "5574.T"
+    name: "ABEJA"
+    market: "JP"
+    theme: "フィジカルAI"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "4418.T"
+    name: "JDSC"
+    market: "JP"
+    theme: "フィジカルAI"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "4392.T"
+    name: "FIG"
+    market: "JP"
+    theme: "フィジカルAI"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "6433.T"
+    name: "ヒーハイスト"
+    market: "JP"
+    theme: "フィジカルAI"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "4440.T"
+    name: "ヴィッツ"
+    market: "JP"
+    theme: "フィジカルAI"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "7537.T"
+    name: "丸文"
+    market: "JP"
+    theme: "フィジカルAI"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "6302.T"
+    name: "住友重機械工業"
+    market: "JP"
+    theme: "フィジカルAI"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "3132.T"
+    name: "マクニカホールディングス"
+    market: "JP"
+    theme: "フィジカルAI"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "6479.T"
+    name: "ミネベアミツミ"
+    market: "JP"
+    theme: "フィジカルAI"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  # 半導体
+  - symbol: "4004.T"
+    name: "レゾナック・ホールディングス"
+    market: "JP"
+    theme: "半導体"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "6728.T"
+    name: "アルバック"
+    market: "JP"
+    theme: "半導体"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "6966.T"
+    name: "三井ハイテック"
+    market: "JP"
+    theme: "半導体"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "LRCX"
+    name: "Lam Research"
+    market: "US"
+    theme: "半導体"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "KLAC"
+    name: "KLA"
+    market: "US"
+    theme: "半導体"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "QCOM"
+    name: "Qualcomm"
+    market: "US"
+    theme: "半導体"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  # レアアース
+  - symbol: "2768.T"
+    name: "双日"
+    market: "JP"
+    theme: "レアアース"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "8015.T"
+    name: "豊田通商"
+    market: "JP"
+    theme: "レアアース"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "8088.T"
+    name: "岩谷産業"
+    market: "JP"
+    theme: "レアアース"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "5706.T"
+    name: "三井金属"
+    market: "JP"
+    theme: "レアアース"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "4082.T"
+    name: "第一稀元素化学工業"
+    market: "JP"
+    theme: "レアアース"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "5724.T"
+    name: "アサカ理研"
+    market: "JP"
+    theme: "レアアース"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  # 量子コンピューター
+  - symbol: "6965.T"
+    name: "浜松ホトニクス"
+    market: "JP"
+    theme: "量子コンピューター"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "3915.T"
+    name: "テラスカイ"
+    market: "JP"
+    theme: "量子コンピューター"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "QUBT"
+    name: "Quantum Computing"
+    market: "US"
+    theme: "量子コンピューター"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "IBM"
+    name: "IBM"
+    market: "US"
+    theme: "量子コンピューター"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  # 防衛・地政学
+  - symbol: "4274.T"
+    name: "細谷火工"
+    market: "JP"
+    theme: "防衛・地政学"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "7224.T"
+    name: "新明和工業"
+    market: "JP"
+    theme: "防衛・地政学"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "NOC"
+    name: "Northrop Grumman"
+    market: "US"
+    theme: "防衛・地政学"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "GD"
+    name: "General Dynamics"
+    market: "US"
+    theme: "防衛・地政学"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  # AI・ソフトウェア（国内）
+  - symbol: "4259.T"
+    name: "エクサウィザーズ"
+    market: "JP"
+    theme: "AI・ソフトウェア（国内）"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "2158.T"
+    name: "FRONTEO"
+    market: "JP"
+    theme: "AI・ソフトウェア（国内）"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "5586.T"
+    name: "Laboro.AI"
+    market: "JP"
+    theme: "AI・ソフトウェア（国内）"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "5572.T"
+    name: "Ridge-i"
+    market: "JP"
+    theme: "AI・ソフトウェア（国内）"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  # AI・ソフトウェア
+  - symbol: "MSFT"
+    name: "Microsoft"
+    market: "US"
+    theme: "AI・ソフトウェア"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "GOOGL"
+    name: "Alphabet"
+    market: "US"
+    theme: "AI・ソフトウェア"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "META"
+    name: "Meta Platforms"
+    market: "US"
+    theme: "AI・ソフトウェア"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "ORCL"
+    name: "Oracle"
+    market: "US"
+    theme: "AI・ソフトウェア"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  # ペロブスカイト太陽電池
+  - symbol: "4237.T"
+    name: "フジプレアム"
+    market: "JP"
+    theme: "ペロブスカイト太陽電池"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "6804.T"
+    name: "ホシデン"
+    market: "JP"
+    theme: "ペロブスカイト太陽電池"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "6387.T"
+    name: "サムコ"
+    market: "JP"
+    theme: "ペロブスカイト太陽電池"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "5216.T"
+    name: "倉元製作所"
+    market: "JP"
+    theme: "ペロブスカイト太陽電池"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "7752.T"
+    name: "リコー"
+    market: "JP"
+    theme: "ペロブスカイト太陽電池"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "5201.T"
+    name: "AGC"
+    market: "JP"
+    theme: "ペロブスカイト太陽電池"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "1663.T"
+    name: "K&Oエナジーグループ"
+    market: "JP"
+    theme: "ペロブスカイト太陽電池"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  # データセンター
+  - symbol: "1939.T"
+    name: "四電工"
+    market: "JP"
+    theme: "データセンター"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "1934.T"
+    name: "ユアテック"
+    market: "JP"
+    theme: "データセンター"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "6622.T"
+    name: "ダイヘン"
+    market: "JP"
+    theme: "データセンター"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "6653.T"
+    name: "正興電機製作所"
+    market: "JP"
+    theme: "データセンター"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "1942.T"
+    name: "関電工"
+    market: "JP"
+    theme: "データセンター"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "1944.T"
+    name: "きんでん"
+    market: "JP"
+    theme: "データセンター"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "1959.T"
+    name: "九電工"
+    market: "JP"
+    theme: "データセンター"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "1417.T"
+    name: "ミライト・ワン"
+    market: "JP"
+    theme: "データセンター"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "ANET"
+    name: "Arista Networks"
+    market: "US"
+    theme: "データセンター"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  # 宇宙・ドローン
+  - symbol: "5597.T"
+    name: "ブルーイノベーション"
+    market: "JP"
+    theme: "宇宙・ドローン"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "3694.T"
+    name: "オプティム"
+    market: "JP"
+    theme: "宇宙・ドローン"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "7272.T"
+    name: "ヤマハ発動機"
+    market: "JP"
+    theme: "宇宙・ドローン"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  # TOPIXコア30
+  - symbol: "6758.T"
+    name: "ソニーグループ"
+    market: "JP"
+    theme: "TOPIXコア30"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "6501.T"
+    name: "日立製作所"
+    market: "JP"
+    theme: "TOPIXコア30"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "4063.T"
+    name: "信越化学工業"
+    market: "JP"
+    theme: "TOPIXコア30"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "6861.T"
+    name: "キーエンス"
+    market: "JP"
+    theme: "TOPIXコア30"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "8001.T"
+    name: "伊藤忠商事"
+    market: "JP"
+    theme: "TOPIXコア30"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "8031.T"
+    name: "三井物産"
+    market: "JP"
+    theme: "TOPIXコア30"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "6098.T"
+    name: "リクルートホールディングス"
+    market: "JP"
+    theme: "TOPIXコア30"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "9983.T"
+    name: "ファーストリテイリング"
+    market: "JP"
+    theme: "TOPIXコア30"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  # 銀行
+  - symbol: "8411.T"
+    name: "みずほフィナンシャルグループ"
+    market: "JP"
+    theme: "銀行"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "8308.T"
+    name: "りそなホールディングス"
+    market: "JP"
+    theme: "銀行"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "8309.T"
+    name: "三井住友トラストグループ"
+    market: "JP"
+    theme: "銀行"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "7182.T"
+    name: "ゆうちょ銀行"
+    market: "JP"
+    theme: "銀行"
     risk_level: "high"
     nisa_growth_eligible: true
