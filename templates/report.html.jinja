@@ -480,6 +480,7 @@
     .member-block .cs-meta, .member-block .cs-figures, .member-block .cs-reason { margin-left: 0; }
   }
   .cs-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; margin-top: 1px; }
+  .cs-sub .extra-theme { padding: 0 7px; border-radius: 999px; background: var(--surface-3); color: var(--text-secondary); font-size: 0.7rem; font-weight: 600; }
   .symbol { color: var(--text-muted); font-size: 0.75rem; font-weight: 600; }
   .spark { flex: none; width: 64px; height: 30px; overflow: visible; }
   .spark path { fill: none; stroke: var(--baseline); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
@@ -1641,6 +1642,9 @@
       {% endif %}
   {% endmacro %}
 
+  {# theme_tags.yaml で追加したテーマ。元のテーマと同じ言葉は二重に出さない #}
+  {% macro extra_themes(symbol, theme="") %}{% for x in theme_tags.get(symbol, []) %}{% if x != theme %}<span class="extra-theme">{{ x }}</span>{% endif %}{% endfor %}{% endmacro %}
+
   {% macro ticker_card(t, rank, id_prefix="ticker-") %}
     <details class="card status-{{ t.status_key }}" id="{{ id_prefix }}{{ t.symbol }}" data-symbol="{{ t.symbol }}" data-price="{{ t.latest_close_display }}"{% if t.price_available %} data-chg="{{ t.change_1d }}"{% endif %}>
       <summary class="card-summary">
@@ -1648,7 +1652,7 @@
           <span class="avatar rank-badge{% if rank is number and rank <= 3 %} top{% endif %}" aria-label="{{ rank }}位">{{ rank }}</span>
           <div class="cs-title">
             <div class="cs-name"><span class="name">{{ t.name }}</span></div>
-            <div class="cs-sub"><span class="symbol">{{ t.symbol }}</span>{% if t.streak_label %}<span class="streak-tag" title="{{ t.recommendation }}が続いている日数">{{ t.streak_label }}</span>{% endif %}{% if t.dividend and t.dividend.yield_display %}<span class="cs-yield">{{ t.dividend.yield_display }}</span>{% elif t.theme %}<span>{{ t.theme }}</span>{% endif %}</div>
+            <div class="cs-sub"><span class="symbol">{{ t.symbol }}</span>{% if t.streak_label %}<span class="streak-tag" title="{{ t.recommendation }}が続いている日数">{{ t.streak_label }}</span>{% endif %}{% if t.dividend and t.dividend.yield_display %}<span class="cs-yield">{{ t.dividend.yield_display }}</span>{% elif t.theme %}<span>{{ t.theme }}</span>{% endif %}{{ extra_themes(t.symbol, t.theme) }}</div>
           </div>
           {{ spark(t.chart) }}
           <div class="cs-quote">
@@ -1792,7 +1796,7 @@
           <span class="avatar" aria-hidden="true">{{ h.name[:1] }}</span>
           <div class="cs-title">
             <div class="cs-name"><span class="name">{{ h.name }}</span></div>
-            <div class="cs-sub"><span class="symbol">{{ h.symbol }}</span>{% if h.streak_label %}<span class="streak-tag" title="{{ h.recommendation }}が続いている日数">{{ h.streak_label }}</span>{% endif %}{% if h.account_type != "NISA" %}<span class="market-tag">{{ h.account_type }}</span>{% endif %}</div>
+            <div class="cs-sub"><span class="symbol">{{ h.symbol }}</span>{% if h.streak_label %}<span class="streak-tag" title="{{ h.recommendation }}が続いている日数">{{ h.streak_label }}</span>{% endif %}{% if h.account_type != "NISA" %}<span class="market-tag">{{ h.account_type }}</span>{% endif %}{{ extra_themes(h.symbol) }}</div>
           </div>
           {{ spark(h.chart) }}
           <div class="cs-quote">
@@ -3202,8 +3206,12 @@
     }
     var searchIndex = Object.keys(cardsBySymbol).map(function (s) {
       var card = cardsBySymbol[s][0];
-      var title = card.querySelector(":scope > .card-summary .cs-title");
-      return { s: s, n: cardName(card), text: norm(s + " " + (title ? title.textContent : "")) };
+      // 同じ銘柄が複数の欄にあるときは、どの欄のカードに書かれたテーマでも見つかるようにする
+      var titles = cardsBySymbol[s].map(function (c) {
+        var title = c.querySelector(":scope > .card-summary .cs-title");
+        return title ? title.textContent : "";
+      });
+      return { s: s, n: cardName(card), text: norm(s + " " + titles.join(" ")) };
     });
     // 用語集の言葉も探せるようにする（「指値」と入れると用語の説明に飛べる）
     var termIndex = Array.prototype.map.call(document.querySelectorAll(".glossary .term[id]"), function (t) {

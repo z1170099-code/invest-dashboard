@@ -21,7 +21,7 @@ from fetch_prices import (
     fetch_in_parallel,
     fetch_sector_benchmarks,
 )
-from generate_report import generate_report
+from generate_report import generate_report, theme_tags_by_symbol
 from buy_guard import PICK_GROUPS, apply_buy_guard, apply_sell_guard, mark_picks
 from market_quote import NIKKEI, fill_missing_closes, nikkei_quote, quote_view, read_market_json, write_market_json
 from market_signals import buy_call_performance, market_regime, sector_situation
@@ -199,6 +199,9 @@ def main() -> None:
     sectors_config = (_load_yaml(sectors_path) if sectors_path.exists() else None) or {}
     tsumitate_funds_path = _CONFIG_DIR / "tsumitate_funds.yaml"
     tsumitate_funds_config = (_load_yaml(tsumitate_funds_path) if tsumitate_funds_path.exists() else None) or {}
+
+    theme_tags_path = _CONFIG_DIR / "theme_tags.yaml"
+    theme_tags = theme_tags_by_symbol(_load_yaml(theme_tags_path) if theme_tags_path.exists() else None)
 
     tickers = watchlist.get("tickers", [])
     candidates = candidate_pool.get("candidates", [])
@@ -518,6 +521,7 @@ def main() -> None:
         trade_rules=trade_rules,
         dividend_results=dividend_results,
         dividend_config=dividend_config,
+        theme_tags=theme_tags,
     )
     # ページが開いたときに読む日経平均の値。夕方に update_market_quote.py がその日の終値で書き直す。
     write_market_json(_OUTPUT_PATH.parent / "market.json", nikkei)

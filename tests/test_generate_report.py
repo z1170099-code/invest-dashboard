@@ -1021,3 +1021,40 @@ def test_generate_report_shows_streak_days_next_to_the_name(tmp_path):
     assert '<span class="symbol">HHH</span><span class="streak-tag" title="売却検討が続いている日数">3日連続</span>' in html
     # 売買サマリーの行にも出る
     assert '<span class="summary-name">連続中の銘柄</span><span class="streak-tag">5日連続</span>' in html
+
+
+def test_theme_tags_are_shown_next_to_the_original_theme(tmp_path):
+    from pathlib import Path
+
+    import track_record
+
+    tags = gr.theme_tags_by_symbol({"themes": {"フィジカルAI": ["7012.T", "6433.T"], "防衛・地政学": ["7012.T"]}})
+    assert tags == {"7012.T": ["フィジカルAI", "防衛・地政学"], "6433.T": ["フィジカルAI"]}
+    assert gr.theme_tags_by_symbol(None) == {}
+
+    output = tmp_path / "index.html"
+    gr.generate_report(
+        [], [_analysis("7012.T", "川崎重工業", 30, "買い候補", theme="防衛・地政学")], [], [],
+        track_record.build_accuracy_summary(track_record.load_track_record(tmp_path / "none.json")),
+        Path(__file__).resolve().parent.parent / "templates",
+        output,
+        theme_tags=tags,
+    )
+    html = output.read_text(encoding="utf-8")
+    assert "<span>防衛・地政学</span>" in html
+    assert '<span class="extra-theme">フィジカルAI</span>' in html
+    assert '<span class="extra-theme">防衛・地政学</span>' not in html
+
+
+def test_theme_tags_config_only_lists_analyzed_stocks():
+    import re
+    from pathlib import Path
+
+    import yaml
+
+    config = Path(__file__).resolve().parent.parent / "config"
+    analyzed = set()
+    for name in ("watchlist", "candidate_pool", "yutai", "high_dividend", "sectors"):
+        analyzed |= set(re.findall(r'symbol:\s*"([^"]+)"', (config / f"{name}.yaml").read_text(encoding="utf-8")))
+    tags = gr.theme_tags_by_symbol(yaml.safe_load((config / "theme_tags.yaml").read_text(encoding="utf-8")))
+    assert set(tags) <= analyzed
