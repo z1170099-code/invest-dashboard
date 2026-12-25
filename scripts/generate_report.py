@@ -176,6 +176,16 @@ def _streak_label(result: dict) -> str | None:
     return "初日" if days == 1 else f"{days}日連続"
 
 
+def theme_tags_by_symbol(config: dict | None) -> dict[str, list[str]]:
+    """theme_tags.yaml（テーマ → 銘柄）を、カードの表示で使う「銘柄 → テーマの一覧」に組み替える。"""
+    tags: dict[str, list[str]] = {}
+    for theme, symbols in ((config or {}).get("themes") or {}).items():
+        for symbol in symbols or []:
+            if theme not in tags.setdefault(symbol, []):
+                tags[symbol].append(theme)
+    return tags
+
+
 def _build_view_model(result: dict, group: str = "") -> dict:
     price_stats = result.get("price_stats") or {}
     status = _STATUS_MAP.get(result.get("recommendation"), _STATUS_MAP["分析失敗"])
@@ -958,6 +968,7 @@ def generate_report(
     trade_rules: dict | None = None,
     dividend_results: list[dict] | None = None,
     dividend_config: dict | None = None,
+    theme_tags: dict[str, list[str]] | None = None,
 ) -> None:
     low_themes = (accuracy_summary or {}).get("low_reliability_themes") or {}
     watchlist_results = _apply_low_reliability(watchlist_results, low_themes)
@@ -1035,6 +1046,7 @@ def generate_report(
         summary_max_sell_items=SUMMARY_MAX_SELL_ITEMS,
         summary_max_per_theme=SUMMARY_MAX_PER_THEME,
         theme_allocation=theme_allocation,
+        theme_tags=theme_tags or {},
         theme_allocation_excluded_count=theme_allocation_excluded_count,
         nisa_usage=nisa_usage,
         tsumitate_usage=tsumitate_usage,

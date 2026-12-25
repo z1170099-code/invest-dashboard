@@ -2256,3 +2256,78 @@ candidates:
     theme: "銀行"
     risk_level: "high"
     nisa_growth_eligible: true
+
+  # --- 2026-12-25 追加: ユーザーが送った楽天証券のテーマ詳細の画面（レアアース・サイバーセキュリティ・フィジカルAI）にあり、
+  # まだこのリストに無かった銘柄。三菱商事（高配当株）とソフトバンクグループ（ウォッチリスト）はそちらで判定しているので足さない ---
+  # レアアース
+  - symbol: "3036.T"
+    name: "アルコニックス"
+    market: "JP"
+    theme: "レアアース"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "6269.T"
+    name: "三井海洋開発"
+    market: "JP"
+    theme: "レアアース"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "7003.T"
+    name: "三井E&S"
+    market: "JP"
+    theme: "レアアース"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "1662.T"
+    name: "石油資源開発"
+    market: "JP"
+    theme: "レアアース"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  # セキュリティ
+  - symbol: "5133.T"
+    name: "テリロジーホールディングス"
+    market: "JP"
+    theme: "セキュリティ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "153A.T"
+    name: "カウリス"
+    market: "JP"
+    theme: "セキュリティ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "3682.T"
+    name: "エンカレッジ・テクノロジ"
+    market: "JP"
+    theme: "セキュリティ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "4307.T"
+    name: "野村総合研究所"
+    market: "JP"
+    theme: "セキュリティ"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  # フィジカルAI
+  - symbol: "4826.T"
+    name: "CIJ"
+    market: "JP"
+    theme: "フィジカルAI"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "147A.T"
+    name: "ソラコム"
+    market: "JP"
+    theme: "フィジカルAI"
+    risk_level: "high"
+    nisa_growth_eligible: true
