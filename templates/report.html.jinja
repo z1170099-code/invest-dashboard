@@ -965,6 +965,9 @@
     padding: 14px;
   }
   .summary-note { font-size: 0.75rem; color: var(--text-muted); margin: 12px 2px 0; }
+  .today-more + .today-more { margin-top: 8px; }
+  .score-top { margin: 0 0 20px; scroll-margin-top: calc(var(--header-h) + 12px); }
+  .score-top h3 { font-size: 0.95rem; margin: 0 0 8px; }
   .volatile-wait { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border); }
   .volatile-wait h3 { font-size: 0.95rem; margin: 0 0 8px; }
 
@@ -1528,6 +1531,7 @@
       <p class="summary-empty">今日は買い候補がありません。無理に買わなくて大丈夫です。</p>
       {% endif %}
     </div>
+    {% if score_top %}<a class="today-more" href="#score-top">スコアトップ{{ score_top|length }}を見る <span aria-hidden="true">→</span></a>{% endif %}
     <a class="today-more" href="#summary">売買サマリーをすべて見る <span aria-hidden="true">→</span></a>
   </div>
 
@@ -1904,6 +1908,24 @@
 
   <section id="summary">
     <h2>AIによる売買サマリー</h2>
+    {% if score_top %}
+    {# 2026-12-27: 判定に関係なく、単純にスコアの高い順 #}
+    <div class="score-top" id="score-top">
+      <h3>スコアトップ{{ score_top|length }}</h3>
+      <ul class="summary-list no-fold">
+        {% for t in score_top %}
+        <li data-symbol="{{ t.symbol }}">
+          <a class="summary-link" href="#{{ t.anchor_id }}">
+            <span class="summary-rank">{{ loop.index }}</span>
+            <span class="summary-main"><span class="summary-name">{{ t.name }}</span><span class="summary-group">{{ t.recommendation }}{% if t.guard_label %}（{{ t.guard_label }}）{% endif %}・{{ t.horizon or "中長期" }}{% if t.theme %}・{{ t.theme }}{% endif %}{% if t.stale_note %}・{{ t.stale_note }}{% endif %}</span></span>
+            <span class="summary-score {{ 'buy' if t.score > 0 else 'sell' }}">{{ t.score_display }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="summary-note">買い候補・様子見などの判定に関係なく、スコアの高い順に並べただけのものです（保有銘柄・業種別ETF・暗号資産・つみたての投資信託は除く）。これまでの記録では、スコアが高いほど当たりやすいわけではありませんでした。</p>
+    </div>
+    {% endif %}
     {% if market_state %}
     <div class="market-state {{ market_state.overall }}">
       <h3>相場全体の状態</h3>
@@ -3366,7 +3388,7 @@
     // 並べ替えで順番が変わっても、CSSの nth-of-type で「上から何件」を見せ続ける。
     var RULES = [
       { sel: ".card-list", item: "details.card", min: 11, shown: 8 },
-      { sel: ".summary-list", item: "li", min: 8, shown: 5 }
+      { sel: ".summary-list:not(.no-fold)", item: "li", min: 8, shown: 5 }
     ];
     RULES.forEach(function (rule) {
       document.querySelectorAll(rule.sel).forEach(function (list) {

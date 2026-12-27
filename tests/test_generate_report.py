@@ -1058,3 +1058,11 @@ def test_theme_tags_config_only_lists_analyzed_stocks():
         analyzed |= set(re.findall(r'symbol:\s*"([^"]+)"', (config / f"{name}.yaml").read_text(encoding="utf-8")))
     tags = gr.theme_tags_by_symbol(yaml.safe_load((config / "theme_tags.yaml").read_text(encoding="utf-8")))
     assert set(tags) <= analyzed
+
+
+def test_build_score_top_ignores_the_recommendation():
+    items = [{"symbol": f"S{i}", "score": i, "recommendation": "様子見"} for i in range(12)]
+    items += [{"symbol": "BUY", "score": 5, "recommendation": "買い候補"}, {"symbol": "FAIL", "score": None}]
+    top = gr._build_score_top(items)
+    assert [t["score"] for t in top] == [11, 10, 9, 8, 7, 6, 5, 5, 4, 3]
+    assert top[0]["recommendation"] == "様子見"

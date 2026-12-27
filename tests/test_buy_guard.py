@@ -131,7 +131,9 @@ def test_report_shows_guard_note_tag_and_guarded_breakdown(tmp_path):
     card = html.split('id="ticker-AMD"')[1].split("</details>")[0]
     assert "急騰の直後</span>" in card and "様子見" in card and "直近1か月で+25%上がった急騰の直後" in card
     summary = html.split('id="summary"')[1].split("</section>")[0]
-    assert "AMD" not in summary  # 様子見なので売買サマリーに載らない
+    score_top, lists = summary.split('id="picks"')
+    assert "AMD" in score_top and "様子見（急騰の直後）" in score_top  # スコアトップは判定に関係なく載せる
+    assert "AMD" not in lists  # 様子見なので、厳選・買い候補・売り候補の一覧には載らない
     accuracy = html.split('id="accuracy"')[1].split("</section>")[0]
     assert "様子見に下げた買い候補・売り候補のその後" in accuracy and "市場平均比 30%（10件）" in accuracy
 
