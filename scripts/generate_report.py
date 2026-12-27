@@ -889,6 +889,15 @@ def _build_volatile_wait(combined: list[dict]) -> list[dict]:
     return sorted(items, key=lambda t: -t["score"])[:VOLATILE_WAIT_MAX_ITEMS]
 
 
+SCORE_TOP_COUNT = 10
+
+
+def _build_score_top(combined: list[dict]) -> list[dict]:
+    """判定（買い候補・様子見など）や期間に関係なく、スコアの高い順に並べた上位（combined は銘柄の重複なし）。"""
+    scored = [t for t in combined if isinstance(t.get("score"), int)]
+    return sorted(scored, key=lambda t: -t["score"])[:SCORE_TOP_COUNT]
+
+
 def _build_picks(combined: list[dict]) -> list[dict]:
     """「厳選」の印の付いた買い候補（2026-12-17〜）を、スコアの高い順に並べる（combined は銘柄の重複なし）。"""
     return sorted((t for t in combined if t.get("is_pick")), key=lambda t: -(t.get("score") or 0))
@@ -1000,6 +1009,7 @@ def generate_report(
     summary_sections = _build_summary_by_horizon(summary_sources)
     volatile_wait = _build_volatile_wait(summary_sources)
     picks = _build_picks(summary_sources)
+    score_top = _build_score_top(summary_sources)
     theme_allocation, theme_allocation_excluded_count = _build_theme_allocation(portfolio_results)
     nisa_usage = _build_nisa_usage(portfolio_results)
     tsumitate_usage = _build_tsumitate_usage(
@@ -1037,6 +1047,7 @@ def generate_report(
         volatile_wait=volatile_wait,
         volatile_wait_min_score=VOLATILE_WAIT_MIN_SCORE,
         picks=picks,
+        score_top=score_top,
         pick_max_volatility=PICK_MAX_VOLATILITY_PCT,
         pick_max_score=PICK_MAX_SCORE,
         market_state=market_state,
