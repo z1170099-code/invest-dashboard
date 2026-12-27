@@ -2331,3 +2331,81 @@ candidates:
     theme: "フィジカルAI"
     risk_level: "high"
     nisa_growth_eligible: true
+
+  # --- 評価点の上位でAI未判定の銘柄（AI投資アシスタントから 2026-12-27） ---
+  - symbol: "8387.T"
+    name: "四国銀行"
+    market: "JP"
+    theme: "銀行業"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "5975.T"
+    name: "東プレ"
+    market: "JP"
+    theme: "金属製品"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "6371.T"
+    name: "椿本チエイン"
+    market: "JP"
+    theme: "機械"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "9031.T"
+    name: "西日本鉄道"
+    market: "JP"
+    theme: "陸運業"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "6463.T"
+    name: "TPR"
+    market: "JP"
+    theme: "機械"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "8343.T"
+    name: "秋田銀行"
+    market: "JP"
+    theme: "銀行業"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "7322.T"
+    name: "三十三フィナンシャルグループ"
+    market: "JP"
+    theme: "銀行業"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "9404.T"
+    name: "日本テレビホールディングス"
+    market: "JP"
+    theme: "情報・通信業"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "8425.T"
+    name: "みずほリース"
+    market: "JP"
+    theme: "その他金融業"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "8395.T"
+    name: "佐賀銀行"
+    market: "JP"
+    theme: "銀行業"
+    risk_level: "high"
+    nisa_growth_eligible: true
+
+  - symbol: "9409.T"
+    name: "テレビ朝日ホールディングス"
+    market: "JP"
+    theme: "情報・通信業"
+    risk_level: "high"
+    nisa_growth_eligible: true
