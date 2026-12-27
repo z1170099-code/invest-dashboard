@@ -80,7 +80,6 @@ sectors:
       - { symbol: "1515.T", name: "日鉄鉱業" }
       - { symbol: "1663.T", name: "K&Oエナジーグループ" }
       # 2026-12-14 追加（さらに50件。同じ8業種を他の業種の数に近づけた）
-      - { symbol: "5017.T", name: "富士石油" }
       - { symbol: "1514.T", name: "住石ホールディングス" }
       - { symbol: "1518.T", name: "三井松島ホールディングス" }
       # 2026-12-14 追加（150件の追加のうち日本の分。銘柄が少なめの業種に足した）
@@ -260,7 +259,7 @@ sectors:
       - { symbol: "5480.T", name: "日本冶金工業" }
       - { symbol: "5703.T", name: "日本軽金属HD" }
       - { symbol: "5726.T", name: "大阪チタニウムテクノロジーズ" }
-      - { symbol: "5727.T", name: "東邦チタニウム" }
+      - { symbol: "5016.T", name: "JX金属" }  # 2026-05-28 に上場廃止になった東邦チタニウム（5727）を完全子会社にした会社
       - { symbol: "5741.T", name: "UACJ" }
       - { symbol: "5482.T", name: "愛知製鋼" }
       - { symbol: "5929.T", name: "三和HD" }
@@ -394,7 +393,7 @@ sectors:
       - { symbol: "9502.T", name: "中部電力" }
       - { symbol: "9504.T", name: "中国電力" }
       - { symbol: "9506.T", name: "東北電力" }
-      - { symbol: "9508.T", name: "九州電力（九電HD）" }
+      - { symbol: "642A.T", name: "キューデンHD" }  # 九州電力（9508）の持株会社。2026-10-01 上場
       - { symbol: "9513.T", name: "電源開発" }
       - { symbol: "9532.T", name: "大阪ガス" }
       - { symbol: "9533.T", name: "東邦ガス" }
@@ -601,7 +600,6 @@ sectors:
       # 2026-12-14 追加（さらに50件。同じ8業種を他の業種の数に近づけた）
       - { symbol: "3291.T", name: "飯田グループHD" }
       - { symbol: "8848.T", name: "レオパレス21" }
-      - { symbol: "3244.T", name: "サムティ" }
       - { symbol: "8892.T", name: "日本エスコン" }
       - { symbol: "3465.T", name: "ケイアイスター不動産" }
       - { symbol: "8803.T", name: "平和不動産" }
@@ -611,7 +609,6 @@ sectors:
       - { symbol: "2337.T", name: "いちご" }
       - { symbol: "8934.T", name: "サンフロンティア不動産" }
       - { symbol: "3482.T", name: "ロードスターキャピタル" }
-      - { symbol: "3254.T", name: "プレサンスコーポレーション" }
       - { symbol: "8935.T", name: "FJネクスト" }
       - { symbol: "2975.T", name: "スター・マイカHD" }
 
@@ -836,9 +833,9 @@ sectors:
       - { symbol: "T", name: "AT&T" }
       - { symbol: "CMCSA", name: "コムキャスト" }
       - { symbol: "CHTR", name: "チャーター・コミュニケーションズ" }
-      - { symbol: "EA", name: "エレクトロニック・アーツ" }
+      - { symbol: "RDDT", name: "レディット" }  # 2026-08 に非公開になったエレクトロニック・アーツ（EA）の代わり
       - { symbol: "TTWO", name: "テイクツー・インタラクティブ" }
-      - { symbol: "WBD", name: "ワーナー・ブラザース・ディスカバリー" }
+      - { symbol: "SKYD", name: "スカイダンス" }  # 2026-10 にワーナー・ブラザース・ディスカバリー（WBD）を買収した会社
       - { symbol: "OMC", name: "オムニコム" }
       - { symbol: "LYV", name: "ライブ・ネイション" }
       - { symbol: "FOXA", name: "フォックス" }
