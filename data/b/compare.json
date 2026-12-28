@@ -4631,6 +4631,246 @@
         "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
       },
       "purchase_date": "2026-11-30"
+    },
+    {
+      "date": "2026-12-28",
+      "group": "holding",
+      "symbol": "NVDA",
+      "name": "NVIDIA",
+      "market": "US",
+      "price": 141.8300018310547,
+      "benchmark_symbol": "^GSPC",
+      "benchmark_price": 7430.93017578125,
+      "resolve_after": "2027-01-27",
+      "a": {
+        "recommendation": "売却検討",
+        "score": null,
+        "reasoning": "3ヶ月騰落率が-36.88%と中長期の下落トレンドが継続しており、内部統制の不備やS&Pによる格下げなどの個別悪材料が上値を抑えています。売上高成長率100%超や予想PER8.5倍といった業績基盤は強固であるものの、現在株価から購入価格への復帰には大幅な上昇が必要であり、1ヶ月程度で含み益に転じる見込みは薄い状況です。このテーマにおける過去の売却検討判定の高い的中率も踏まえ、機会損失を防ぐための売却検討が妥当と判断されます。"
+      },
+      "b": {
+        "recommendation": "保有継続",
+        "score": null,
+        "horizon": null,
+        "reasoning": "株価は購入価格から30%以上の含み損を抱えているが、直近の週足で2.9%程度上昇し、業績は前年同期比で売上103%、利益107%と急成長している。アナリストの平均評価も強い買いと評価されており、中長期的な成長余地が残っている。",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+      },
+      "purchase_date": "2026-07-16"
+    },
+    {
+      "date": "2026-12-28",
+      "group": "holding",
+      "symbol": "7011.T",
+      "name": "三菱重工業",
+      "market": "JP",
+      "price": 3385.0,
+      "benchmark_symbol": "1306.T",
+      "benchmark_price": 411.3999938964844,
+      "resolve_after": "2027-01-27",
+      "a": {
+        "recommendation": "保有継続",
+        "score": null,
+        "reasoning": "中長期（3ヶ月・1年）の騰落率は依然としてマイナス圏にあるものの、直近1ヶ月で+23.41%と力強い底打ち反発が続いています。アナリスト評価も1.35（強い買い）と極めて高く、防衛・エネルギー事業の中長期的な拡大期待を踏まえると、2月上旬の次回決算に向けたさらなる株価回復による含み損解消が期待できるため、保有継続が妥当と判断します。"
+      },
+      "b": {
+        "recommendation": "保有継続",
+        "score": null,
+        "horizon": null,
+        "reasoning": "購入価格から11.6%の含み損を抱えているが、過去1か月で30%以上の上昇と防衛・エネルギー・航空分野の成長期待が支えられ、次回決算で利益改善が見込める可能性がある。短期的な価格調整は進行中だが、中長期トレンドはTOPIXに比べて相対的に安定しており、利益確定の見込みが出るまで保有が合理的である。",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+      },
+      "purchase_date": "2026-07-16"
+    },
+    {
+      "date": "2026-12-28",
+      "group": "holding",
+      "symbol": "4063.T",
+      "name": "信越化学工業",
+      "market": "JP",
+      "price": 5479.0,
+      "benchmark_symbol": "1306.T",
+      "benchmark_price": 411.3999938964844,
+      "resolve_after": "2027-01-27",
+      "a": {
+        "recommendation": "保有継続",
+        "score": null,
+        "reasoning": "前回までの売却検討の判定が続いていましたが、半導体セクター全体の株価が底打ちからリバウンドに向かう動きが見られ、直近の業績成長率や利益率の高さ、次回の決算発表に向けた期待感を踏まえると、短期的な下落トレンドだけで手放すのは得策ではなく、中長期の回復を待つ保有継続が妥当です。"
+      },
+      "b": {
+        "recommendation": "保有継続",
+        "score": null,
+        "horizon": null,
+        "reasoning": "購入から19%の含み損ながら、1年でのプラス14%リターンと長期的な上昇トレンドが残っている。次回決算（1月27日）や米国利上げリスクが株価に影響を与える可能性があるが、現時点では利益確定の材料は不足している。",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+      },
+      "purchase_date": "2026-06-26"
+    },
+    {
+      "date": "2026-12-28",
+      "group": "holding",
+      "symbol": "4385.T",
+      "name": "メルカリ",
+      "market": "JP",
+      "price": 3915.0,
+      "benchmark_symbol": "1306.T",
+      "benchmark_price": 411.3999938964844,
+      "resolve_after": "2027-01-27",
+      "a": {
+        "recommendation": "売却検討",
+        "score": null,
+        "reasoning": "1ヶ月・1年の騰落率はプラスを維持しているものの、7〜9月期のGMV（流通取引総額）や利用人数の頭打ち懸念が重しとなり、購入価格4,453円までの回復（+13.7%の上昇）は短期的にはハードルが高い状況です。前回までの業績面やアナリスト評価を過剰視する判断パターンを見直し、足元の戻り売り圧力の強さを踏まえると、今後の資金効率面から売却を検討するのが妥当と判断されます。"
+      },
+      "b": {
+        "recommendation": "保有継続",
+        "score": null,
+        "horizon": null,
+        "reasoning": "購入から154日で12%の含み損ながらも、1年で31%上昇し3か月間はプラスのトレンドにある。次回決算で好結果が出れば利益転換の可能性が高く、保有継続が合理的である。一方、最近のネガティブニュースと6か月間の横ばいがリスク要因となる。",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+      },
+      "purchase_date": "2026-07-27"
+    },
+    {
+      "date": "2026-12-28",
+      "group": "holding",
+      "symbol": "RTX",
+      "name": "RTX Corporation",
+      "market": "US",
+      "price": 211.3800048828125,
+      "benchmark_symbol": "^GSPC",
+      "benchmark_price": 7430.93017578125,
+      "resolve_after": "2027-01-27",
+      "a": {
+        "recommendation": "売却検討",
+        "score": null,
+        "reasoning": "直近の株価は緩やかながら過去の判定が連続して外れている傾向や、足元の横ばい推移と高めのPER（予想26.1倍）による成長期待の織り込み具合を考慮し、一旦リスク管理として売却を検討すべき局面です。ユーザーが利確優先の姿勢をとっている点や、購入価格への回復が足踏みしている状況を踏まえると、資金効率を重視して他の好調な銘柄へシフトする方が合理的と言えます。"
+      },
+      "b": {
+        "recommendation": "保有継続",
+        "score": null,
+        "horizon": null,
+        "reasoning": "購入価格から5.2%の含み損ですが、1年で15%上昇と中長期トレンドは堅調です。直近の週次プラス7.5%や防衛契約増加の好 news があり、次回決算前の材値期待が残る点から保有を続けることが合理的です。",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+      },
+      "purchase_date": "2026-08-15"
+    },
+    {
+      "date": "2026-12-28",
+      "group": "holding",
+      "symbol": "JPM",
+      "name": "JPMorgan Chase & Co.",
+      "market": "US",
+      "price": 311.5,
+      "benchmark_symbol": "^GSPC",
+      "benchmark_price": 7430.93017578125,
+      "resolve_after": "2027-01-27",
+      "a": {
+        "recommendation": "売却検討",
+        "score": null,
+        "reasoning": "過去の金融テーマや自身の売却判断における的中率の低さを真摯に受け止め、中長期の下落トレンドと上値抵抗線が重なる現状を踏まえて今回は売却検討に切り替えます。購入価格から14%以上の含み損を抱える中、次回決算までの期間で約16%の急回復を見込むのはハードルが高く、テクニカル面でも売り手優位が続いているためです。"
+      },
+      "b": {
+        "recommendation": "保有継続",
+        "score": null,
+        "horizon": null,
+        "reasoning": "購入価格から14%の含み損があり、利益確定の材料が不足している状況です。短期的に価格が横ばいでも、3ヶ月・6ヶ月・1年トレンドはS&P500に比べて相対的に弱く、利上げリスクや決算次第での変動が懸念されます。したがって、現時点では保有を続けることが合理的です。",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+      },
+      "purchase_date": "2026-08-15"
+    },
+    {
+      "date": "2026-12-28",
+      "group": "holding",
+      "symbol": "6857.T",
+      "name": "アドバンテスト",
+      "market": "JP",
+      "price": 26550.0,
+      "benchmark_symbol": "1306.T",
+      "benchmark_price": 411.3999938964844,
+      "resolve_after": "2027-01-27",
+      "a": {
+        "recommendation": "売却検討",
+        "score": null,
+        "reasoning": "直近の連続的な判定外しや半導体テーマ・個別銘柄での低い的中率、さらに米半導体規制強化やエヌビディア関連の悪材料が中長期の重荷となっている現状を重く受け止めます。3ヶ月騰落率の大幅なマイナスや業種全体の軟調なトレンドを踏まえ、これまでの楽観的な保有継続姿勢から方針を転換し、リスク管理を優先して売却を検討すべき局面です。"
+      },
+      "b": {
+        "recommendation": "保有継続",
+        "score": null,
+        "horizon": null,
+        "reasoning": "購入から63日で約16%の含み損があるが、1年で28%上昇し高ROE・業績成長という長期的強さが支えられており、短期的な下落は米NVIDIAやデータセンター遅延リスクなど外部要因に起因する。今後の決算やマクロ環境次第で価値が再評価される可能性が高い。",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+      },
+      "purchase_date": "2026-10-26"
+    },
+    {
+      "date": "2026-12-28",
+      "group": "holding",
+      "symbol": "4519.T",
+      "name": "中外製薬",
+      "market": "JP",
+      "price": 7254.0,
+      "benchmark_symbol": "1306.T",
+      "benchmark_price": 411.3999938964844,
+      "resolve_after": "2027-01-27",
+      "a": {
+        "recommendation": "保有継続",
+        "score": null,
+        "reasoning": "前回分析時点から株価は小幅な動きにとどまり、3ヶ月騰落率のプラス傾向や高いROE、優れた利益成長率などの堅調なファンダメンタルズに変化はありません。医薬品株が最高値圏にある追い風や来月下旬の決算発表に向けた期待を踏まえ、中長期のトレンドに沿って保有を継続することが妥当です。"
+      },
+      "b": {
+        "recommendation": "保有継続",
+        "score": null,
+        "horizon": null,
+        "reasoning": "購入から63日で5.4%の含み益があり、3か月・1年でのプラスリターンがTOPIXの下落をカバーしており、業績の増収増益と高ROE・高利益率が価値を支えている。短期の価格調整は一過性とみなすべきで、中長期トレンドは変わっていない。",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+      },
+      "purchase_date": "2026-10-26"
+    },
+    {
+      "date": "2026-12-28",
+      "group": "holding",
+      "symbol": "8306.T",
+      "name": "三菱UFJフィナンシャル・グループ",
+      "market": "JP",
+      "price": 3045.0,
+      "benchmark_symbol": "1306.T",
+      "benchmark_price": 411.3999938964844,
+      "resolve_after": "2027-01-27",
+      "a": {
+        "recommendation": "保有継続",
+        "score": null,
+        "reasoning": "約12%の含み損となっているものの、1年騰落率は+25.80%と中長期の上昇トレンドを維持しています。日銀の金融正常化に向けた動きは中長期的な収益改善要因であり、配当利回り3.3%や堅調なファンダメンタルズが下値を支える見通しであるため、保有継続が妥当と判断します。"
+      },
+      "b": {
+        "recommendation": "保有継続",
+        "score": null,
+        "horizon": null,
+        "reasoning": "購入から59日で約12%の含み損ながら、1年で約26%上昇しPERが割安、配当利回り3.3%と業績は堅調。短期的な下落は米長期金利低下による金融相場の調整が主因とみられ、基本面は改善している。",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+      },
+      "purchase_date": "2026-10-30"
+    },
+    {
+      "date": "2026-12-28",
+      "group": "holding",
+      "symbol": "7167.T",
+      "name": "めぶきフィナンシャルグループ",
+      "market": "JP",
+      "price": 1335.5,
+      "benchmark_symbol": "1306.T",
+      "benchmark_price": 411.3999938964844,
+      "resolve_after": "2027-01-27",
+      "a": {
+        "recommendation": "保有継続",
+        "score": null,
+        "reasoning": "今期業績の上方修正や最高益更新予想、増配・自社株買いといった強固なファンダメンタルズに加え、1年騰落率は+30.23%と長期的にはしっかりとした上昇トレンドを保持しています。3ヶ月間の調整を経て足元で下値を固める兆候も見られるため、2月の決算発表や金融政策動向を見極めながら保有を継続するのが妥当と判断されます。"
+      },
+      "b": {
+        "recommendation": "保有継続",
+        "score": null,
+        "horizon": null,
+        "reasoning": "購入から28日で7.3%の含み損があるが、1年間で30%上昇しTOPIXを大きく上回る長期トレンドと、配当増額・自社株買いなどの好材料が支えている。短期的な価格調整は一過性とみなす根拠があり、今後の決算や金利動向を注視すべきである。",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+      },
+      "purchase_date": "2026-11-30"
     }
   ]
 }
