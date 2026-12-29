@@ -177,8 +177,8 @@ holdings:
     name: "キオクシアホールディングス"
     market: "JP"
     purchase_date: "2026-12-29"
-    purchase_price: 8598  # 楽天証券で1株購入。約定単価はユーザー申告
+    purchase_price: 8598  # 楽天証券のNISA口座で1株購入。約定単価はユーザー申告
     theme: "半導体"
     amount_invested_jpy: 8598
     account: "楽天証券"
-    account_type: "特定口座"
+    account_type: "NISA"
