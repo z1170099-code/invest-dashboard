@@ -682,6 +682,21 @@
   .upcoming-kind { font-size: 0.7rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--surface-3); color: var(--text-secondary); }
   /* リストの並べ替え（スコア順・値上がり順・値下がり順） */
   .sort-switch { margin-bottom: 10px; }
+  /* 注目テーマのテーマ別ボタン（2026-12-29〜）。押したテーマの銘柄だけを出す */
+  .theme-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+  .theme-filter button {
+    border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary);
+    font: inherit; font-size: 0.78rem; font-weight: 600; padding: 5px 11px; border-radius: 999px; cursor: pointer;
+  }
+  .theme-filter button .n { margin-left: 3px; font-weight: 400; color: var(--text-muted); }
+  .theme-filter button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .theme-filter button[aria-pressed="true"] .n { color: inherit; }
+  .theme-filter button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .theme-filter.collapsed button.minor { display: none; }
+  .theme-filter-status { font-size: 0.78rem; color: var(--text-muted); margin: -4px 2px 10px; }
+  .theme-filter-status:empty { display: none; }
+  .card-list.filtering > details.card { display: none; }
+  .card-list.filtering > details.card.theme-hit { display: block; }
   .sort-switch button { font-size: 0.8rem; padding: 6px 8px; }
   .card-list.by-chg .rank-badge { visibility: hidden; }
   .cs-yield { font-weight: 700; color: var(--text-secondary); }
@@ -1650,7 +1665,7 @@
   {% macro extra_themes(symbol, theme="") %}{% for x in theme_tags.get(symbol, []) %}{% if x != theme %}<span class="extra-theme">{{ x }}</span>{% endif %}{% endfor %}{% endmacro %}
 
   {% macro ticker_card(t, rank, id_prefix="ticker-") %}
-    <details class="card status-{{ t.status_key }}" id="{{ id_prefix }}{{ t.symbol }}" data-symbol="{{ t.symbol }}" data-price="{{ t.latest_close_display }}"{% if t.price_available %} data-chg="{{ t.change_1d }}"{% endif %}>
+    <details class="card status-{{ t.status_key }}" id="{{ id_prefix }}{{ t.symbol }}" data-symbol="{{ t.symbol }}" data-themes="{{ ([t.theme] + theme_tags.get(t.symbol, []))|select|unique|join('|') }}" data-price="{{ t.latest_close_display }}"{% if t.price_available %} data-chg="{{ t.change_1d }}"{% endif %}>
       <summary class="card-summary">
         <div class="cs-row">
           <span class="avatar rank-badge{% if rank is number and rank <= 3 %} top{% endif %}" aria-label="{{ rank }}位">{{ rank }}</span>
@@ -2369,6 +2384,9 @@
       注目度を整理したものです。通常の銘柄よりも価格変動が大きく、短期的に大きく下落する可能性もあります。
       投資対象として検討する場合は特に慎重に判断してください。
     </details>
+    {# テーマ別のボタンは JS で作る（JS が動かないときは全部並ぶ） #}
+    <div class="theme-filter collapsed" id="theme-filter" role="group" aria-label="テーマで絞り込む" hidden></div>
+    <p class="theme-filter-status" id="theme-filter-status" aria-live="polite"></p>
     {{ card_list(candidates, "候補銘柄が登録されていません。") }}
   </section>
 
@@ -3421,6 +3439,84 @@
     }, true);
     window.addEventListener("hashchange", function () { unfold(location.hash); });
     unfold(location.hash);
+  })();
+  (function () {
+    // 注目テーマのテーマ別ボタン（2026-12-29〜）。銘柄の多いテーマから並べ、押したテーマの銘柄だけを出す。
+    // もう一度押すか「すべて」で元に戻す。並べ替え（スコア順など）とは一緒に使える。
+    var bar = document.getElementById("theme-filter");
+    var status = document.getElementById("theme-filter-status");
+    var list = document.querySelector("#candidates > .card-list");
+    if (!bar || !list) return;
+    var cards = Array.prototype.filter.call(list.children, function (c) { return c.matches("details.card"); });
+    var counts = {};
+    cards.forEach(function (c) {
+      (c.getAttribute("data-themes") || "").split("|").forEach(function (t) {
+        if (t) counts[t] = (counts[t] || 0) + 1;
+      });
+    });
+    var themes = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a] || a.localeCompare(b, "ja"); });
+    if (themes.length < 2) return;
+    var SHOWN = 12;  // 最初は銘柄の多い12テーマだけ出し、残りは「ほかのテーマ」で開く
+    var current = null;
+    function button(label, theme, n, minor) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      if (n != null) {
+        var span = document.createElement("span");
+        span.className = "n";
+        span.textContent = n;
+        b.appendChild(span);
+      }
+      if (minor) b.className = "minor";
+      b.setAttribute("aria-pressed", theme === null ? "true" : "false");
+      b.addEventListener("click", function () { select(theme === current ? null : theme); });
+      b.dataset.theme = theme === null ? "" : theme;
+      bar.appendChild(b);
+      return b;
+    }
+    function select(theme) {
+      current = theme;
+      Array.prototype.forEach.call(bar.querySelectorAll("button[data-theme]"), function (b) {
+        b.setAttribute("aria-pressed", (b.dataset.theme || null) === theme ? "true" : "false");
+      });
+      var n = 0;
+      cards.forEach(function (c) {
+        var hit = theme !== null && ("|" + (c.getAttribute("data-themes") || "") + "|").indexOf("|" + theme + "|") >= 0;
+        c.classList.toggle("theme-hit", hit);
+        if (hit) n++;
+      });
+      if (theme !== null && list.classList.contains("folded")) {
+        // 「もっと見る」でたたんでいる途中の銘柄も絞り込みに入るよう、たたみを外す
+        list.classList.remove("folded");
+        var more = list.nextElementSibling;
+        if (more && more.classList.contains("show-more")) more.remove();
+      }
+      list.classList.toggle("filtering", theme !== null);
+      status.textContent = theme === null ? "" : "「" + theme + "」の銘柄 " + n + "件（もう一度押すと全部に戻ります）";
+    }
+    button("すべて", null, cards.length, false);
+    themes.forEach(function (t, i) { button(t, t, counts[t], i >= SHOWN); });
+    if (themes.length > SHOWN) {
+      var more = document.createElement("button");
+      more.type = "button";
+      more.textContent = "ほかのテーマ（" + (themes.length - SHOWN) + "）";
+      more.setAttribute("aria-expanded", "false");
+      more.addEventListener("click", function () {
+        var open = bar.classList.toggle("collapsed") === false;
+        more.setAttribute("aria-expanded", open ? "true" : "false");
+        more.textContent = open ? "たたむ" : "ほかのテーマ（" + (themes.length - SHOWN) + "）";
+      });
+      bar.appendChild(more);
+    }
+    bar.hidden = false;
+    // 検索やサマリーから、絞り込みで隠れた銘柄へ飛ぶときは絞り込みを外す
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest('a[href^="#"]');
+      if (!a || current === null) return;
+      var el = document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)));
+      if (el && list.contains(el) && !el.classList.contains("theme-hit")) select(null);
+    }, true);
   })();
 </script>
 </body>
