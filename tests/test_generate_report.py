@@ -1044,6 +1044,9 @@ def test_theme_tags_are_shown_next_to_the_original_theme(tmp_path):
     assert "<span>防衛・地政学</span>" in html
     assert '<span class="extra-theme">フィジカルAI</span>' in html
     assert '<span class="extra-theme">防衛・地政学</span>' not in html
+    # テーマ別のボタンで絞り込めるよう、カードに元のテーマと足したテーマの両方を持たせる（重複は1つにする）
+    assert 'data-symbol="7012.T" data-themes="防衛・地政学|フィジカルAI"' in html
+    assert 'id="theme-filter"' in html
 
 
 def test_theme_tags_config_only_lists_analyzed_stocks():
