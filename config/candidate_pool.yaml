@@ -2409,3 +2409,10 @@ candidates:
     theme: "情報・通信業"
     risk_level: "high"
     nisa_growth_eligible: true
+
+  - symbol: "3549.T"
+    name: "クスリのアオキホールディングス"
+    market: "JP"
+    theme: "小売業"
+    risk_level: "high"
+    nisa_growth_eligible: true
