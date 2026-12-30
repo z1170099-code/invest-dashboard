@@ -173,18 +173,9 @@ holdings:
     account: "楽天証券"
     account_type: "特定口座"
 
-  - symbol: "285A.T"
-    name: "キオクシアホールディングス"
-    market: "JP"
-    purchase_date: "2026-12-29"
-    purchase_price: 8598  # 楽天証券のNISA口座で1株購入。約定単価はユーザー申告
-    theme: "半導体"
-    amount_invested_jpy: 8598
-    account: "楽天証券"
-    account_type: "NISA"
-
   # --- 楽天証券のNISAで買い足した分（2026-12-30 登録） ---
   # 取得単価と株数は 12/30 の楽天証券アプリの保有銘柄の画面（平均取得価額）から。購入日は申告が無いので登録日にした
+  # キオクシア（285A、12/29 に1株 8,598円）は売ったため削除した
 
   - symbol: "1662.T"
     name: "石油資源開発"
