@@ -167,9 +167,9 @@ holdings:
     name: "めぶきフィナンシャルグループ"
     market: "JP"
     purchase_date: "2026-11-30"
-    purchase_price: 1440  # 楽天証券で1株購入。取得単価はユーザー申告
+    purchase_price: 1442  # 楽天証券で1株購入。12/30 のアプリの平均取得価額に合わせた（申告は1,440円）
     theme: "金融"
-    amount_invested_jpy: 1440
+    amount_invested_jpy: 1442
     account: "楽天証券"
     account_type: "特定口座"
 
@@ -180,5 +180,88 @@ holdings:
     purchase_price: 8598  # 楽天証券のNISA口座で1株購入。約定単価はユーザー申告
     theme: "半導体"
     amount_invested_jpy: 8598
+    account: "楽天証券"
+    account_type: "NISA"
+
+  # --- 楽天証券のNISAで買い足した分（2026-12-30 登録） ---
+  # 取得単価と株数は 12/30 の楽天証券アプリの保有銘柄の画面（平均取得価額）から。購入日は申告が無いので登録日にした
+
+  - symbol: "1662.T"
+    name: "石油資源開発"
+    market: "JP"
+    purchase_date: "2026-12-30"
+    purchase_price: 1579  # 楽天証券のNISAで2株
+    theme: "レアアース"
+    amount_invested_jpy: 3158
+    account: "楽天証券"
+    account_type: "NISA"
+
+  - symbol: "3036.T"
+    name: "アルコニックス"
+    market: "JP"
+    purchase_date: "2026-12-30"
+    purchase_price: 3298  # 楽天証券のNISAで1株
+    theme: "レアアース"
+    amount_invested_jpy: 3298
+    account: "楽天証券"
+    account_type: "NISA"
+
+  - symbol: "6701.T"
+    name: "NEC"
+    market: "JP"
+    purchase_date: "2026-12-30"
+    purchase_price: 6226  # 楽天証券のNISAで1株
+    theme: "防衛・地政学"
+    amount_invested_jpy: 6226
+    account: "楽天証券"
+    account_type: "NISA"
+
+  - symbol: "7224.T"
+    name: "新明和工業"
+    market: "JP"
+    purchase_date: "2026-12-30"
+    purchase_price: 1971  # 楽天証券のNISAで1株
+    theme: "防衛・地政学"
+    amount_invested_jpy: 1971
+    account: "楽天証券"
+    account_type: "NISA"
+
+  - symbol: "7419.T"
+    name: "ノジマ"
+    market: "JP"
+    purchase_date: "2026-12-30"
+    purchase_price: 1336  # 楽天証券のNISAで4株
+    theme: "小売"
+    amount_invested_jpy: 5344
+    account: "楽天証券"
+    account_type: "NISA"
+
+  - symbol: "8001.T"
+    name: "伊藤忠商事"
+    market: "JP"
+    purchase_date: "2026-12-30"
+    purchase_price: 2404  # 楽天証券のNISAで2株
+    theme: "TOPIXコア30"
+    amount_invested_jpy: 4808
+    account: "楽天証券"
+    account_type: "NISA"
+
+  - symbol: "8766.T"
+    name: "東京海上HD"
+    market: "JP"
+    purchase_date: "2026-12-30"
+    purchase_price: 601  # 楽天証券のNISAで1株
+    theme: "金融・保険"
+    amount_invested_jpy: 601
+    account: "楽天証券"
+    account_type: "NISA"
+
+  - symbol: "9101.T"
+    name: "日本郵船"
+    market: "JP"
+    purchase_date: "2026-12-30"
+    purchase_price: 7580  # 楽天証券のNISAで1株
+    theme: "運輸・物流"
+    amount_invested_jpy: 7580
     account: "楽天証券"
     account_type: "NISA"
